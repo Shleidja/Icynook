@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Dock</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+  body { display: flex; justify-content: center; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
+  nav { display: flex; align-items: flex-end; gap: 8px; height: 68px; padding: 8px; box-sizing: border-box; border-radius: 20px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.24); }
+  button { flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 24%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 2px 6px rgba(8,10,24,.3); }
+</style>
+<nav aria-label="Dock"></nav>
+<script>
+  const SIZE = 52, GAP = 8, ZOOM = 1.6, REACH = 2.6 * (SIZE + GAP), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const nav = document.querySelector('nav');
+  ['#3b74b9', '#a8324a', '#5458b8', '#2c7a4b', '#1f5f96', '#2a6f8f', '#2b2b36', '#6a6878'].forEach((c, i) => {
+    const b = document.createElement('button');
+    b.style.background = c; b.ariaLabel = 'Application ' + (i + 1); nav.append(b);
+  });
+  // ponytail: en attendant les vraies applications, la dernière icône rend le bureau Windows
+  nav.lastChild.ariaLabel = nav.lastChild.title = 'Revenir à Windows';
+  nav.lastChild.onclick = () => window.__TAURI__.core.invoke('toggle');
+  const icons = [...nav.children], total = icons.length * (SIZE + GAP) - GAP;
+  let mx = null, k = 0, last = '', busy = false;
+  // k va de 0 à 1 : la loupe s'ouvre et se referme en douceur
+  function frame() {
+    const goal = mx === null || calm.matches ? 0 : 1;
+    k += (goal - k) * 0.25; if (Math.abs(goal - k) < 0.01) k = goal;
+    icons.forEach((b, i) => {
+      const d = Math.abs((frame.x ?? 1e9) - (i * (SIZE + GAP) + SIZE / 2 - total / 2));
+      const f = d < REACH ? (Math.cos(Math.PI * d / REACH) + 1) / 2 : 0;
+      b.style.width = b.style.height = SIZE * (1 + (ZOOM - 1) * f * k) + 'px';
+    });
+    glass();
+    if (k !== goal) requestAnimationFrame(frame); else busy = false;
+  }
+  function glass() {
+    const r = nav.getBoundingClientRect(), q = devicePixelRatio, n = (v) => Math.round(v * q);
+    const a = { x: n(r.left), y: n(r.top), w: n(r.width), h: n(r.height) }, key = JSON.stringify(a);
+    if (key !== last) { last = key; window.__TAURI__.core.invoke('place', a); }
+  }
+  const wake = () => { if (!busy) { busy = true; requestAnimationFrame(frame); } };
+  addEventListener('mousemove', (e) => { mx = frame.x = e.clientX - innerWidth / 2; wake(); });
+  document.addEventListener('mouseleave', () => { mx = null; wake(); });
+  addEventListener('resize', glass);
+  glass();
+</script>
+</html>

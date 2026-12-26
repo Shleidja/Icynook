@@ -66,11 +66,14 @@ Les icônes seront celles de tes applications, recadrées à la forme choisie. L
 ```json
 {
   "lies": false,
-  "applications_ouvertes": "ecran",
-  "commun": { "taille": 52, "loupe": 160, "position": "bas", "verre": 30, "icones": ["..."] },
+  "toutes": false,
+  "theme": "clair",
+  "verre_partout": true,
+  "icones_bureau": true,
+  "commun": { "taille": 52, "loupe": 160, "position": "bas", "verre": 30, "epingles": ["..."] },
   "ecrans": {
-    "<identifiant écran 1>": { "dock": true, "taille": 52, "position": "bas", "icones": ["..."] },
-    "<identifiant écran 2>": { "dock": true, "taille": 42, "position": "gauche", "icones": ["..."] }
+    "<identifiant écran 1>": { "dock": true, "taille": 52, "position": "bas", "epingles": ["..."] },
+    "<identifiant écran 2>": { "dock": true, "taille": 42, "position": "gauche", "epingles": ["..."] }
   }
 }
 ```
@@ -90,15 +93,16 @@ mode-mac.exe
 
 ```text
 mode-mac/
-├─ src-tauri/src/main.rs    fenêtres par écran, clics, démarrage     (prototype fait)
-├─ src-tauri/src/glass.rs   le verre                                 (prototype fait)
-├─ src-tauri/src/shell.rs   sauvegarder, masquer, restaurer, gardien (prototype fait)
+├─ src-tauri/src/main.rs    fenêtres par écran, clics, démarrage
+├─ src-tauri/src/glass.rs   le verre
+├─ src-tauri/src/shell.rs   sauvegarder, masquer, restaurer, gardien
 ├─ src-tauri/src/dock.rs    un dock par écran, contenu et clics
 ├─ src-tauri/src/apps.rs    applications ouvertes, icônes, lancement
 ├─ src-tauri/src/config.rs  réglages communs et par écran
 ├─ src-tauri/src/bar.rs     actions de la barre du haut
 ├─ src-tauri/src/status.rs  volume et réseau
-└─ ui/                      dock.html (prototype fait), bar.html, settings.html
+├─ src-tauri/src/settings.rs fenêtre des réglages, lancement au démarrage
+└─ ui/                      dock.html, bar.html, settings.html, icone.js
 ```
 
 | Besoin | Mécanisme Windows |
@@ -124,7 +128,7 @@ mode-mac/
 
 | Situation | Ce qui te ramène à Windows |
 |---|---|
-| Usage normal | Raccourci, dernière icône du dock (provisoire), puis interrupteur des réglages et menu en haut à gauche |
+| Usage normal | Raccourci, interrupteur des réglages, clic droit sur la dernière icône du dock, menu en haut à gauche |
 | Dock figé | `Ctrl + Alt + Maj + M`, écouté par le gardien et non par le dock |
 | Plantage du dock | Le gardien détecte l'arrêt et restaure |
 | Terminal fermé, application tuée avec ses descendants | Le gardien n'en dépend pas : il survit et restaure |
@@ -223,13 +227,35 @@ Deux défauts de la bascule trouvés et corrigés pendant cette étape :
 
 À l'allumage, les barres Windows clignotent environ 3 secondes avant de disparaître : c'est l'animation de l'Explorateur.
 
-Reste à vérifier : un vrai jeu en plein écran.
-
 **Fini quand** une fenêtre agrandie s'arrête sous la barre, et qu'un jeu en plein écran masque tout.
 
-### Étape 4 : les réglages
+### Étape 4 : les réglages (code terminé, à valider à l'usage)
 
-La fenêtre de la maquette, les trois ambiances, `config.json`, le lancement au démarrage.
+La fenêtre s'ouvre depuis la dernière icône du dock, le logo de la barre du haut ou l'icône de notification. Tout s'applique aussitôt.
+
+| Rubrique | Réglages |
+|---|---|
+| Général | Mode Mac, lancer au démarrage (éteint par défaut) |
+| Écrans | Docks liés ou séparés, dock allumé ou non, applications de son écran ou toutes |
+| Dock | Ambiance, taille, grossissement, opacité, position, masquage automatique |
+| Applications | Forme des icônes, Téléchargements et Corbeille, applications gardées et leur ordre |
+| Barre du haut | Affichée ou non, nom de l'application active |
+| Apparence | Thème clair ou sombre, verre partout, icônes du bureau |
+| Restauration | Ce qui est remis en place, et le retour à Windows |
+
+- **Le dock qu'on règle est entouré**, et un dock masqué automatiquement reste visible pendant ce temps.
+- **Lier les docks garde une copie de chacun** : les séparer rend les deux d'avant.
+- **Les icônes du bureau** suivent la même règle que les barres : état sauvegardé avant, rendu ensuite, même si l'application est tuée.
+- **Un fichier de réglages abîmé** est mis de côté (`config.json.abime`) et les valeurs par défaut sont chargées.
+
+Testé sur les deux écrans, chaque réglage compris. Coût mesuré, réglages fermés : entre 1 et 2 % d'un cœur et 293 Mo de mémoire.
+
+Un vrai jeu en plein écran a bien masqué le dock et la barre de son écran, et laissé l'autre intact.
+
+Reste à vérifier :
+
+- un vrai redémarrage de Windows avec le lancement au démarrage. L'inscription et son retrait sont testés ;
+- l'effacement en plein écran pendant qu'un jeu se charge : une fenêtre de test n'a pas effacé le dock de l'autre écran, une fois sur trois.
 
 **Fini quand** chaque réglage s'applique sans redémarrage, et qu'un fichier abîmé recharge les valeurs par défaut.
 

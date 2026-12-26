@@ -81,16 +81,17 @@ pub fn remove(label: &str) {
     }
 }
 
-fn color(opacity: f32) -> Color {
-    Color { A: (opacity.clamp(0.0, 1.0) * 255.0) as u8, R: 244, G: 242, B: 250 }
+fn color(opacity: f32, dark: bool) -> Color {
+    let (r, g, b) = if dark { (38, 37, 46) } else { (244, 242, 250) };
+    Color { A: (opacity.clamp(0.0, 1.0) * 255.0) as u8, R: r, G: g, B: b }
 }
 
 /// Crée le verre d'un dock, ou met le sien à jour. `opacity` va de 0 à 1.
-pub fn prepare(label: &str, opacity: f32, radius: f32) -> Result<()> {
+pub fn prepare(label: &str, opacity: f32, radius: f32, dark: bool) -> Result<()> {
     if hwnd(label).is_none() { create(label)? }
     ALL.with_borrow(|a| {
         let Some(g) = a.get(label) else { return Ok(()) };
-        g.tint.SetColor(color(opacity))?;
+        g.tint.SetColor(color(opacity, dark))?;
         let r = Vector2 { X: radius, Y: radius };
         g.clip.SetTopLeftRadius(r)?;
         g.clip.SetTopRightRadius(r)?;
@@ -126,7 +127,7 @@ fn create(label: &str) -> Result<()> {
     let blur = c.CreateSpriteVisual()?;
     blur.SetRelativeSizeAdjustment(full)?;
     blur.SetBrush(&c.CreateHostBackdropBrush()?)?;
-    let tint = c.CreateColorBrushWithColor(color(0.3))?;
+    let tint = c.CreateColorBrushWithColor(color(0.3, false))?;
     let veil = c.CreateSpriteVisual()?;
     veil.SetRelativeSizeAdjustment(full)?;
     veil.SetBrush(&tint)?;

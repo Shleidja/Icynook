@@ -4,7 +4,9 @@
 <title>Dock</title>
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
-  body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; }
+  body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; --panneau: #f7f6f9; --texte: #1c1b22; }
+  body.sombre { --panneau: #26252e; --texte: #f6f4f9; }
+  .cadre nav { outline: 3px solid #b0405a; }
   nav { display: flex; gap: 8px; padding: 8px; box-sizing: border-box; border-radius: 20px;
         box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.24); }
   body.bas { justify-content: center; align-items: flex-end; } .bas nav { height: calc(var(--s) + 16px); align-items: flex-end; }
@@ -24,7 +26,7 @@
   .bas .point { bottom: -6px; left: 50%; translate: -50%; }
   .gauche .point { left: -6px; top: 50%; translate: 0 -50%; } .droite .point { right: -6px; top: 50%; translate: 0 -50%; }
   .gauche .actif .point, .droite .actif .point { width: 4px; height: 14px; }
-  .bulle, menu { position: fixed; background: #f7f6f9; color: #1c1b22; box-shadow: 0 6px 20px rgba(8,10,24,.4); }
+  .bulle, menu { position: fixed; background: var(--panneau); color: var(--texte); box-shadow: 0 6px 20px rgba(8,10,24,.4); }
   .bulle { padding: 5px 10px; border-radius: 7px; font-size: 12px; white-space: nowrap; pointer-events: none; }
   menu { margin: 0; padding: 5px; border-radius: 10px; min-width: 210px; }
   menu button { display: flex; justify-content: space-between; gap: 16px; width: 100%; height: 32px; align-items: center; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; }
@@ -35,27 +37,13 @@
 <nav aria-label="Dock"></nav>
 <div class="bulle" hidden></div>
 <menu hidden></menu>
+<script src="icone.js"></script>
 <script>
-  const GAP = 8, EXTRA = 16, ICON = 128, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const GAP = 8, EXTRA = 16, BORD = 4, calm = matchMedia('(prefers-reduced-motion: reduce)');
   const nav = document.querySelector('nav'), bulle = document.querySelector('.bulle'), menu = document.querySelector('menu');
   const appeler = (nom, a) => window.__TAURI__.core.invoke(nom, a);
   const images = new Map(); // une icône n'est lue qu'une fois
-  let dock = null, size = 52, places = [], at = null, k = 0, busy = false, last = '', survol = null;
-
-  /** Rogne les bords vides et dit si l'icône remplit tout son carré. */
-  function preparer(rvba) {
-    const px = new Uint8ClampedArray(rvba);
-    let l = ICON, t = ICON, r = -1, b = -1;
-    for (let y = 0; y < ICON; y++) for (let x = 0; x < ICON; x++) if (px[(y * ICON + x) * 4 + 3] > 8) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
-    if (r < 0) throw Error('icône vide');
-    const src = new OffscreenCanvas(ICON, ICON); src.getContext('2d').putImageData(new ImageData(px, ICON, ICON), 0, 0);
-    const w = r - l + 1, h = b - t + 1, z = ICON / Math.max(w, h), c = new OffscreenCanvas(ICON, ICON), g = c.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(src, l, t, w, h, (ICON - w * z) / 2, (ICON - h * z) / 2, w * z, h * z);
-    // Coins à 9 % : opaques, l'icône est déjà une tuile pleine et on la découpe ; sinon on la pose sur une tuile.
-    const d = g.getImageData(0, 0, ICON, ICON).data, i = Math.round(ICON * .09), j = ICON - 1 - i;
-    return { c, plein: [[i, i], [j, i], [i, j], [j, j]].every(([x, y]) => d[(y * ICON + x) * 4 + 3] > 200) };
-  }
+  let dock = null, size = 52, places = [], at = null, k = 0, cache = 0, parti = true, busy = false, last = '', survol = null;
 
   async function dessiner(face, it) {
     if (it.genre === 'mode') {
@@ -79,7 +67,7 @@
   /** Appelé par l'application à chaque changement. On garde les boutons existants : pas de clignotement. */
   window.etat = (e) => {
     const cfg = e.cfg, vertical = cfg.position !== 'bas';
-    dock = e; document.body.className = cfg.position;
+    dock = e; document.body.className = `${cfg.position} ${e.theme} ${e.cadre ? 'cadre' : ''}`;
     const old = new Map([...nav.children].map((b) => [b.dataset.cle, b])), first = e.icones.findIndex((i) => i.genre !== 'app');
     nav.replaceChildren(...e.icones.map((it, n) => {
       let b = old.get(it.cle);
@@ -103,7 +91,7 @@
     const total = n * (size + GAP) - GAP + (first > 0 ? EXTRA : 0);
     places = e.icones.map((_, i) => i * (size + GAP) + size / 2 + (first > 0 && i >= first ? EXTRA : 0) - total / 2);
     if (survol && !survol.isConnected) survol = null;
-    dessinerLoupe();
+    dessinerLoupe(); reveiller();
   };
 
   const agir = (cle, action) => appeler('agir', { cle, action }).catch(console.error);
@@ -123,7 +111,7 @@
   function ouvrirMenu(b) {
     const it = objet(b); if (!it || it.genre === 'lieu') return;
     const choix = it.genre === 'mode'
-      ? [['lier', 'Docks liés', dock.lies], ['toutes', 'Applications des deux écrans', dock.toutes], ['ouvrir', 'Revenir à Windows']]
+      ? [['lier', 'Docks liés', dock.lies], ['toutes', 'Applications des deux écrans', dock.toutes], ['ouvrir', 'Réglages'], ['windows', 'Revenir à Windows']]
       : [[it.epingle ? 'detacher' : 'epingler', it.epingle ? 'Détacher du dock' : 'Garder dans le dock'], ['nouvelle', it.ouvertes ? 'Nouvelle fenêtre' : 'Ouvrir'],
          ...(it.ouvertes ? [['fermer', it.ouvertes > 1 ? `Fermer les ${it.ouvertes} fenêtres` : 'Fermer']] : [])];
     menu.replaceChildren(...choix.map(([action, texte, coche]) => {
@@ -145,7 +133,11 @@
     const p = dock?.cfg.position, sortie = size * ((dock?.cfg.loupe ?? 100) / 100 - 1) * k;
     if (p === 'gauche') { l = 0; d += sortie; } else if (p === 'droite') { d = innerWidth; l -= sortie; } else { b = innerHeight; t -= sortie; }
     if (!menu.hidden) { const m = menu.getBoundingClientRect(); l = Math.min(l, m.left); t = Math.min(t, m.top); d = Math.max(d, m.right); b = Math.max(b, m.bottom); }
-    const a = { verre: net(r), zone: net({ left: l, top: t, width: d - l, height: b - t }) }, cle = JSON.stringify(a);
+    // Masqué, le dock garde une fine bande au bord de l'écran pour revenir.
+    if (p === 'gauche') d = Math.max(d, BORD); else if (p === 'droite') l = Math.min(l, innerWidth - BORD); else t = Math.min(t, innerHeight - BORD);
+    // Le verre s'arrête au bord : au-delà, il apparaîtrait sur l'écran voisin.
+    const vl = Math.max(0, r.left), vt = Math.max(0, r.top), dedans = { left: vl, top: vt, width: Math.max(0, Math.min(innerWidth, r.right) - vl), height: Math.max(0, Math.min(innerHeight, r.bottom) - vt) };
+    const a = { verre: net(dedans), zone: net({ left: l, top: t, width: d - l, height: b - t }) }, cle = JSON.stringify(a);
     if (cle !== last) { last = cle; appeler('place', a).catch(console.error); }
   }
 
@@ -158,21 +150,32 @@
       const d = Math.abs((dessinerLoupe.x ?? 1e9) - places[i]), f = d < reach ? (Math.cos(Math.PI * d / reach) + 1) / 2 : 0;
       b.style.width = b.style.height = size * (1 + (zoom - 1) * f * k) + 'px';
     });
+    const p = dock.cfg.position, loin = cache * (size + EXTRA + 12) * (p === 'gauche' ? -1 : 1);
+    nav.style.transform = cache ? (p === 'bas' ? `translateY(${loin}px)` : `translateX(${loin}px)`) : '';
     etiquette(); placer();
   }
+  /** Où va le dock : 1 s'il doit se cacher. Il reste visible tant qu'on le règle ou que son menu est ouvert. */
+  const abri = () => dock.cfg.auto && parti && !dock.cadre && menu.hidden ? 1 : 0;
   function image() {
     const goal = at === null || calm.matches ? 0 : 1;
     k += (goal - k) * .25; if (Math.abs(goal - k) < .01) k = goal;
+    const but = abri();
+    cache += (but - cache) * .25; if (Math.abs(but - cache) < .01 || calm.matches) cache = but;
     dessinerLoupe();
-    if (k !== goal) requestAnimationFrame(image); else busy = false;
+    if (k !== goal || cache !== but) requestAnimationFrame(image); else busy = false;
   }
   const reveiller = () => { if (!busy && dock) { busy = true; requestAnimationFrame(image); } };
   addEventListener('mousemove', (e) => {
+    clearTimeout(depart); parti = false;
     if (!dock || !menu.hidden) return; // menu ouvert : le dock reste immobile dessous
     at = dessinerLoupe.x = dock.cfg.position === 'bas' ? e.clientX - innerWidth / 2 : e.clientY - innerHeight / 2;
     reveiller();
   });
-  window.sortir = () => { at = null; survol = null; if (!menu.hidden) fermerMenu(); reveiller(); };
+  let depart = 0;
+  window.sortir = () => {
+    at = null; survol = null; if (!menu.hidden) fermerMenu(); reveiller();
+    clearTimeout(depart); depart = setTimeout(() => { parti = true; reveiller(); }, 350); // le temps de revenir
+  };
   document.addEventListener('mouseleave', window.sortir);
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('resize', () => { last = ''; if (dock) window.etat(dock); });

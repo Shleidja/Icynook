@@ -3,20 +3,21 @@
 <meta charset="utf-8">
 <title>Barre du haut</title>
 <style>
-  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: #1c1b22; }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: var(--texte); --texte: #1c1b22; --panneau: #f7f6f9; --trait: #d8d5df; --survol: rgba(28,27,34,.14); }
+  .sombre body { --texte: #f6f4f9; --panneau: #26252e; --trait: #4a4756; --survol: rgba(255,255,255,.18); }
   header { height: 28px; padding: 0 8px; box-sizing: border-box; display: flex; justify-content: space-between; box-shadow: inset 0 -1px 0 rgba(255,255,255,.35); }
   header div { display: flex; }
   header button { height: 28px; min-width: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  header button:hover, header button[aria-expanded=true] { background: rgba(28,27,34,.14); }
+  header button:hover, header button[aria-expanded=true] { background: var(--survol); }
   #app { font-weight: 700; max-width: 260px; } #app span { overflow: hidden; text-overflow: ellipsis; }
   #date { font-variant-numeric: tabular-nums; }
   svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #logo svg { width: 14px; height: 14px; fill: currentColor; stroke: none; }
-  menu { position: fixed; top: 32px; margin: 0; padding: 5px; min-width: 240px; border-radius: 10px; background: #f7f6f9; box-shadow: 0 6px 20px rgba(8,10,24,.4); }
+  menu { position: fixed; top: 32px; margin: 0; padding: 5px; min-width: 240px; border-radius: 10px; background: var(--panneau); box-shadow: 0 6px 20px rgba(8,10,24,.4); }
   menu button { width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
   menu button:hover { background: #b0405a; color: #fff; }
   menu small { font-size: 12px; opacity: .75; }
-  menu hr { margin: 5px 10px; border: 0; border-top: 1px solid #d8d5df; }
+  menu hr { margin: 5px 10px; border: 0; border-top: 1px solid var(--trait); }
   [hidden] { display: none !important; }
 </style>
 <header>
@@ -41,7 +42,7 @@
 
   // Une entrée : [action, texte, raccourci ou coche]. null sépare deux groupes.
   const MENUS = {
-    logo: () => [['demarrer', 'Menu Démarrer', 'Win'], ['icones', 'Afficher les icônes de notification'], null,
+    logo: () => [['reglages', 'Réglages du mode Mac'], ['demarrer', 'Menu Démarrer', 'Win'], ['icones', 'Afficher les icônes de notification'], null,
       ['lier', 'Docks liés', e.lies], ['toutes', 'Applications des deux écrans', e.toutes], null,
       ['windows', 'Revenir à Windows', 'Ctrl+Alt+Maj+M'], ['quitter', 'Quitter Mode Mac']],
     app: () => [['nouvelle', 'Nouvelle fenêtre'], ['masquer', 'Masquer ' + e.app], null, ['tout-fermer', e.fenetres > 1 ? `Fermer les ${e.fenetres} fenêtres` : 'Fermer ' + e.app]],
@@ -82,6 +83,7 @@
   /** Appelé par l'application à chaque changement. */
   window.etat = (n) => {
     e = n;
+    document.documentElement.className = e.theme;
     $('app').hidden = !e.nom || !e.app; $('app').firstElementChild.textContent = e.app ?? '';
     $('fenetre').hidden = !e.app;
     const { volume, muet, internet } = e.statut, coupe = muet || !volume;

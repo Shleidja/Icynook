@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Réglages</title>
+<style>
+  :root { --texte: #1c1b22; --doux: #474552; --trait: rgba(30,28,40,.16); --creux: rgba(60,56,78,.13); --choisi: #fff; --eteint: #7d7a89; --plein: #f7f6f9; --voile: rgba(247,246,249,.72); --cote: rgba(255,255,255,.24); --accent: #b0405a; color-scheme: light; }
+  :root.sombre { --texte: #f6f4f9; --doux: #cbc7d4; --trait: rgba(255,255,255,.16); --creux: rgba(12,11,18,.45); --choisi: #575465; --eteint: #7b788a; --plein: #26252e; --voile: rgba(38,37,46,.84); --cote: rgba(12,11,18,.28); color-scheme: dark; }
+  html, body { margin: 0; height: 100%; overflow: hidden; user-select: none; font: 14px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: var(--texte); background: transparent; }
+  body { display: flex; background: var(--voile); } .opaque body { background: var(--plein); }
+  button { font: inherit; color: inherit; border: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  nav { width: 196px; flex: none; box-sizing: border-box; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--cote); }
+  nav button { height: 38px; padding: 0 12px; border-radius: 8px; background: none; text-align: left; font-weight: 500; }
+  nav button:hover { background: var(--creux); } nav button[aria-current=page] { background: var(--accent); color: #fff; }
+  main { flex: 1; min-width: 0; box-sizing: border-box; padding: 20px 28px; overflow-y: auto; }
+  header { min-height: 40px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; } header > span { font-size: 13px; color: var(--doux); }
+  .ligne { min-height: 60px; padding: 6px 0; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--trait); }
+  .ligne > :first-child { min-width: 0; } .ligne b { font-weight: 500; display: block; }
+  small { font-size: 12px; line-height: 16px; color: var(--doux); display: block; }
+  .valeur { flex: none; font-size: 13px; color: var(--doux); }
+  input[role=switch] { appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--eteint); transition: background .18s; }
+  input[role=switch]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .18s; }
+  input[role=switch]:checked { background: var(--accent); } input[role=switch]:checked::after { left: 21px; }
+  .curseur { flex: none; display: flex; align-items: center; gap: 12px; } .curseur input { width: 170px; margin: 0; accent-color: var(--accent); }
+  output { width: 48px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--doux); }
+  .choix { flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--creux); }
+  .choix button { height: 30px; padding: 0 12px; border-radius: 7px; background: none; font-weight: 500; font-size: 13px; color: var(--doux); }
+  .choix button[aria-pressed=true] { background: var(--choisi); color: var(--texte); }
+  .grille { border-top: 1px solid var(--trait); padding: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .grille button { min-width: 0; padding: 8px 4px; border-radius: 10px; background: none; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
+  .grille button[aria-pressed=true] { background: var(--creux); } .grille button[aria-pressed=false] canvas { opacity: .4; }
+  .grille button.cible { box-shadow: inset 3px 0 0 var(--accent); }
+  .grille canvas { width: 44px; height: 44px; } .grille span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grand { margin-top: 14px; height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 600; background: var(--accent); color: #fff; }
+  [role=alert]:empty { display: none; } [role=alert] { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: var(--creux); font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<body>
+<nav aria-label="Rubriques"></nav>
+<main><div role="alert"></div><header></header><div id="corps"></div></main>
+<script src="icone.js"></script>
+<script>
+  const $ = (q) => document.querySelector(q), corps = $('#corps');
+  const appeler = (nom, a) => window.__TAURI__.core.invoke(nom, a);
+  const faire = (nom, a) => appeler(nom, a).then(() => { $('[role=alert]').textContent = ''; }, (err) => { $('[role=alert]').textContent = `Réglage refusé : ${err}`; });
+  const el = (tag, props = {}, ...dedans) => { const n = Object.assign(document.createElement(tag), props); n.append(...dedans); return n; };
+  const images = new Map();
+  const AMBIANCES = {
+    complete: { taille: 52, loupe: 160, position: 'bas', verre: 30, auto: false, barre: true },
+    discrete: { taille: 42, loupe: 100, position: 'gauche', verre: 45, auto: false, barre: true },
+    jeu: { taille: 44, loupe: 130, position: 'bas', verre: 20, auto: true, barre: false },
+  };
+  let e = null, onglet = 'general', ecran = null, forme = '', suivre = [];
+
+  const dock = () => e.docks[ecran];
+  const regler = (valeurs) => faire('regler', { ecran: null, valeurs });
+  const reglerDock = (valeurs) => faire('regler', { ecran, valeurs });
+
+  // Chaque ligne se construit une fois, puis `suivre` met sa valeur à jour : rien ne saute sous la souris.
+  function ligne(titre, aide, champ) {
+    const petit = el('small');
+    const maj = () => { petit.textContent = typeof aide === 'function' ? aide() : aide; petit.hidden = !petit.textContent; };
+    suivre.push(maj);
+    if (champ) champ.ariaLabel = titre;
+    return el('div', { className: 'ligne' }, el('div', {}, el('b', { textContent: titre }), petit), champ ?? '');
+  }
+  function interrupteur(titre, aide, lire, ecrire) {
+    const c = el('input', { type: 'checkbox', role: 'switch' });
+    c.onchange = () => ecrire(c.checked).then(() => { c.checked = lire(); });
+    suivre.push(() => { c.checked = lire(); });
+    return ligne(titre, aide, c);
+  }
+  function choix(titre, aide, options, lire, ecrire) {
+    const boite = el('div', { className: 'choix', role: 'group' }, ...options.map(([v, t]) => {
+      const b = el('button', { textContent: t, onclick: () => ecrire(v) });
+      suivre.push(() => { b.ariaPressed = lire() === v; });
+      return b;
+    }));
+    return ligne(titre, aide, boite);
+  }
+  function curseur(titre, cle, min, max, step, unite) {
+    const c = el('input', { type: 'range', min, max, step, ariaLabel: titre }), o = el('output');
+    let attente = 0;
+    // On attend une courte pause : chaque changement de taille fait bouger les fenêtres agrandies.
+    c.oninput = () => { o.textContent = c.value + unite; clearTimeout(attente); const pour = ecran; attente = setTimeout(() => { attente = 0; faire('regler', { ecran: pour, valeurs: { [cle]: Number(c.value) } }); }, 120); };
+    suivre.push(() => { if (!attente && !c.matches(':active')) { c.value = dock()[cle]; o.textContent = dock()[cle] + unite; } });
+    return ligne(titre, '', el('div', { className: 'curseur' }, c, o));
+  }
+  const info = (titre, aide, texte) => ligne(titre, aide, el('span', { className: 'valeur', textContent: texte }));
+
+  /** Les applications gardées, dans l'ordre du dock, puis les autres. */
+  function grille() {
+    const g = el('div', { className: 'grille' });
+    let vu = '', prise = null;
+    const garder = (cles) => faire('epingler', { ecran, cles });
+    const deplacer = (cle, vers) => {
+      const l = dock().epingles.filter((c) => c !== cle);
+      l.splice(Math.max(0, vers), 0, cle); garder(l);
+    };
+    suivre.push(() => {
+      const gardees = dock().epingles, par = new Map(e.candidats.map((c) => [c.cle, c]));
+      const autres = e.candidats.filter((c) => !gardees.includes(c.cle)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      const signe = JSON.stringify([gardees, autres.map((c) => c.cle)]);
+      if (signe === vu) return;
+      vu = signe;
+      const avant = document.activeElement?.dataset?.cle;
+      g.replaceChildren(...[...gardees.map((c) => par.get(c)).filter(Boolean), ...autres].map((it) => {
+        const la = gardees.includes(it.cle), rang = gardees.indexOf(it.cle), v = el('canvas', { width: ICON, height: ICON });
+        const b = el('button', { title: it.nom, ariaPressed: la, draggable: la, onclick: () => garder(la ? gardees.filter((c) => c !== it.cle) : [...gardees, it.cle]) }, v, el('span', { textContent: it.nom }));
+        b.dataset.cle = it.cle;
+        if (!images.has(it.cle)) images.set(it.cle, appeler('icone', { cle: it.cle }).then(preparer));
+        images.get(it.cle).then(({ c }) => v.getContext('2d').drawImage(c, 0, 0), () => images.delete(it.cle));
+        if (la) {
+          b.ondragstart = (ev) => { prise = it.cle; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', it.nom); };
+          b.ondragover = (ev) => { if (prise && prise !== it.cle) { ev.preventDefault(); b.classList.add('cible'); } };
+          b.ondragleave = () => b.classList.remove('cible');
+          b.ondrop = (ev) => { ev.preventDefault(); b.classList.remove('cible'); if (prise) deplacer(prise, rang); };
+          b.ondragend = () => { prise = null; };
+          b.onkeydown = (ev) => { const pas = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (ev.altKey && pas) { ev.preventDefault(); if (rang + pas >= 0 && rang + pas < gardees.length) deplacer(it.cle, rang + pas); } };
+        }
+        return b;
+      }));
+      if (avant) [...g.children].find((b) => b.dataset.cle === avant)?.focus();
+    });
+    return g;
+  }
+
+  const ONGLETS = {
+    general: ['Général', false, () => [
+      interrupteur('Mode Mac', 'Éteint, tes barres Windows reviennent telles quelles', () => e.mode, () => faire('mode')),
+      interrupteur('Lancer au démarrage', 'Mode Mac s’ouvre avec Windows', () => e.demarrage, (oui) => faire('demarrage', { oui })),
+      info('Raccourci de bascule', 'Fonctionne même si le dock ne répond plus', 'Ctrl + Alt + Maj + M')]],
+    ecrans: ['Écrans', false, () => [
+      choix('Docks', () => e.lies ? 'Mêmes icônes et mêmes réglages partout' : 'Chaque écran garde ses icônes et ses réglages', [[true, 'Liés'], [false, 'Séparés']], () => e.lies, (lies) => regler({ lies })),
+      ...(e.lies ? [interrupteur('Dock sur tous les écrans', '', () => e.docks[e.ecrans[0].id].dock, (oui) => faire('regler', { ecran: e.ecrans[0].id, valeurs: { dock: oui } }))]
+        : e.ecrans.map((s) => interrupteur(`Dock sur l’${s.nom.toLowerCase()}`, s.detail, () => e.docks[s.id].dock, (oui) => faire('regler', { ecran: s.id, valeurs: { dock: oui } })))),
+      choix('Applications ouvertes', 'Celles que chaque dock montre', [[false, 'De son écran'], [true, 'Toutes']], () => e.toutes, (toutes) => regler({ toutes }))]],
+    dock: ['Dock', true, () => [
+      choix('Ambiance', () => Object.values(AMBIANCES).some(pareil) ? '' : 'Réglages personnels', [['complete', 'Complète'], ['discrete', 'Discrète'], ['jeu', 'Jeu']], () => Object.keys(AMBIANCES).find((k) => pareil(AMBIANCES[k])), (k) => reglerDock(AMBIANCES[k])),
+      curseur('Taille des icônes', 'taille', 36, 64, 2, ' px'),
+      curseur('Grossissement', 'loupe', 100, 200, 5, ' %'),
+      curseur('Opacité du verre', 'verre', 10, 90, 5, ' %'),
+      choix('Position', '', [['gauche', 'Gauche'], ['bas', 'Bas'], ['droite', 'Droite']], () => dock().position, (position) => reglerDock({ position })),
+      interrupteur('Masquer automatiquement', 'Le dock revient quand la souris touche son bord', () => dock().auto, (auto) => reglerDock({ auto }))]],
+    apps: ['Applications', true, () => [
+      choix('Forme des icônes', '', [['douce', 'Douce'], ['ronde', 'Ronde'], ['carree', 'Carrée']], () => dock().forme, (f) => reglerDock({ forme: f })),
+      interrupteur('Téléchargements et Corbeille', '', () => dock().lieux, (lieux) => reglerDock({ lieux })),
+      ligne('Gardées dans le dock', 'Clique pour ajouter ou retirer, glisse pour changer l’ordre (au clavier : Alt et les flèches). Une application absente apparaît ici dès que tu l’ouvres.'),
+      grille()]],
+    barre: ['Barre du haut', true, () => [
+      interrupteur('Afficher la barre', '', () => dock().barre, (barre) => reglerDock({ barre })),
+      interrupteur('Nom de l’application active', '', () => dock().nom, (nom) => reglerDock({ nom }))]],
+    apparence: ['Apparence', false, () => [
+      choix('Thème', '', [['clair', 'Clair'], ['sombre', 'Sombre']], () => e.theme, (theme) => regler({ theme })),
+      interrupteur('Verre partout', 'Barres et réglages, en plus des docks', () => e.verre_partout, (v) => regler({ verre_partout: v })),
+      interrupteur('Icônes du bureau', 'Masquées, elles reviennent avec Windows', () => e.icones_bureau, (v) => regler({ icones_bureau: v })),
+      info('Fond d’écran', 'Le mode n’y touche jamais', 'Wallpaper Engine')]],
+    retour: ['Restauration', false, () => {
+      const b = el('button', { className: 'grand', onclick: () => faire('mode') });
+      suivre.push(() => { b.textContent = e.mode ? 'Revenir à Windows' : 'Activer le mode Mac'; });
+      return [
+        info('Barres des tâches', 'Masquées pendant le mode', 'Remises comme avant'),
+        info('Icônes du bureau', 'Masquées si tu le demandes', 'Remises comme avant'),
+        info('Fond d’écran', 'Géré par Wallpaper Engine', 'Jamais modifié'),
+        info('Fichiers système', 'Aucun changement', 'Rien à restaurer'), b];
+    }],
+  };
+  const pareil = (a) => Object.entries(a).every(([k, v]) => dock()[k] === v);
+
+  function construire() {
+    const [titre, parDock, lignes] = ONGLETS[onglet];
+    suivre = [];
+    corps.replaceChildren(...lignes());
+    const boutons = parDock && !e.lies && e.ecrans.length > 1 && el('div', { className: 'choix', role: 'group', ariaLabel: 'Écran à régler' }, ...e.ecrans.map((s) => {
+      return el('button', { textContent: s.nom, ariaPressed: s.id === ecran, onclick: () => { ecran = s.id; construire(); } });
+    }));
+    $('header').replaceChildren(el('h1', { textContent: titre }), boutons || (parDock && e.lies ? el('span', { textContent: 'Pour tous les écrans' }) : ''));
+    for (const b of $('nav').children) b.ariaCurrent = b.dataset.id === onglet ? 'page' : null;
+    suivre.forEach((f) => f());
+    appeler('regarder', { ecrans: !parDock ? [] : e.lies ? e.ecrans.map((s) => s.id) : [ecran] });
+  }
+
+  $('nav').append(...Object.entries(ONGLETS).map(([id, [titre]]) => {
+    const b = el('button', { textContent: titre, onclick: () => { onglet = id; construire(); $('main').scrollTop = 0; } });
+    b.dataset.id = id; return b;
+  }));
+
+  /** Appelé par l'application à chaque changement. */
+  window.etat = (n) => {
+    e = n;
+    e.ecrans.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    if (!e.docks[ecran]) ecran = (e.ecrans.find((s) => s.detail.includes('principal')) ?? e.ecrans[0]).id;
+    document.documentElement.className = (e.theme === 'sombre' ? 'sombre' : '') + (e.verre_partout ? '' : ' opaque');
+    // Les lignes ne changent que si les écrans changent, ou qu'on lie les docks.
+    const f = JSON.stringify([e.lies, e.ecrans]);
+    if (f !== forme) { forme = f; construire(); } else suivre.forEach((g) => g());
+  };
+  addEventListener('contextmenu', (ev) => ev.preventDefault());
+  appeler('pret');
+</script>
+</body>
+</html>

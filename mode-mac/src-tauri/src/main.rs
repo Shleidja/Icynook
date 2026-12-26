@@ -5,6 +5,7 @@ mod bar;
 mod config;
 mod dock;
 mod glass;
+mod settings;
 mod shell;
 mod status;
 
@@ -63,7 +64,7 @@ fn set_mode(app: &AppHandle, on: bool) {
     }
     let on = shell::is_active();
     dock::apply(app);
-    if on { dock::refresh(app) }
+    if on { dock::refresh(app) } else { settings::push(app) }
     let _ = app.state::<Tick>().0.set_checked(on);
 }
 
@@ -111,15 +112,17 @@ fn run() {
     let _ = shell::restore();
     tauri::Builder::default()
         .manage(dock::Docks::load())
-        .invoke_handler(tauri::generate_handler![dock::pret, dock::place, dock::icone, dock::agir, bar::barre])
+        .invoke_handler(tauri::generate_handler![dock::pret, dock::place, dock::icone, dock::agir, bar::barre,
+            settings::regler, settings::epingler, settings::regarder, settings::mode, settings::demarrage])
         .setup(|app| {
             let h = app.handle().clone();
             let tick = CheckMenuItem::with_id(app, "mode", "Mode Mac", true, false, Some("Ctrl+Alt+Shift+M"))?;
-            let menu = Menu::with_items(app, &[&tick, &MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?])?;
+            let menu = Menu::with_items(app, &[&tick, &MenuItem::with_id(app, "settings", "Réglages", true, None::<&str>)?, &MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?])?;
             app.manage(Tick(tick));
             TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).tooltip("Mode Mac").menu(&menu)
                 .on_menu_event(|app, e| match e.id().as_ref() {
                     "mode" => toggle(app.clone()),
+                    "settings" => settings::open(app.clone(), None),
                     _ => quit(app),
                 })
                 .build(app)?;

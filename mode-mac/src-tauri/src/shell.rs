@@ -90,10 +90,38 @@ fn set_state(v: u32) {
     unsafe { SHAppBarMessage(ABM_SETSTATE, &mut d) };
 }
 
+/// La liste d'icônes du bureau. Le fond d'écran, Windows ou Wallpaper Engine, est une autre fenêtre.
+fn desk_icons() -> Option<HWND> {
+    unsafe extern "system" fn each(h: HWND, found: LPARAM) -> i32 {
+        unsafe {
+            let view = FindWindowExW(h, ptr::null_mut(), wide("SHELLDLL_DefView").as_ptr(), ptr::null());
+            if view.is_null() { return 1 }
+            *(found as *mut HWND) = FindWindowExW(view, ptr::null_mut(), wide("SysListView32").as_ptr(), ptr::null());
+            0
+        }
+    }
+    let mut found: HWND = ptr::null_mut();
+    unsafe { EnumWindows(Some(each), &mut found as *mut _ as LPARAM) };
+    (!found.is_null()).then_some(found)
+}
+
+/// Montre-t-on les icônes ? IsWindowVisible dépend aussi des fenêtres parentes : on lit le style.
+fn desk_shown() -> bool {
+    desk_icons().is_some_and(|h| unsafe { GetWindowLongW(h, GWL_STYLE) } as u32 & WS_VISIBLE != 0)
+}
+
+/// Masque ou remontre les icônes du bureau, mode actif seulement. Celles que tu cachais déjà dans Windows le restent.
+pub fn show_desk(on: bool) {
+    let mode = active();
+    if !*mode || on == desk_shown() { return }
+    if on && !snapshot_path().and_then(fs::read).is_ok_and(|b| parse(&b).1) { return }
+    if let Some(h) = desk_icons() { unsafe { ShowWindow(h, if on { SW_SHOWNA } else { SW_HIDE }) }; }
+}
+
 pub fn report() -> String {
     let bars: Vec<_> = taskbars().into_iter().map(visible).collect();
     let saved = snapshot_path().is_ok_and(|p| p.exists());
-    format!("etat={} visibles={bars:?} sauvegarde={saved}", state())
+    format!("etat={} visibles={bars:?} sauvegarde={saved} icones={}", state(), desk_shown())
 }
 
 /// Sauvegarde d'abord. Sans sauvegarde écrite, on ne touche à rien.
@@ -103,7 +131,7 @@ pub fn hide() -> io::Result<()> {
     let path = snapshot_path()?;
     // Une sauvegarde déjà là vient d'un arrêt brutal : c'est elle, le véritable état d'origine.
     if !path.exists() {
-        write_atomic(&path, serde_json::json!({ "taskbar_state": state() }).to_string().as_bytes())?;
+        write_atomic(&path, serde_json::json!({ "taskbar_state": state(), "icones": desk_shown() }).to_string().as_bytes())?;
     }
     set_state(ABS_AUTOHIDE);
     for h in taskbars() { unsafe { ShowWindow(h, SW_HIDE) }; }
@@ -175,10 +203,11 @@ pub fn reshow() {
     if !*on { let _ = put_back(); }
 }
 
-fn parse(saved: &[u8]) -> u32 {
-    serde_json::from_slice::<serde_json::Value>(saved).ok()
-        .and_then(|v| v["taskbar_state"].as_u64())
-        .unwrap_or(0) as u32 // fichier abîmé : barre toujours visible, le réglage par défaut de Windows
+/// État des barres, et icônes du bureau affichées ou non.
+/// Fichier abîmé : barre toujours visible et icônes affichées, les réglages par défaut de Windows.
+fn parse(saved: &[u8]) -> (u32, bool) {
+    let v: serde_json::Value = serde_json::from_slice(saved).unwrap_or_default();
+    (v["taskbar_state"].as_u64().unwrap_or(0) as u32, v["icones"].as_bool().unwrap_or(true))
 }
 
 /// Rend les barres visibles dans tous les cas, puis remet l'état sauvegardé s'il existe.
@@ -195,10 +224,11 @@ fn put_back() -> io::Result<()> {
     for h in taskbars() { if !visible(h) { unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) }; } }
     let path = snapshot_path()?;
     if !path.exists() { return Ok(()) }
-    let saved = parse(&fs::read(&path).unwrap_or_default());
+    let (saved, icons) = parse(&fs::read(&path).unwrap_or_default());
+    if icons && !desk_shown() { if let Some(h) = desk_icons() { unsafe { ShowWindow(h, SW_SHOWNA) }; } }
     set_state(saved);
     // La sauvegarde ne disparaît que si Windows confirme : sinon on pourra réessayer.
-    if state() != saved || !taskbars().into_iter().all(visible) {
+    if state() != saved || !taskbars().into_iter().all(visible) || (icons && !desk_shown()) {
         return Err(io::Error::other(format!("restauration incomplète : {}", report())));
     }
     fs::remove_file(path)
@@ -295,12 +325,16 @@ fn check_rules() {
     c.lies = false;
     assert_eq!(c.dock("B").taille, 40);
     assert!(Config::parse(b"{\"commun\":").is_err());
+    // La page de réglages ne peut changer que des valeurs connues, du bon type.
+    let patch = |t: &str| crate::config::patched(&c.commun, &serde_json::from_str(t).unwrap());
+    assert_eq!(patch("{\"taille\":44,\"position\":\"gauche\"}").unwrap().taille, 44);
+    for bad in ["{\"inconnu\":1}", "{\"taille\":\"grand\"}", "{\"position\":\"haut\"}", "{\"epingles\":[]}"] { assert!(patch(bad).is_err(), "{bad}") }
 }
 
 /// Dix bascules : l'état final doit être celui de départ.
 pub fn selftest() -> io::Result<String> {
-    assert_eq!(parse(b"{\"taskbar_state\":3}"), 3);
-    assert_eq!(parse(b"{\"taskbar_st"), 0);
+    assert_eq!(parse(b"{\"taskbar_state\":3,\"icones\":false}"), (3, false));
+    assert_eq!(parse(b"{\"taskbar_st"), (0, true));
     check_rules();
     let start = report();
     for i in 1..=10 {

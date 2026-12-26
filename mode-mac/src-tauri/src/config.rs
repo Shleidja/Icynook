@@ -1,6 +1,7 @@
 //! Les réglages : communs aux docks liés, ou propres à chaque écran. Les deux sont gardés.
 use crate::{apps, shell};
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde_json::{Map, Value};
 use std::{collections::BTreeMap, fs, io, path::PathBuf};
 
 /// Une application épinglée. `exe` sert à reconnaître ses fenêtres, `lancer` à l'ouvrir.
@@ -15,6 +16,10 @@ pub enum Position { Gauche, Bas, Droite }
 #[serde(rename_all = "lowercase")]
 pub enum Forme { Douce, Ronde, Carree }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme { Clair, Sombre }
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DockCfg {
@@ -28,17 +33,21 @@ pub struct DockCfg {
     /// Barre du haut, et nom de l'application active dedans.
     pub barre: bool,
     pub nom: bool,
+    /// Le dock se cache et revient quand la souris touche son bord.
+    pub auto: bool,
+    /// Téléchargements et Corbeille au bout du dock.
+    pub lieux: bool,
 }
 
 impl Default for DockCfg {
     fn default() -> Self {
-        Self { dock: true, taille: 52, loupe: 160, verre: 30, position: Position::Bas, forme: Forme::Douce, epingles: vec![], barre: true, nom: true }
+        Self { dock: true, taille: 52, loupe: 160, verre: 30, position: Position::Bas, forme: Forme::Douce, epingles: vec![], barre: true, nom: true, auto: false, lieux: true }
     }
 }
 
 impl DockCfg {
     /// Un fichier modifié à la main ne doit pas donner un dock inutilisable.
-    fn sane(&mut self) {
+    pub fn sane(&mut self) {
         self.taille = self.taille.clamp(36, 64);
         self.loupe = self.loupe.clamp(100, 200);
         self.verre = self.verre.clamp(10, 90);
@@ -55,11 +64,15 @@ pub struct Config {
     pub commun: DockCfg,
     /// Par identifiant matériel d'écran : Windows peut inverser les numéros 1 et 2.
     pub ecrans: BTreeMap<String, DockCfg>,
+    pub theme: Theme,
+    /// Verre aussi pour les barres et les réglages.
+    pub verre_partout: bool,
+    pub icones_bureau: bool,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { lies: false, toutes: false, commun: DockCfg::default(), ecrans: BTreeMap::new() }
+        Self { lies: false, toutes: false, commun: DockCfg::default(), ecrans: BTreeMap::new(), theme: Theme::Clair, verre_partout: true, icones_bureau: true }
     }
 }
 
@@ -78,13 +91,31 @@ impl Config {
     /// Le réglage à modifier pour cet écran. Un écran jamais vu part des réglages communs.
     pub fn dock_mut(&mut self, ecran: &str) -> &mut DockCfg {
         if self.lies { return &mut self.commun }
+        self.keep(ecran);
+        self.ecrans.get_mut(ecran).unwrap()
+    }
+
+    /// Note le dock actuel d'un écran qui suivait les réglages communs sans avoir les siens.
+    pub fn keep(&mut self, ecran: &str) {
         let commun = &self.commun;
-        self.ecrans.entry(ecran.into()).or_insert_with(|| commun.clone())
+        self.ecrans.entry(ecran.into()).or_insert_with(|| commun.clone());
     }
 
     pub fn save(&self) -> io::Result<()> {
         shell::write_atomic(&path()?, &serde_json::to_vec_pretty(self)?)
     }
+}
+
+/// Une copie avec quelques valeurs changées. Refuse les noms inconnus, les listes et les mauvais types.
+pub fn patched<T: Serialize + DeserializeOwned>(now: &T, values: &Map<String, Value>) -> Result<T, String> {
+    let mut all = serde_json::to_value(now).map_err(|e| e.to_string())?;
+    for (k, v) in values {
+        match all.get_mut(k) {
+            Some(old) if !old.is_array() && !old.is_object() => *old = v.clone(),
+            _ => return Err(format!("réglage inconnu : {k}")),
+        }
+    }
+    serde_json::from_value(all).map_err(|e| e.to_string())
 }
 
 fn path() -> io::Result<PathBuf> { Ok(shell::data_dir()?.join("config.json")) }

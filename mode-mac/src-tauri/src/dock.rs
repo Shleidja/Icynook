@@ -1,5 +1,5 @@
 //! Un dock et une barre du haut par écran : où ils sont, ce qu'ils montrent, ce que font les clics du dock.
-use crate::{apps, config::{self, Config, Pin, Position}, glass, shell, status::{self, Status}, warn};
+use crate::{apps, config::{self, Config, Pin, Position, Theme}, glass, settings, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -28,14 +28,19 @@ const DOWNLOADS: &str = "shell:Downloads";
 type Rect = (i32, i32, i32, i32);
 
 #[derive(Clone, PartialEq)]
-struct Screen { id: String, device: String, label: String, bar: String, rect: Rect, scale: f64 }
+pub struct Screen { pub id: String, device: String, pub label: String, pub bar: String, pub rect: Rect, pub scale: f64 }
+
+impl Screen {
+    /// « Écran 1 », avec le numéro que Windows lui donne.
+    pub fn name(&self) -> String { format!("Écran {}", self.device.trim_start_matches(|c: char| !c.is_ascii_digit())) }
+}
 
 #[derive(Clone, Serialize)]
 pub struct Item {
-    cle: String,
+    pub cle: String,
     pub nom: String,
     /// app, lieu ou mode
-    genre: &'static str,
+    pub genre: &'static str,
     ouvertes: usize,
     actif: bool,
     epingle: bool,
@@ -45,13 +50,19 @@ pub struct Item {
     pub fenetres: Vec<isize>,
 }
 
+impl From<&Pin> for Item {
+    fn from(p: &Pin) -> Self {
+        Self { cle: p.exe.clone(), nom: p.nom.clone(), genre: "app", ouvertes: 0, actif: false, epingle: true, lancer: p.lancer.clone(), fenetres: vec![] }
+    }
+}
+
 #[derive(Default)]
-struct State {
-    cfg: Config,
-    screens: Vec<Screen>,
-    items: HashMap<String, Vec<Item>>,
+pub struct State {
+    pub cfg: Config,
+    pub screens: Vec<Screen>,
+    pub items: HashMap<String, Vec<Item>>,
     /// Dernier contenu envoyé à chaque page : on n'envoie que ce qui change.
-    sent: HashMap<String, String>,
+    pub sent: HashMap<String, String>,
     /// Zone cliquable de chaque dock, à l'écran.
     hit: HashMap<String, Rect>,
     /// Où doit être chaque fenêtre de dock, et l'espace déjà réservé pour elle.
@@ -63,13 +74,16 @@ struct State {
     /// Fenêtre la plus en avant de chaque écran, par barre.
     front: HashMap<String, isize>,
     status: Status,
+    /// Fenêtre des réglages : écrans dont on règle le dock, et applications qu'elle propose.
+    pub edited: Vec<String>,
+    pub known: Vec<Pin>,
 }
 
 pub struct Docks(Mutex<State>);
 
 impl Docks {
     pub fn load() -> Self { Self(Mutex::new(State { cfg: config::load(), ..Default::default() })) }
-    fn get(&self) -> MutexGuard<'_, State> { self.0.lock().unwrap_or_else(|e| e.into_inner()) }
+    pub fn get(&self) -> MutexGuard<'_, State> { self.0.lock().unwrap_or_else(|e| e.into_inner()) }
 }
 
 /// Identifiant matériel de l'écran : il ne change pas quand Windows renumérote.
@@ -116,18 +130,20 @@ pub fn apply(app: &AppHandle) {
         if let Err(e) = place_bar(app, s).and_then(|_| place_dock(app, s)) { eprintln!("écran {} : {e}", s.device) }
     }
     show(app);
+    let icons = docks.get().cfg.icones_bureau;
+    shell::show_desk(icons);
 }
 
 /// Une fenêtre transparente posée au bord d'un écran, avec son verre et l'espace qu'elle réserve.
 struct Surface<'a> { label: &'a str, page: &'a str, window: Rect, opacity: f32, radius: f32, reserve: Option<(u32, Rect)> }
 
 fn place_bar(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
-    let on = shell::is_active() && app.state::<Docks>().get().cfg.dock(&s.id).barre;
+    let (on, partout) = { let d = app.state::<Docks>(); let d = d.get(); (shell::is_active() && d.cfg.dock(&s.id).barre, d.cfg.verre_partout) };
     let px = |v: i32| (v as f64 * s.scale).round() as i32;
     let (x, y, w, _) = s.rect;
     // Plus opaque que le dock : on y lit du texte.
     settle(app, Surface {
-        label: &s.bar, page: "bar.html", window: (x, y, w, px(BAR_BAND)), opacity: 0.68, radius: 0.0,
+        label: &s.bar, page: "bar.html", window: (x, y, w, px(BAR_BAND)), opacity: if partout { 0.68 } else { 1.0 }, radius: 0.0,
         reserve: on.then_some((ABE_TOP, (x, y, x + w, y + px(BAR)))),
     })
 }
@@ -144,7 +160,7 @@ fn place_dock(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
     };
     settle(app, Surface {
         label: &s.label, page: "dock.html", window, opacity: cfg.verre as f32 / 100.0, radius: 20.0 * s.scale as f32,
-        reserve: (shell::is_active() && cfg.dock).then_some(reserve),
+        reserve: (shell::is_active() && cfg.dock && !cfg.auto).then_some(reserve),
     })
 }
 
@@ -166,8 +182,9 @@ fn settle(app: &AppHandle, s: Surface) -> tauri::Result<()> {
     let docks = app.state::<Docks>();
     let hwnd = win.hwnd()?.0 as isize;
     docks.get().spots.insert(s.label.into(), (hwnd, x, y));
+    let dark = docks.get().cfg.theme == Theme::Sombre;
     // Sans verre, le dock reste utilisable : on le signale et on continue.
-    if let Err(e) = glass::prepare(s.label, s.opacity, s.radius) { eprintln!("verre : {e}") }
+    if let Err(e) = glass::prepare(s.label, s.opacity, s.radius, dark) { eprintln!("verre : {e}") }
     if let Some(owner) = glass::hwnd(s.label) {
         // Seulement si ça change : chaque réservation fait bouger les fenêtres de l'écran.
         let old = match s.reserve {
@@ -204,13 +221,13 @@ fn show(app: &AppHandle) {
     }
 }
 
-fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, names: &mut HashMap<String, String>) -> Vec<Item> {
+fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, settings: Option<isize>, names: &mut HashMap<String, String>) -> Vec<Item> {
     let here: Vec<&apps::Win> = wins.iter().filter(|w| cfg.toutes || w.ecran == screen.device).collect();
     let mut used = HashSet::new();
     let mut list: Vec<Item> = cfg.dock(&screen.id).epingles.iter().map(|p| {
         let mine: Vec<isize> = here.iter().filter(|w| apps::same_app(&p.exe, &w.exe)).map(|w| w.hwnd).collect();
         used.extend(mine.iter().copied());
-        Item { cle: p.exe.clone(), nom: p.nom.clone(), genre: "app", ouvertes: mine.len(), actif: mine.contains(&front), epingle: true, lancer: p.lancer.clone(), fenetres: mine }
+        Item { ouvertes: mine.len(), actif: mine.contains(&front), fenetres: mine, ..p.into() }
     }).collect();
     // Puis les applications ouvertes mais non épinglées, dans un ordre stable.
     let mut others: Vec<Item> = vec![];
@@ -226,8 +243,10 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, names:
     }
     others.sort_by(|a, b| a.nom.to_lowercase().cmp(&b.nom.to_lowercase()).then(a.cle.cmp(&b.cle)));
     list.append(&mut others);
-    for (cle, nom, genre) in [(DOWNLOADS, "Téléchargements", "lieu"), (TRASH, "Corbeille", "lieu"), ("mode", "Mode Mac", "mode")] {
-        list.push(Item { cle: cle.into(), nom: nom.into(), genre, ouvertes: 0, actif: false, epingle: true, lancer: cle.into(), fenetres: vec![] });
+    for (cle, nom, genre) in [(DOWNLOADS, "Téléchargements", "lieu"), (TRASH, "Corbeille", "lieu"), ("mode", "Réglages", "mode")] {
+        if genre == "lieu" && !cfg.dock(&screen.id).lieux { continue }
+        let win = settings.filter(|_| genre == "mode");
+        list.push(Item { cle: cle.into(), nom: nom.into(), genre, ouvertes: win.iter().count(), actif: win == Some(front), epingle: true, lancer: cle.into(), fenetres: vec![] });
     }
     list
 }
@@ -235,16 +254,17 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, names:
 /// Relit les fenêtres ouvertes et prévient les pages concernées.
 pub fn refresh(app: &AppHandle) {
     let (wins, front) = (apps::windows(), apps::foreground());
+    let settings = app.get_webview_window(settings::LABEL).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
     let mut send = vec![];
     let changed = {
         let docks = app.state::<Docks>();
         let mut guard = docks.get();
         let s = &mut *guard;
         for sc in &s.screens {
-            let list = items(&s.cfg, sc, &wins, front, &mut s.names);
+            let list = items(&s.cfg, sc, &wins, front, settings, &mut s.names);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("epingles"); }
-            let json = serde_json::json!({ "cfg": cfg, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "icones": list }).to_string();
+            let json = serde_json::json!({ "cfg": cfg, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "theme": s.cfg.theme, "cadre": s.edited.contains(&sc.id), "icones": list }).to_string();
             // L'application la plus en avant de cet écran, même si on travaille sur l'autre.
             let top = wins.iter().find(|w| w.ecran == sc.device && !w.reduite).map(|w| w.hwnd);
             let app_name = top.and_then(|h| list.iter().find(|i| i.fenetres.contains(&h))).map(|i| (i.nom.clone(), i.fenetres.len()));
@@ -252,7 +272,7 @@ pub fn refresh(app: &AppHandle) {
             let bar = serde_json::json!({
                 "app": app_name.as_ref().map(|a| &a.0), "fenetres": app_name.as_ref().map_or(0, |a| a.1),
                 "agrandie": top.is_some_and(apps::is_maximized), "active": top == Some(front),
-                "nom": s.cfg.dock(&sc.id).nom, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "statut": s.status,
+                "nom": s.cfg.dock(&sc.id).nom, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "theme": s.cfg.theme, "statut": s.status,
             }).to_string();
             s.items.insert(sc.label.clone(), list);
             for (label, json) in [(&sc.label, json), (&sc.bar, bar)] {
@@ -271,6 +291,7 @@ pub fn refresh(app: &AppHandle) {
         if let Some(w) = app.get_webview_window(&label) { let _ = w.eval(format!("window.etat && etat({json})")); }
     }
     if changed { let h = app.clone(); let _ = app.run_on_main_thread(move || show(&h)); }
+    settings::push(app);
 }
 
 /// La page est chargée : on lui renvoie tout.
@@ -309,7 +330,8 @@ pub async fn icone(app: AppHandle, win: WebviewWindow, cle: String) -> Result<Re
 pub fn agir(app: AppHandle, win: WebviewWindow, cle: String, action: String) -> Result<(), String> {
     let i = find(&app, win.label(), &cle)?;
     match (i.genre, action.as_str()) {
-        ("mode", "ouvrir") => crate::toggle(app),
+        ("mode", "ouvrir") => settings::open(app, Some(win.label().into())),
+        ("mode", "windows") => crate::toggle(app),
         ("mode", "lier") => change(&app, |c, _| c.lies = !c.lies, &win),
         ("mode", "toutes") => change(&app, |c, _| c.toutes = !c.toutes, &win),
         ("app", "ouvrir") if !i.fenetres.is_empty() => {
@@ -348,18 +370,30 @@ pub fn peek(app: &AppHandle) {
     apps::focus(h as isize);
 }
 
-/// Modifie les réglages, les enregistre et les applique.
+/// Modifie les réglages depuis un dock ou une barre. `edit` reçoit l'écran concerné.
 pub fn change(app: &AppHandle, edit: impl FnOnce(&mut Config, &str), win: &WebviewWindow) {
-    let saved = {
+    let id = app.state::<Docks>().get().screens.iter().find(|x| x.label == win.label() || x.bar == win.label()).map(|x| x.id.clone());
+    let Some(id) = id else { return };
+    let _ = update(app, |c| { edit(c, &id); Ok(()) });
+}
+
+/// Modifie les réglages, les enregistre et les applique. Un refus ne change rien.
+pub fn update(app: &AppHandle, edit: impl FnOnce(&mut Config) -> Result<(), String>) -> Result<(), String> {
+    let (saved, theme) = {
         let docks = app.state::<Docks>();
         let mut s = docks.get();
-        let Some(id) = s.screens.iter().find(|x| x.label == win.label() || x.bar == win.label()).map(|x| x.id.clone()) else { return };
-        edit(&mut s.cfg, &id);
-        s.cfg.save()
+        let mut next = s.cfg.clone();
+        edit(&mut next)?;
+        // Au moment de lier, chaque écran garde le dock qu'il avait : séparer le lui rendra.
+        if next.lies && !s.cfg.lies { for x in &s.screens { next.keep(&x.id) } }
+        s.cfg = next;
+        (s.cfg.save(), s.cfg.theme)
     };
     if let Err(e) = saved { warn(format!("Réglage appliqué mais pas enregistré.\n{e}")) }
+    if let Some(w) = app.get_webview_window(settings::LABEL) { let _ = w.set_theme(Some(settings::window_theme(theme))); }
     apply(app);
     refresh(app);
+    Ok(())
 }
 
 /// Suit les fenêtres ouvertes, les écrans et les barres que l'Explorateur ramènerait.

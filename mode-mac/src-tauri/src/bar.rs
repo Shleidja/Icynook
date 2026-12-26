@@ -17,6 +17,7 @@ pub fn barre(app: AppHandle, win: WebviewWindow, action: String) -> Result<(), S
         "panneaux" => shell::press(&[VK_LWIN, VK_A]),
         "notifications" => shell::press(&[VK_LWIN, VK_N]),
         "icones" => dock::peek(&app),
+        "reglages" => crate::settings::open(app, Some(win.label().into())),
         "windows" => crate::toggle(app),
         "quitter" => crate::quit(&app),
         "lier" => dock::change(&app, |c, _| c.lies = !c.lies, &win),

@@ -256,11 +256,11 @@ Un vrai jeu en plein écran a bien masqué le dock et la barre de son écran, et
 Reste à vérifier :
 
 - un vrai redémarrage de Windows avec le lancement au démarrage. L'inscription et son retrait sont testés ;
-- l'effacement en plein écran pendant qu'un jeu se charge : une fenêtre de test n'a pas effacé le dock de l'autre écran, une fois sur trois.
+- l'effacement en plein écran pendant qu'un jeu se charge, voir l'étape 5.
 
 **Fini quand** chaque réglage s'applique sans redémarrage, et qu'un fichier abîmé recharge les valeurs par défaut.
 
-### Étape 5 : l'installation (installateur fabriqué, tests avec le mode actif à faire)
+### Étape 5 : l'installation (terminée, à valider à l'usage)
 
 Un installateur de 2 Mo, pour un seul compte et sans droits d'administrateur. Le mode d'emploi est dans [README.md](README.md).
 
@@ -275,12 +275,17 @@ Relancer Mode Mac quand il tourne déjà ouvre ses réglages.
 | Désinstaller | Tout est retiré, sauf les réglages |
 | Désinstaller avec les données | Réglages et cache retirés aussi |
 
-Reste à vérifier, mode actif :
+| Test, mode allumé | Résultat |
+|---|---|
+| Relancer l'application | Ses réglages s'ouvrent, sans deuxième copie |
+| Mettre à jour | Mode Mac quitte, Windows est rétabli, 7 s |
+| Désinstaller | Windows est rétabli, tout est retiré, 7 s |
+| Fermeture demandée à une application figée | Elle est arrêtée, Windows est rétabli, 21 s |
 
-- installer, mettre à jour et désinstaller pendant que le mode est allumé ;
-- relancer l'application déjà ouverte ;
-- l'effacement en plein écran pendant qu'un jeu se charge. Il passe maintenant avant les tâches lentes ;
-- un vrai redémarrage de Windows.
+Reste à vérifier :
+
+- un vrai redémarrage de Windows avec le lancement au démarrage ;
+- l'effacement en plein écran pendant qu'un jeu se charge. Le raté vu une fois n'a pas pu être reproduit : 4 essais sur 4 réussis avec le processeur chargé, avant comme après la correction.
 
 **Fini quand** installer puis désinstaller laisse Windows dans son état de départ.
 

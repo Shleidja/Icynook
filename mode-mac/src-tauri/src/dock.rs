@@ -251,12 +251,40 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, settin
     list
 }
 
+/// La fenêtre la plus en avant d'un écran le remplit : le dock s'efface, même si on clique sur l'autre écran.
+/// Avant tout le reste, qui peut être lent quand un jeu démarre.
+fn hide_behind_full(app: &AppHandle, wins: &[apps::Win]) {
+    let docks = app.state::<Docks>();
+    let mut s = docks.get();
+    let next: HashSet<String> = s.screens.iter()
+        .filter(|sc| wins.iter().find(|w| w.ecran == sc.device).is_some_and(|w| w.plein))
+        .map(|sc| sc.label.clone()).collect();
+    if next == s.full { return }
+    s.full = next;
+    drop(s);
+    let h = app.clone();
+    let _ = app.run_on_main_thread(move || show(&h));
+}
+
+/// Cherche le nom des applications jamais vues, sans tenir le verrou : lire un gros programme prend du temps.
+fn name_new(app: &AppHandle, wins: &[apps::Win]) {
+    let docks = app.state::<Docks>();
+    let keys: HashSet<String> = wins.iter().map(|w| apps::stable_exe(&w.exe)).collect();
+    let new: Vec<String> = { let s = docks.get(); keys.into_iter().filter(|k| !s.names.contains_key(k)).collect() };
+    for k in new {
+        let name = apps::name_of(&k);
+        docks.get().names.insert(k, name);
+    }
+}
+
 /// Relit les fenêtres ouvertes et prévient les pages concernées.
 pub fn refresh(app: &AppHandle) {
     let (wins, front) = (apps::windows(), apps::foreground());
+    hide_behind_full(app, &wins);
     let settings = app.get_webview_window(settings::LABEL).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
+    name_new(app, &wins);
     let mut send = vec![];
-    let changed = {
+    {
         let docks = app.state::<Docks>();
         let mut guard = docks.get();
         let s = &mut *guard;
@@ -279,18 +307,10 @@ pub fn refresh(app: &AppHandle) {
                 if s.sent.get(label) != Some(&json) { send.push((label.clone(), json.clone())); s.sent.insert(label.clone(), json); }
             }
         }
-        // La fenêtre la plus en avant d'un écran le remplit : le dock s'efface, même si on clique sur l'autre écran.
-        let next: HashSet<String> = s.screens.iter()
-            .filter(|sc| wins.iter().find(|w| w.ecran == sc.device).is_some_and(|w| w.plein))
-            .map(|sc| sc.label.clone()).collect();
-        let changed = next != s.full;
-        s.full = next;
-        changed
-    };
+    }
     for (label, json) in send {
         if let Some(w) = app.get_webview_window(&label) { let _ = w.eval(format!("window.etat && etat({json})")); }
     }
-    if changed { let h = app.clone(); let _ = app.run_on_main_thread(move || show(&h)); }
     settings::push(app);
 }
 
@@ -401,12 +421,20 @@ pub fn update(app: &AppHandle, edit: impl FnOnce(&mut Config) -> Result<(), Stri
 pub fn watch_windows(app: AppHandle) {
     apps::com();
     let (mut peeked, mut off) = (false, 15);
-    for turn in 0u64.. {
+    // À part : le son ou le réseau peuvent répondre lentement, et le dock ne doit pas attendre.
+    let h = app.clone();
+    std::thread::spawn(move || {
+        apps::com();
+        loop {
+            if shell::is_active() { let now = status::read(); h.state::<Docks>().get().status = now }
+            std::thread::sleep(Duration::from_millis(1500));
+        }
+    });
+    loop {
         std::thread::sleep(Duration::from_millis(300));
         let mut again = glass::SCREENS_CHANGED.swap(false, Ordering::Relaxed);
         if shell::is_active() {
             let docks = app.state::<Docks>();
-            if turn % 5 == 0 { let now = status::read(); docks.get().status = now }
             // Fin de l'aperçu de la barre Windows : le dock reprend sa place.
             let peek = shell::peeking().is_some();
             if peeked && !peek { let h = app.clone(); let _ = app.run_on_main_thread(move || show(&h)); }

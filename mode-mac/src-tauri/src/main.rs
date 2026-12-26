@@ -106,8 +106,9 @@ fn start_guard(app: &AppHandle) -> io::Result<()> {
 }
 
 fn run() {
-    unsafe { CreateMutexW(ptr::null(), 0, shell::wide("Local\\ModeMac").as_ptr()) };
-    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS { return }
+    unsafe { CreateMutexW(ptr::null(), 0, shell::wide(shell::APP).as_ptr()) };
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS { return shell::ask_open() }
+    shell::wait_taskbar();
     // Une sauvegarde encore là : le PC s'est arrêté brutalement. On repart d'un Windows propre.
     let _ = shell::restore();
     tauri::Builder::default()
@@ -135,7 +136,12 @@ fn run() {
             set_mode(&h, true);
             let h2 = h.clone();
             std::thread::spawn(move || dock::watch_windows(h2));
-            std::thread::spawn(move || dock::watch_mouse(h));
+            let h3 = h.clone();
+            std::thread::spawn(move || dock::watch_mouse(h3));
+            std::thread::spawn(move || shell::listen(
+                || settings::open(h.clone(), None),
+                || { let q = h.clone(); let _ = h.run_on_main_thread(move || quit(&q)); },
+            ));
             Ok(())
         })
         .run(tauri::generate_context!())
@@ -151,9 +157,12 @@ fn main() {
         ["--state"] => { println!("{}", shell::report()); Ok(()) }
         ["--restore"] => shell::restore_firmly(),
         ["--selftest"] => shell::selftest().map(|s| println!("{s}")),
+        // Pour l'installateur, avant de remplacer ou de retirer l'application.
+        ["--quit"] => shell::quit_running(),
+        ["--uninstall"] => shell::quit_running().and_then(|_| settings::set_startup(false)),
         ["--guard", pid] => detach_guard(pid),
         ["--watch", pid] => pid.parse().map_err(io::Error::other).and_then(shell::watch),
-        _ => Err(io::Error::other("options : --restore, --state, --selftest")),
+        _ => Err(io::Error::other("options : --restore, --state, --selftest, --quit, --uninstall")),
     };
     if let Err(e) = done { eprintln!("{e}"); std::process::exit(1) }
 }

@@ -10,7 +10,10 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT, WAIT_OBJECT_0},
-    System::Threading::{OpenMutexW, OpenProcess, TerminateProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE},
+    System::Threading::{
+        CreateEventW, CreateMutexW, OpenEventW, OpenMutexW, OpenProcess, SetEvent, TerminateProcess, WaitForMultipleObjects,
+        WaitForSingleObject, EVENT_MODIFY_STATE, INFINITE, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    },
     UI::{
         Input::KeyboardAndMouse::{
             RegisterHotKey, UnregisterHotKey, SendInput, INPUT, INPUT_KEYBOARD, KEYEVENTF_KEYUP, MOD_ALT, MOD_CONTROL,
@@ -263,6 +266,7 @@ pub fn release(owner: HWND) {
 /// - application arrêtée, quelle qu'en soit la raison : il restaure.
 pub fn watch(pid: u32) -> io::Result<()> {
     unsafe {
+        CreateMutexW(ptr::null(), 0, wide(GUARD).as_ptr()); // tenu jusqu'à la fin du gardien, voir quit_running
         let app = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_TERMINATE, 0, pid);
         if app.is_null() { return restore() }
         if RegisterHotKey(ptr::null_mut(), 1, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, b'M' as u32) == 0 {
@@ -292,14 +296,78 @@ pub fn watch(pid: u32) -> io::Result<()> {
     restore_firmly()
 }
 
+/// Noms par lesquels les copies de Mode Mac se reconnaissent et se parlent.
+pub const APP: &str = "Local\\ModeMac";
+const GUARD: &str = "Local\\ModeMacGardien";
+const QUIT: &str = "Local\\ModeMacQuitter";
+const OPEN: &str = "Local\\ModeMacOuvrir";
+
+fn running(name: &str) -> bool {
+    let h = unsafe { OpenMutexW(PROCESS_SYNCHRONIZE, 0, wide(name).as_ptr()) };
+    if !h.is_null() { unsafe { CloseHandle(h) }; }
+    !h.is_null()
+}
+
+/// Attend les demandes des autres copies : ouvrir les réglages, ou quitter. Sur un fil à part.
+pub fn listen(open: impl Fn(), quit: impl Fn()) {
+    let events = [QUIT, OPEN].map(|n| unsafe { CreateEventW(ptr::null(), 0, 0, wide(n).as_ptr()) });
+    if events.iter().any(|e| e.is_null()) { return }
+    loop {
+        match unsafe { WaitForMultipleObjects(2, events.as_ptr(), 0, INFINITE) } {
+            0 => return quit(),
+            1 => open(),
+            _ => return,
+        }
+    }
+}
+
+fn ask(name: &str) -> bool {
+    let e = unsafe { OpenEventW(EVENT_MODIFY_STATE, 0, wide(name).as_ptr()) };
+    if e.is_null() { return false }
+    unsafe { SetEvent(e); CloseHandle(e) };
+    true
+}
+
+/// Une deuxième copie qu'on lance demande à la première d'ouvrir ses réglages.
+pub fn ask_open() {
+    unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+    ask(OPEN);
+}
+
+/// Pour l'installateur : ferme Mode Mac et son gardien, et ne rend la main qu'une fois le bureau rétabli.
+pub fn quit_running() -> io::Result<()> {
+    let gone = |tries: u32| (0..tries).any(|_| {
+        if !running(APP) && !running(GUARD) { return true }
+        std::thread::sleep(Duration::from_millis(250));
+        false
+    });
+    if running(APP) && !(ask(QUIT) && gone(60)) {
+        // Figée : on l'arrête, et son gardien rend le bureau.
+        let glass = unsafe { FindWindowW(wide("ModeMacVerre").as_ptr(), ptr::null()) };
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(glass, &mut pid) };
+        let p = unsafe { OpenProcess(PROCESS_TERMINATE, 0, pid) };
+        if !p.is_null() { unsafe { TerminateProcess(p, 1); CloseHandle(p) }; }
+    }
+    if !gone(60) { return Err(io::Error::other("Mode Mac ne se ferme pas")) }
+    restore()
+}
+
+/// À l'ouverture de session, Mode Mac peut démarrer avant que la barre des tâches existe.
+pub fn wait_taskbar() {
+    for _ in 0..60 {
+        if !taskbars().is_empty() { return }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
 /// Restaure et insiste cinq secondes : l'Explorateur peut être occupé, ou finir d'escamoter
 /// une barre qu'on vient de lui rendre. S'arrête si Mode Mac a été relancé entre-temps.
 pub fn restore_firmly() -> io::Result<()> {
     let mut last = restore();
     for _ in 0..10 {
         std::thread::sleep(Duration::from_millis(500));
-        let other = unsafe { OpenMutexW(PROCESS_SYNCHRONIZE, 0, wide("Local\\ModeMac").as_ptr()) };
-        if !other.is_null() { unsafe { CloseHandle(other) }; break }
+        if running(APP) { break }
         last = restore();
     }
     last

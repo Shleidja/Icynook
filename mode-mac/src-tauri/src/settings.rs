@@ -167,7 +167,7 @@ fn at_startup() -> bool {
     !blocked && command().is_ok_and(|c| read(RUN, RRF_RT_REG_SZ) == Some(bytes(c)))
 }
 
-fn set_startup(on: bool) -> io::Result<()> {
+pub fn set_startup(on: bool) -> io::Result<()> {
     let name = shell::wide(NAME);
     let delete = |key: &str| unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), name.as_ptr()) };
     delete(APPROVED); // absent la plupart du temps

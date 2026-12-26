@@ -102,6 +102,7 @@ mode-mac/
 ├─ src-tauri/src/bar.rs     actions de la barre du haut
 ├─ src-tauri/src/status.rs  volume et réseau
 ├─ src-tauri/src/settings.rs fenêtre des réglages, lancement au démarrage
+├─ src-tauri/installer.nsh  fermeture propre avant installation et désinstallation
 └─ ui/                      dock.html, bar.html, settings.html, icone.js
 ```
 
@@ -135,7 +136,7 @@ mode-mac/
 | Arrêt normal du PC | L'état d'origine est rendu avant la fermeture de Windows |
 | Coupure de courant | Au lancement suivant, un `snapshot.json` encore présent déclenche la restauration |
 | Tout a échoué | `mode-mac.exe --restore` |
-| Désinstallation | Restaure, puis supprime le dossier de réglages et l'entrée de démarrage |
+| Désinstallation | Restaure, puis supprime l'entrée de démarrage. Les réglages partent si tu le demandes |
 
 Le masquage de la barre disparaît au redémarrage de l'Explorateur. Le masquage *automatique*, lui, est mémorisé par Windows : c'est pour lui que la sauvegarde est indispensable.
 
@@ -259,9 +260,27 @@ Reste à vérifier :
 
 **Fini quand** chaque réglage s'applique sans redémarrage, et qu'un fichier abîmé recharge les valeurs par défaut.
 
-### Étape 5 : l'installation
+### Étape 5 : l'installation (installateur fabriqué, tests avec le mode actif à faire)
 
-Installateur Tauri et désinstallation propre.
+Un installateur de 2 Mo, pour un seul compte et sans droits d'administrateur. Le mode d'emploi est dans [README.md](README.md).
+
+Tauri ferme une application en tuant tous ses processus, gardien compris : le bureau resterait à moitié transformé. L'installateur demande donc d'abord à Mode Mac de quitter (`--quit`), et attend que le bureau soit rétabli.
+
+Relancer Mode Mac quand il tourne déjà ouvre ses réglages.
+
+| Test, mode éteint | Résultat |
+|---|---|
+| Installer | Programme, raccourcis et entrée dans la liste des applications |
+| Mettre à jour | Réglages et lancement au démarrage gardés |
+| Désinstaller | Tout est retiré, sauf les réglages |
+| Désinstaller avec les données | Réglages et cache retirés aussi |
+
+Reste à vérifier, mode actif :
+
+- installer, mettre à jour et désinstaller pendant que le mode est allumé ;
+- relancer l'application déjà ouverte ;
+- l'effacement en plein écran pendant qu'un jeu se charge. Il passe maintenant avant les tâches lentes ;
+- un vrai redémarrage de Windows.
 
 **Fini quand** installer puis désinstaller laisse Windows dans son état de départ.
 

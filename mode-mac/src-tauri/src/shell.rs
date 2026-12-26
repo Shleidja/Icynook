@@ -3,17 +3,17 @@ use std::{
     fs,
     io::{self, BufRead, Write},
     mem,
-    path::PathBuf,
+    path::{Path, PathBuf},
     ptr,
     sync::{mpsc, Mutex},
     time::Duration,
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, HWND, LPARAM, WAIT_OBJECT_0},
+    Foundation::{CloseHandle, HWND, LPARAM, RECT, WAIT_OBJECT_0},
     System::Threading::{OpenProcess, TerminateProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE},
     UI::{
         Input::KeyboardAndMouse::{RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT},
-        Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA},
+        Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA},
         WindowsAndMessaging::*,
     },
 };
@@ -29,9 +29,26 @@ pub fn is_active() -> bool {
     *active()
 }
 
-fn snapshot_path() -> io::Result<PathBuf> {
+/// %APPDATA%\ModeMac, créé au besoin.
+pub fn data_dir() -> io::Result<PathBuf> {
     let base = std::env::var_os("APPDATA").ok_or_else(|| io::Error::other("APPDATA introuvable"))?;
-    Ok(PathBuf::from(base).join("ModeMac").join("snapshot.json"))
+    let dir = PathBuf::from(base).join("ModeMac");
+    fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+/// Jamais de fichier à moitié écrit : on écrit à côté, puis on remplace.
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let tmp = path.with_extension("tmp");
+    let mut f = fs::File::create(&tmp)?;
+    f.write_all(bytes)?;
+    f.sync_all()?;
+    drop(f);
+    fs::rename(tmp, path)
+}
+
+fn snapshot_path() -> io::Result<PathBuf> {
+    Ok(data_dir()?.join("snapshot.json"))
 }
 
 pub fn wide(s: &str) -> Vec<u16> {
@@ -83,13 +100,7 @@ pub fn hide() -> io::Result<()> {
     let path = snapshot_path()?;
     // Une sauvegarde déjà là vient d'un arrêt brutal : c'est elle, le véritable état d'origine.
     if !path.exists() {
-        fs::create_dir_all(path.parent().unwrap())?;
-        let tmp = path.with_extension("tmp");
-        let f = fs::File::create(&tmp)?;
-        serde_json::to_writer(&f, &serde_json::json!({ "taskbar_state": state() }))?;
-        f.sync_all()?;
-        drop(f);
-        fs::rename(tmp, &path)?; // jamais de sauvegarde à moitié écrite
+        write_atomic(&path, serde_json::json!({ "taskbar_state": state() }).to_string().as_bytes())?;
     }
     set_state(ABS_AUTOHIDE);
     for h in taskbars() { unsafe { ShowWindow(h, SW_HIDE) }; }
@@ -98,11 +109,14 @@ pub fn hide() -> io::Result<()> {
 }
 
 /// L'Explorateur recrée ses barres quand il redémarre ou qu'un écran arrive : on les remasque.
-pub fn rehide() {
+/// Répond vrai s'il a fallu le faire.
+pub fn rehide() -> bool {
     let on = active();
-    if !*on { return }
+    if !*on { return false }
+    let back: Vec<HWND> = taskbars().into_iter().filter(|&h| visible(h)).collect();
     // Asynchrone : un Explorateur figé ne doit pas nous bloquer.
-    for h in taskbars() { if visible(h) { unsafe { ShowWindowAsync(h, SW_HIDE) }; } }
+    for &h in &back { unsafe { ShowWindowAsync(h, SW_HIDE) }; }
+    !back.is_empty()
 }
 
 fn parse(saved: &[u8]) -> u32 {
@@ -126,6 +140,30 @@ pub fn restore() -> io::Result<()> {
         return Err(io::Error::other(format!("restauration incomplète : {}", report())));
     }
     fs::remove_file(path)
+}
+
+/// Réserve une bande au bord de l'écran : les fenêtres agrandies s'arrêtent avant le dock.
+/// `edge` : ABE_LEFT, ABE_RIGHT ou ABE_BOTTOM. Rappeler avec une autre bande la déplace.
+pub fn reserve(owner: HWND, edge: u32, band: RECT) {
+    let mut d: APPBARDATA = unsafe { mem::zeroed() };
+    d.cbSize = mem::size_of::<APPBARDATA>() as u32;
+    d.hWnd = owner;
+    d.uCallbackMessage = WM_APP + 1;
+    unsafe { SHAppBarMessage(ABM_NEW, &mut d) }; // refusé si déjà inscrit, sans conséquence
+    d.uEdge = edge;
+    d.rc = band;
+    unsafe {
+        SHAppBarMessage(ABM_QUERYPOS, &mut d);
+        d.rc = band; // la barre des tâches est masquée : on garde le bord de l'écran
+        SHAppBarMessage(ABM_SETPOS, &mut d);
+    }
+}
+
+pub fn release(owner: HWND) {
+    let mut d: APPBARDATA = unsafe { mem::zeroed() };
+    d.cbSize = mem::size_of::<APPBARDATA>() as u32;
+    d.hWnd = owner;
+    unsafe { SHAppBarMessage(ABM_REMOVE, &mut d) };
 }
 
 /// Processus gardien. Il écoute Ctrl+Alt+Maj+M et surveille l'application :
@@ -166,10 +204,33 @@ pub fn watch(pid: u32) -> io::Result<()> {
     restore()
 }
 
+fn check_rules() {
+    use crate::{apps::same_app, config::Config};
+    assert!(same_app(r"C:\Users\x\AppData\Local\Discord\Discord.exe", r"C:\Users\x\AppData\Local\Discord\app-1.0.9\Discord.exe"));
+    assert!(same_app(r"C:\Windows\explorer.exe", r"C:\WINDOWS\Explorer.EXE"));
+    assert!(!same_app(r"C:\Windows\explorer.exe", r"C:\Windows\System32\notepad.exe"));
+    assert!(!same_app(r"C:\Program Files\outil.exe", r"C:\Program Files\Autre\autre.exe"));
+    assert!(!same_app(r"C:\Program Files\Steam\steam.exe", r"C:\Program Files\Steam\steamapps\common\Jeu\jeu.exe"));
+    assert_eq!(crate::apps::stable_exe(r"C:\P\Steam\bin\cef\cef.win64\steamwebhelper.exe"), r"C:\P\Steam\steam.exe");
+    assert!(!same_app("", r"C:\a\b\c.exe"));
+    // Séparer, régler, lier puis séparer redonne les réglages propres à l'écran.
+    let mut c = Config::parse(b"{\"commun\":{\"taille\":999}}").unwrap();
+    assert_eq!(c.commun.taille, 64);
+    c.dock_mut("B").taille = 40;
+    assert_eq!((c.dock("A").taille, c.dock("B").taille), (64, 40));
+    c.lies = true;
+    c.dock_mut("B").taille = 50;
+    assert_eq!((c.dock("A").taille, c.dock("B").taille), (50, 50));
+    c.lies = false;
+    assert_eq!(c.dock("B").taille, 40);
+    assert!(Config::parse(b"{\"commun\":").is_err());
+}
+
 /// Dix bascules : l'état final doit être celui de départ.
 pub fn selftest() -> io::Result<String> {
     assert_eq!(parse(b"{\"taskbar_state\":3}"), 3);
     assert_eq!(parse(b"{\"taskbar_st"), 0);
+    check_rules();
     let start = report();
     for i in 1..=10 {
         hide()?;
@@ -177,7 +238,7 @@ pub fn selftest() -> io::Result<String> {
         let mut calm = 0;
         for _ in 0..20 {
             std::thread::sleep(Duration::from_millis(50));
-            if taskbars().into_iter().any(visible) { calm = 0; rehide() } else { calm += 1 }
+            if taskbars().into_iter().any(visible) { calm = 0; rehide(); } else { calm += 1 }
             if calm == 5 { break }
         }
         if calm < 5 || state() != ABS_AUTOHIDE {

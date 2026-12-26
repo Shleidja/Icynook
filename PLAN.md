@@ -93,7 +93,9 @@ mode-mac/
 ├─ src-tauri/src/main.rs    fenêtres par écran, clics, démarrage     (prototype fait)
 ├─ src-tauri/src/glass.rs   le verre                                 (prototype fait)
 ├─ src-tauri/src/shell.rs   sauvegarder, masquer, restaurer, gardien (prototype fait)
+├─ src-tauri/src/dock.rs    un dock par écran, contenu et clics
 ├─ src-tauri/src/apps.rs    applications ouvertes, icônes, lancement
+├─ src-tauri/src/config.rs  réglages communs et par écran
 └─ ui/                      dock.html (prototype fait), bar.html, settings.html
 ```
 
@@ -101,9 +103,9 @@ mode-mac/
 |---|---|
 | Libérer la place des barres des tâches | `SHAppBarMessage(ABM_SETSTATE)` en masquage automatique, puis `ShowWindow` sur `Shell_TrayWnd` et `Shell_SecondaryTrayWnd` |
 | Flou aux coins arrondis | `Windows.UI.Composition` : `CreateHostBackdropBrush` et un découpage arrondi |
-| Réserver la barre du haut | Appbar : `ABM_NEW`, `ABM_QUERYPOS`, `ABM_SETPOS` |
-| S'effacer devant un jeu en plein écran | Notification `ABN_FULLSCREENAPP`, écran par écran |
-| Suivre les fenêtres et leur écran | `EnumWindows` au départ, puis `SetWinEventHook` et `MonitorFromWindow` |
+| Réserver la place du dock et de la barre du haut | Appbar : `ABM_NEW`, `ABM_QUERYPOS`, `ABM_SETPOS` |
+| S'effacer devant un jeu en plein écran | La fenêtre la plus en avant de l'écran le remplit sans être simplement agrandie |
+| Suivre les fenêtres et leur écran | `EnumWindows` et `MonitorFromWindow`, trois fois par seconde |
 | Lire les icônes | `IShellItemImageFactory` |
 | Volume, réseau, notifications | Ouvrir les panneaux de Windows (`Win+A`, `Win+N`) au lieu de les refaire |
 
@@ -171,9 +173,25 @@ Reste à vérifier : un vrai redémarrage de l'Explorateur, un vrai arrêt du PC
 
 À l'activation, les barres mettent environ une seconde à disparaître. C'est le temps que l'Explorateur met à les escamoter : surveiller plus souvent n'y change rien.
 
-### Étape 2 : les deux docks
+### Étape 2 : les deux docks (code terminé, à valider à l'usage)
 
-Applications épinglées et ouvertes, lancement, passage au premier plan, loupe, points d'activité, corbeille et téléchargements. Docks liés ou séparés dès cette étape, car tout le reste en dépend.
+Au premier lancement, chaque dock reprend les applications épinglées dans la barre des tâches.
+
+| Fonction | Détail |
+|---|---|
+| Clic | Ouvre l'application, la met devant, la réduit si elle y est déjà, ou passe à sa fenêtre suivante |
+| Clic droit | Garder dans le dock, détacher, nouvelle fenêtre, fermer |
+| Clic droit sur la dernière icône | Docks liés, applications des deux écrans, revenir à Windows |
+| Point sous l'icône | Application ouverte ; allongé pour celle qui est devant |
+| Fenêtres agrandies | Elles s'arrêtent avant le dock |
+| Plein écran | Le dock de cet écran s'efface, l'autre reste |
+| Trop d'icônes | Elles rétrécissent au lieu de sortir de l'écran |
+
+Taille, loupe, opacité, position et forme sont déjà lues dans `%APPDATA%\ModeMac\config.json`. Leur fenêtre de réglages arrive à l'étape 4.
+
+Testé sur les deux écrans, en pilotant les pages des docks. Coût mesuré : environ 1 % d'un cœur et 233 Mo de mémoire.
+
+Reste à vérifier : débrancher puis rebrancher un écran pour de vrai, et un vrai jeu en plein écran.
 
 **Fini quand** tu passes une journée sans avoir besoin de la barre des tâches, et que débrancher puis rebrancher un écran redonne le bon dock.
 

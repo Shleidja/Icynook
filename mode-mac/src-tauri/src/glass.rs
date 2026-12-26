@@ -1,13 +1,19 @@
 //! Le verre : une fenêtre native sous les icônes. Windows floute ce qui est derrière,
 //! et la composition découpe de vrais coins arrondis.
 use crate::shell::{self, wide};
-use std::{cell::RefCell, collections::HashMap, ffi::c_void, mem, ptr, sync::Once};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    ffi::c_void,
+    mem, ptr,
+    sync::{atomic::{AtomicBool, Ordering}, Once},
+};
 use windows::{
     core::{Interface, Result},
     System::DispatcherQueueController,
     UI::{
         Color,
-        Composition::{Compositor, ContainerVisual, Desktop::DesktopWindowTarget, RectangleClip},
+        Composition::{CompositionColorBrush, Compositor, ContainerVisual, Desktop::DesktopWindowTarget, RectangleClip},
     },
     Win32::{
         Foundation::HWND,
@@ -21,7 +27,10 @@ use windows::{
 use windows_numerics::Vector2;
 use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::*};
 
-struct Glass { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, _target: DesktopWindowTarget }
+struct Glass { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, tint: CompositionColorBrush, shown: bool, _target: DesktopWindowTarget }
+
+/// Un écran a été branché, débranché ou réglé autrement.
+pub static SCREENS_CHANGED: AtomicBool = AtomicBool::new(false);
 
 // La composition appartient au fil principal : tout passe par lui.
 thread_local! {
@@ -48,19 +57,49 @@ fn compositor() -> Result<Compositor> {
 /// Windows s'éteint ou la session se ferme : on rend la barre avant de partir,
 /// sinon Windows retiendrait le masquage automatique.
 unsafe extern "system" fn on_message(h: *mut c_void, msg: u32, w: usize, l: isize) -> isize {
+    if msg == WM_DISPLAYCHANGE { SCREENS_CHANGED.store(true, Ordering::Relaxed); }
     if msg == WM_ENDSESSION && w != 0 { let _ = shell::restore(); }
     unsafe { DefWindowProcW(h, msg, w, l) }
 }
 
-/// Affiche ou masque tous les verres, sans changer leur place.
-pub fn show(on: bool) {
-    ALL.with_borrow(|a| for g in a.values() {
+/// Affiche ou masque un verre, sans changer sa place.
+pub fn show(label: &str, on: bool) {
+    ALL.with_borrow_mut(|a| if let Some(g) = a.get_mut(label) {
+        g.shown = on;
         unsafe { ShowWindow(g.hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
     });
 }
 
-/// `opacity` : 0 à 1, l'« opacité du verre » des réglages.
-pub fn create(label: &str, opacity: f32, radius: f32) -> Result<()> {
+pub fn hwnd(label: &str) -> Option<*mut c_void> {
+    ALL.with_borrow(|a| a.get(label).map(|g| g.hwnd))
+}
+
+pub fn remove(label: &str) {
+    if let Some(g) = ALL.with_borrow_mut(|a| a.remove(label)) {
+        shell::release(g.hwnd);
+        unsafe { DestroyWindow(g.hwnd) };
+    }
+}
+
+fn color(opacity: f32) -> Color {
+    Color { A: (opacity.clamp(0.0, 1.0) * 255.0) as u8, R: 244, G: 242, B: 250 }
+}
+
+/// Crée le verre d'un dock, ou met le sien à jour. `opacity` va de 0 à 1.
+pub fn prepare(label: &str, opacity: f32, radius: f32) -> Result<()> {
+    if hwnd(label).is_none() { create(label)? }
+    ALL.with_borrow(|a| {
+        let Some(g) = a.get(label) else { return Ok(()) };
+        g.tint.SetColor(color(opacity))?;
+        let r = Vector2 { X: radius, Y: radius };
+        g.clip.SetTopLeftRadius(r)?;
+        g.clip.SetTopRightRadius(r)?;
+        g.clip.SetBottomLeftRadius(r)?;
+        g.clip.SetBottomRightRadius(r)
+    })
+}
+
+fn create(label: &str) -> Result<()> {
     static CLASS: Once = Once::new();
     let name = wide("ModeMacVerre");
     let hwnd = unsafe {
@@ -87,20 +126,16 @@ pub fn create(label: &str, opacity: f32, radius: f32) -> Result<()> {
     let blur = c.CreateSpriteVisual()?;
     blur.SetRelativeSizeAdjustment(full)?;
     blur.SetBrush(&c.CreateHostBackdropBrush()?)?;
-    let tint = c.CreateSpriteVisual()?;
-    tint.SetRelativeSizeAdjustment(full)?;
-    tint.SetBrush(&c.CreateColorBrushWithColor(Color { A: (opacity.clamp(0.0, 1.0) * 255.0) as u8, R: 244, G: 242, B: 250 })?)?;
+    let tint = c.CreateColorBrushWithColor(color(0.3))?;
+    let veil = c.CreateSpriteVisual()?;
+    veil.SetRelativeSizeAdjustment(full)?;
+    veil.SetBrush(&tint)?;
     root.Children()?.InsertAtBottom(&blur)?;
-    root.Children()?.InsertAtTop(&tint)?;
+    root.Children()?.InsertAtTop(&veil)?;
     let clip = c.CreateRectangleClip()?;
-    let r = Vector2 { X: radius, Y: radius };
-    clip.SetTopLeftRadius(r)?;
-    clip.SetTopRightRadius(r)?;
-    clip.SetBottomLeftRadius(r)?;
-    clip.SetBottomRightRadius(r)?;
     root.SetClip(&clip)?;
     target.SetRoot(&root)?;
-    ALL.with_borrow_mut(|a| a.insert(label.into(), Glass { hwnd, root, clip, _target: target }));
+    ALL.with_borrow_mut(|a| a.insert(label.into(), Glass { hwnd, root, clip, tint, shown: false, _target: target }));
     Ok(())
 }
 
@@ -111,7 +146,7 @@ pub fn place(label: &str, icons: isize, x: i32, y: i32, w: i32, h: i32) -> Resul
         g.root.SetSize(Vector2 { X: w as f32, Y: h as f32 })?;
         g.clip.SetRight(w as f32)?;
         g.clip.SetBottom(h as f32)?;
-        unsafe { SetWindowPos(g.hwnd, icons as _, x, y, w, h, SWP_NOACTIVATE | if shell::is_active() { SWP_SHOWWINDOW } else { 0 }) };
+        unsafe { SetWindowPos(g.hwnd, icons as _, x, y, w, h, SWP_NOACTIVATE | if g.shown { SWP_SHOWWINDOW } else { 0 }) };
         Ok(())
     })
 }

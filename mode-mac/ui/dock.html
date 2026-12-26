@@ -3,46 +3,180 @@
 <meta charset="utf-8">
 <title>Dock</title>
 <style>
-  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
-  body { display: flex; justify-content: center; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
-  nav { display: flex; align-items: flex-end; gap: 8px; height: 68px; padding: 8px; box-sizing: border-box; border-radius: 20px;
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; }
+  body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; }
+  nav { display: flex; gap: 8px; padding: 8px; box-sizing: border-box; border-radius: 20px;
         box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.24); }
-  button { flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 24%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 2px 6px rgba(8,10,24,.3); }
+  body.bas { justify-content: center; align-items: flex-end; } .bas nav { height: calc(var(--s) + 16px); align-items: flex-end; }
+  body.gauche { justify-content: flex-start; align-items: center; } .gauche nav { width: calc(var(--s) + 16px); flex-direction: column; align-items: flex-start; }
+  body.droite { justify-content: flex-end; align-items: center; } .droite nav { width: calc(var(--s) + 16px); flex-direction: column; align-items: flex-end; }
+  nav button { flex: none; position: relative; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: var(--r, 24%); background: none; color: #fff; }
+  .bas .sep { margin-left: 16px; } .gauche .sep, .droite .sep { margin-top: 16px; }
+  .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; box-shadow: 0 2px 6px rgba(8,10,24,.3); }
+  .face.tuile { background: #f7f6f9; }
+  .face canvas { width: 100%; height: 100%; display: block; }
+  .face.tuile canvas { position: absolute; inset: 14%; width: 72%; height: 72%; }
+  .face b { position: absolute; inset: 0; display: grid; place-items: center; color: #1c1b22; font-size: 20px; }
+  .face.mode { background: #55525f; } .face svg { position: absolute; inset: 22%; width: 56%; height: 56%; }
+  button:active .face { filter: brightness(.75); }
+  .point { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.7); }
+  .actif .point { width: 14px; }
+  .bas .point { bottom: -6px; left: 50%; translate: -50%; }
+  .gauche .point { left: -6px; top: 50%; translate: 0 -50%; } .droite .point { right: -6px; top: 50%; translate: 0 -50%; }
+  .gauche .actif .point, .droite .actif .point { width: 4px; height: 14px; }
+  .bulle, menu { position: fixed; background: #f7f6f9; color: #1c1b22; box-shadow: 0 6px 20px rgba(8,10,24,.4); }
+  .bulle { padding: 5px 10px; border-radius: 7px; font-size: 12px; white-space: nowrap; pointer-events: none; }
+  menu { margin: 0; padding: 5px; border-radius: 10px; min-width: 210px; }
+  menu button { display: flex; justify-content: space-between; gap: 16px; width: 100%; height: 32px; align-items: center; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; }
+  menu button:hover { background: #b0405a; color: #fff; }
+  [hidden] { display: none !important; }
 </style>
+<body class="bas">
 <nav aria-label="Dock"></nav>
+<div class="bulle" hidden></div>
+<menu hidden></menu>
 <script>
-  const SIZE = 52, GAP = 8, ZOOM = 1.6, REACH = 2.6 * (SIZE + GAP), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const nav = document.querySelector('nav');
-  ['#3b74b9', '#a8324a', '#5458b8', '#2c7a4b', '#1f5f96', '#2a6f8f', '#2b2b36', '#6a6878'].forEach((c, i) => {
-    const b = document.createElement('button');
-    b.style.background = c; b.ariaLabel = 'Application ' + (i + 1); nav.append(b);
-  });
-  // ponytail: en attendant les vraies applications, la dernière icône rend le bureau Windows
-  nav.lastChild.ariaLabel = nav.lastChild.title = 'Revenir à Windows';
-  nav.lastChild.onclick = () => window.__TAURI__.core.invoke('toggle');
-  const icons = [...nav.children], total = icons.length * (SIZE + GAP) - GAP;
-  let mx = null, k = 0, last = '', busy = false;
-  // k va de 0 à 1 : la loupe s'ouvre et se referme en douceur
-  function frame() {
-    const goal = mx === null || calm.matches ? 0 : 1;
-    k += (goal - k) * 0.25; if (Math.abs(goal - k) < 0.01) k = goal;
-    icons.forEach((b, i) => {
-      const d = Math.abs((frame.x ?? 1e9) - (i * (SIZE + GAP) + SIZE / 2 - total / 2));
-      const f = d < REACH ? (Math.cos(Math.PI * d / REACH) + 1) / 2 : 0;
-      b.style.width = b.style.height = SIZE * (1 + (ZOOM - 1) * f * k) + 'px';
+  const GAP = 8, EXTRA = 16, ICON = 128, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const nav = document.querySelector('nav'), bulle = document.querySelector('.bulle'), menu = document.querySelector('menu');
+  const appeler = (nom, a) => window.__TAURI__.core.invoke(nom, a);
+  const images = new Map(); // une icône n'est lue qu'une fois
+  let dock = null, size = 52, places = [], at = null, k = 0, busy = false, last = '', survol = null;
+
+  /** Rogne les bords vides et dit si l'icône remplit tout son carré. */
+  function preparer(rvba) {
+    const px = new Uint8ClampedArray(rvba);
+    let l = ICON, t = ICON, r = -1, b = -1;
+    for (let y = 0; y < ICON; y++) for (let x = 0; x < ICON; x++) if (px[(y * ICON + x) * 4 + 3] > 8) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+    if (r < 0) throw Error('icône vide');
+    const src = new OffscreenCanvas(ICON, ICON); src.getContext('2d').putImageData(new ImageData(px, ICON, ICON), 0, 0);
+    const w = r - l + 1, h = b - t + 1, z = ICON / Math.max(w, h), c = new OffscreenCanvas(ICON, ICON), g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, l, t, w, h, (ICON - w * z) / 2, (ICON - h * z) / 2, w * z, h * z);
+    // Coins à 9 % : opaques, l'icône est déjà une tuile pleine et on la découpe ; sinon on la pose sur une tuile.
+    const d = g.getImageData(0, 0, ICON, ICON).data, i = Math.round(ICON * .09), j = ICON - 1 - i;
+    return { c, plein: [[i, i], [j, i], [i, j], [j, j]].every(([x, y]) => d[(y * ICON + x) * 4 + 3] > 200) };
+  }
+
+  async function dessiner(face, it) {
+    if (it.genre === 'mode') {
+      face.classList.add('mode');
+      face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>';
+      return;
+    }
+    // La corbeille change d'aspect selon qu'elle est vide ou pleine : on la relit à chaque fois.
+    if (!images.has(it.cle) || it.genre === 'lieu') images.set(it.cle, appeler('icone', { cle: it.cle }).then(preparer));
+    try {
+      const { c, plein } = await images.get(it.cle), v = document.createElement('canvas');
+      v.width = v.height = ICON; v.getContext('2d').drawImage(c, 0, 0);
+      face.classList.toggle('tuile', !plein); face.replaceChildren(v);
+    } catch {
+      images.delete(it.cle);
+      const b = document.createElement('b'); b.textContent = it.nom.slice(0, 1).toUpperCase();
+      face.classList.add('tuile'); face.replaceChildren(b);
+    }
+  }
+
+  /** Appelé par l'application à chaque changement. On garde les boutons existants : pas de clignotement. */
+  window.etat = (e) => {
+    const cfg = e.cfg, vertical = cfg.position !== 'bas';
+    dock = e; document.body.className = cfg.position;
+    const old = new Map([...nav.children].map((b) => [b.dataset.cle, b])), first = e.icones.findIndex((i) => i.genre !== 'app');
+    nav.replaceChildren(...e.icones.map((it, n) => {
+      let b = old.get(it.cle);
+      if (!b) {
+        b = document.createElement('button'); b.dataset.cle = it.cle;
+        const face = document.createElement('span'), p = document.createElement('span');
+        face.className = 'face'; p.className = 'point'; b.append(face, p); dessiner(face, it);
+        b.onclick = () => { fermerMenu(); agir(it.cle, 'ouvrir'); };
+        b.oncontextmenu = (ev) => { ev.preventDefault(); ouvrirMenu(b); };
+        b.onmouseenter = () => { survol = b; etiquette(); };
+      }
+      b.ariaLabel = it.nom + (it.ouvertes ? `, ${it.ouvertes} ouverte${it.ouvertes > 1 ? 's' : ''}` : '');
+      b.lastChild.hidden = !it.ouvertes; b.classList.toggle('actif', it.actif); b.classList.toggle('sep', n === first && n > 0);
+      return b;
+    }));
+    // Trop d'icônes pour l'écran : elles rétrécissent toutes, plutôt que de sortir.
+    const n = e.icones.length, room = (vertical ? innerHeight : innerWidth) - 32 - EXTRA - (n - 1) * GAP;
+    size = Math.min(cfg.taille, Math.floor(room / (n + 2.6 * (cfg.loupe / 100 - 1))));
+    document.body.style.setProperty('--s', size + 'px');
+    document.body.style.setProperty('--r', { douce: '24%', ronde: '50%', carree: '10%' }[cfg.forme]);
+    const total = n * (size + GAP) - GAP + (first > 0 ? EXTRA : 0);
+    places = e.icones.map((_, i) => i * (size + GAP) + size / 2 + (first > 0 && i >= first ? EXTRA : 0) - total / 2);
+    if (survol && !survol.isConnected) survol = null;
+    dessinerLoupe();
+  };
+
+  const agir = (cle, action) => appeler('agir', { cle, action }).catch(console.error);
+  const objet = (b) => dock.icones.find((i) => i.cle === b.dataset.cle);
+
+  /** Place un élément au-dessus de l'icône, ou à côté si le dock est vertical, sans sortir de l'écran. */
+  function poser(el, b, ecart) {
+    const r = b.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, borne = (v, max) => Math.max(8, Math.min(v, max - 8));
+    const p = dock.cfg.position;
+    el.style.left = (p === 'gauche' ? r.right + ecart : p === 'droite' ? r.left - ecart - w : borne(r.left + r.width / 2 - w / 2, innerWidth - w)) + 'px';
+    el.style.top = (p === 'bas' ? r.top - ecart - h : borne(r.top + r.height / 2 - h / 2, innerHeight - h)) + 'px';
+  }
+  function etiquette() {
+    bulle.hidden = !survol || !menu.hidden || at === null;
+    if (!bulle.hidden) { bulle.textContent = objet(survol)?.nom ?? ''; poser(bulle, survol, 12); }
+  }
+  function ouvrirMenu(b) {
+    const it = objet(b); if (!it || it.genre === 'lieu') return;
+    const choix = it.genre === 'mode'
+      ? [['lier', 'Docks liés', dock.lies], ['toutes', 'Applications des deux écrans', dock.toutes], ['ouvrir', 'Revenir à Windows']]
+      : [[it.epingle ? 'detacher' : 'epingler', it.epingle ? 'Détacher du dock' : 'Garder dans le dock'], ['nouvelle', it.ouvertes ? 'Nouvelle fenêtre' : 'Ouvrir'],
+         ...(it.ouvertes ? [['fermer', it.ouvertes > 1 ? `Fermer les ${it.ouvertes} fenêtres` : 'Fermer']] : [])];
+    menu.replaceChildren(...choix.map(([action, texte, coche]) => {
+      const m = document.createElement('button'); m.textContent = texte;
+      if (coche !== undefined) { m.role = 'menuitemcheckbox'; m.ariaChecked = coche; if (coche) m.append(Object.assign(document.createElement('span'), { textContent: '✓' })); }
+      m.onclick = () => { fermerMenu(); agir(it.cle, action); };
+      return m;
+    }));
+    menu.hidden = false; bulle.hidden = true; poser(menu, b, 10); placer();
+  }
+  function fermerMenu() { menu.hidden = true; placer(); }
+
+  /** Donne à Windows la place du verre et la zone qui reçoit les clics. */
+  function placer() {
+    const q = devicePixelRatio, net = (r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v * q)), r = nav.getBoundingClientRect();
+    if (!r.width) return;
+    // La zone va jusqu'au bord de l'écran et couvre les icônes agrandies, qui dépassent du verre.
+    let l = r.left, t = r.top, d = r.right, b = r.bottom;
+    const p = dock?.cfg.position, sortie = size * ((dock?.cfg.loupe ?? 100) / 100 - 1) * k;
+    if (p === 'gauche') { l = 0; d += sortie; } else if (p === 'droite') { d = innerWidth; l -= sortie; } else { b = innerHeight; t -= sortie; }
+    if (!menu.hidden) { const m = menu.getBoundingClientRect(); l = Math.min(l, m.left); t = Math.min(t, m.top); d = Math.max(d, m.right); b = Math.max(b, m.bottom); }
+    const a = { verre: net(r), zone: net({ left: l, top: t, width: d - l, height: b - t }) }, cle = JSON.stringify(a);
+    if (cle !== last) { last = cle; appeler('place', a).catch(console.error); }
+  }
+
+  window.replacer = () => { last = ''; placer(); };
+
+  // k va de 0 à 1 : la loupe s'ouvre et se referme en douceur.
+  function dessinerLoupe() {
+    const zoom = dock.cfg.loupe / 100, reach = 2.6 * (size + GAP);
+    [...nav.children].forEach((b, i) => {
+      const d = Math.abs((dessinerLoupe.x ?? 1e9) - places[i]), f = d < reach ? (Math.cos(Math.PI * d / reach) + 1) / 2 : 0;
+      b.style.width = b.style.height = size * (1 + (zoom - 1) * f * k) + 'px';
     });
-    glass();
-    if (k !== goal) requestAnimationFrame(frame); else busy = false;
+    etiquette(); placer();
   }
-  function glass() {
-    const r = nav.getBoundingClientRect(), q = devicePixelRatio, n = (v) => Math.round(v * q);
-    const a = { x: n(r.left), y: n(r.top), w: n(r.width), h: n(r.height) }, key = JSON.stringify(a);
-    if (key !== last) { last = key; window.__TAURI__.core.invoke('place', a); }
+  function image() {
+    const goal = at === null || calm.matches ? 0 : 1;
+    k += (goal - k) * .25; if (Math.abs(goal - k) < .01) k = goal;
+    dessinerLoupe();
+    if (k !== goal) requestAnimationFrame(image); else busy = false;
   }
-  const wake = () => { if (!busy) { busy = true; requestAnimationFrame(frame); } };
-  addEventListener('mousemove', (e) => { mx = frame.x = e.clientX - innerWidth / 2; wake(); });
-  document.addEventListener('mouseleave', () => { mx = null; wake(); });
-  addEventListener('resize', glass);
-  glass();
+  const reveiller = () => { if (!busy && dock) { busy = true; requestAnimationFrame(image); } };
+  addEventListener('mousemove', (e) => {
+    if (!dock || !menu.hidden) return; // menu ouvert : le dock reste immobile dessous
+    at = dessinerLoupe.x = dock.cfg.position === 'bas' ? e.clientX - innerWidth / 2 : e.clientY - innerHeight / 2;
+    reveiller();
+  });
+  window.sortir = () => { at = null; survol = null; if (!menu.hidden) fermerMenu(); reveiller(); };
+  document.addEventListener('mouseleave', window.sortir);
+  addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('resize', () => { last = ''; if (dock) window.etat(dock); });
+  appeler('pret');
 </script>
+</body>
 </html>

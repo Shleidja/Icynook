@@ -1,10 +1,12 @@
 #![windows_subsystem = "windows"]
 
 mod apps;
+mod bar;
 mod config;
 mod dock;
 mod glass;
 mod shell;
+mod status;
 
 use std::{
     io::{self, BufRead, BufReader, Write},
@@ -31,15 +33,24 @@ struct Tick(CheckMenuItem<Wry>);
 
 /// Message à l'écran, sans bloquer l'application.
 pub fn warn(text: String) {
-    std::thread::spawn(move || {
-        let (t, c) = (shell::wide(&text), shell::wide("Mode Mac"));
-        unsafe { MessageBoxW(ptr::null_mut(), t.as_ptr(), c.as_ptr(), MB_ICONWARNING | MB_SETFOREGROUND) }
-    });
+    std::thread::spawn(move || message(&text));
+}
+
+/// Attend que le message soit fermé.
+fn message(text: &str) {
+    let (t, c) = (shell::wide(text), shell::wide("Mode Mac"));
+    unsafe { MessageBoxW(ptr::null_mut(), t.as_ptr(), c.as_ptr(), MB_ICONWARNING | MB_SETFOREGROUND) };
 }
 
 /// À appeler sur le fil principal.
 pub fn toggle(app: AppHandle) {
     set_mode(&app, !shell::is_active());
+}
+
+/// Rend le bureau Windows, puis ferme l'application. Sur le fil principal.
+pub fn quit(app: &AppHandle) {
+    set_mode(app, false);
+    app.exit(0);
 }
 
 /// Le seul endroit qui active ou désactive le mode. À appeler sur le fil principal.
@@ -56,10 +67,16 @@ fn set_mode(app: &AppHandle, on: bool) {
     let _ = app.state::<Tick>().0.set_checked(on);
 }
 
+/// Lance le vrai gardien puis se termine : orphelin, le gardien survit quand on tue l'application
+/// avec tous ses descendants, comme le fait un terminal qu'on ferme.
+fn detach_guard(pid: &str) -> io::Result<()> {
+    Command::new(std::env::current_exe()?).args(["--watch", pid]).creation_flags(0x0000_0008).spawn().map(drop)
+}
+
 /// Lance le gardien et attend qu'il soit prêt. Sans lui, pas de mode Mac.
 fn start_guard(app: &AppHandle) -> io::Result<()> {
     let mut child = Command::new(std::env::current_exe()?)
-        .args(["--watch", &std::process::id().to_string()])
+        .args(["--guard", &std::process::id().to_string()])
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .creation_flags(0x0000_0008) // DETACHED_PROCESS : il survit à la fermeture du terminal
         .spawn()?;
@@ -68,6 +85,7 @@ fn start_guard(app: &AppHandle) -> io::Result<()> {
     if !matches!(lines.next(), Some(Ok(l)) if l == "pret") {
         return Err(io::Error::other("Le raccourci Ctrl+Alt+Maj+M est déjà pris par une autre application."));
     }
+    let _ = child.wait(); // l'intermédiaire, voir detach_guard
     let app = app.clone();
     std::thread::spawn(move || {
         for _ in lines.map_while(Result::ok) {
@@ -78,11 +96,10 @@ fn start_guard(app: &AppHandle) -> io::Result<()> {
         }
         // Le gardien a disparu : on ne reste pas en mode Mac sans filet.
         let h = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            set_mode(&h, false);
-            warn("Le gardien s'est arrêté. Le bureau Windows est rétabli ; relance Mode Mac.".into());
-            h.exit(1);
-        });
+        let _ = app.run_on_main_thread(move || set_mode(&h, false));
+        message("Le gardien s'est arrêté. Le bureau Windows est rétabli ; relance Mode Mac.");
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || quit(&h));
     });
     Ok(())
 }
@@ -94,7 +111,7 @@ fn run() {
     let _ = shell::restore();
     tauri::Builder::default()
         .manage(dock::Docks::load())
-        .invoke_handler(tauri::generate_handler![dock::pret, dock::place, dock::icone, dock::agir])
+        .invoke_handler(tauri::generate_handler![dock::pret, dock::place, dock::icone, dock::agir, bar::barre])
         .setup(|app| {
             let h = app.handle().clone();
             let tick = CheckMenuItem::with_id(app, "mode", "Mode Mac", true, false, Some("Ctrl+Alt+Shift+M"))?;
@@ -103,7 +120,7 @@ fn run() {
             TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).tooltip("Mode Mac").menu(&menu)
                 .on_menu_event(|app, e| match e.id().as_ref() {
                     "mode" => toggle(app.clone()),
-                    _ => { set_mode(app, false); app.exit(0) }
+                    _ => quit(app),
                 })
                 .build(app)?;
             if let Err(e) = start_guard(&h) {
@@ -125,12 +142,13 @@ fn run() {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    if !args.is_empty() && args[0] != "--watch" { unsafe { AttachConsole(ATTACH_PARENT_PROCESS) }; }
+    if !args.is_empty() && !matches!(args[0], "--watch" | "--guard") { unsafe { AttachConsole(ATTACH_PARENT_PROCESS) }; }
     let done = match args[..] {
         [] => return run(),
         ["--state"] => { println!("{}", shell::report()); Ok(()) }
-        ["--restore"] => shell::restore(),
+        ["--restore"] => shell::restore_firmly(),
         ["--selftest"] => shell::selftest().map(|s| println!("{s}")),
+        ["--guard", pid] => detach_guard(pid),
         ["--watch", pid] => pid.parse().map_err(io::Error::other).and_then(shell::watch),
         _ => Err(io::Error::other("options : --restore, --state, --selftest")),
     };

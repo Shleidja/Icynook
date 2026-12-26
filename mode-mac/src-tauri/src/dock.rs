@@ -1,5 +1,5 @@
-//! Un dock par écran : où il est, ce qu'il montre, ce que font ses clics.
-use crate::{apps, config::{self, Config, Pin, Position}, glass, shell, warn};
+//! Un dock et une barre du haut par écran : où ils sont, ce qu'ils montrent, ce que font les clics du dock.
+use crate::{apps, config::{self, Config, Pin, Position}, glass, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -12,34 +12,37 @@ use windows_sys::Win32::{
     Foundation::{POINT, RECT},
     Graphics::Gdi::{EnumDisplayDevicesW, DISPLAY_DEVICEW},
     UI::{
-        Shell::{ABE_BOTTOM, ABE_LEFT, ABE_RIGHT},
+        Shell::{ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP},
         WindowsAndMessaging::{GetCursorPos, EDD_GET_DEVICE_INTERFACE_NAME},
     },
 };
 
 /// Profondeur de la fenêtre des icônes : le dock, la loupe, l'étiquette et le menu.
 const BAND: i32 = 300;
+/// Barre du haut : sa hauteur, puis celle de sa fenêtre, menus compris.
+const BAR: i32 = 28;
+const BAR_BAND: i32 = 340;
 const TRASH: &str = "shell:RecycleBinFolder";
 const DOWNLOADS: &str = "shell:Downloads";
 
 type Rect = (i32, i32, i32, i32);
 
 #[derive(Clone, PartialEq)]
-struct Screen { id: String, device: String, label: String, rect: Rect, scale: f64 }
+struct Screen { id: String, device: String, label: String, bar: String, rect: Rect, scale: f64 }
 
 #[derive(Clone, Serialize)]
-struct Item {
+pub struct Item {
     cle: String,
-    nom: String,
+    pub nom: String,
     /// app, lieu ou mode
     genre: &'static str,
     ouvertes: usize,
     actif: bool,
     epingle: bool,
     #[serde(skip)]
-    lancer: String,
+    pub lancer: String,
     #[serde(skip)]
-    fenetres: Vec<isize>,
+    pub fenetres: Vec<isize>,
 }
 
 #[derive(Default)]
@@ -57,6 +60,9 @@ struct State {
     /// Docks effacés devant une application en plein écran.
     full: HashSet<String>,
     names: HashMap<String, String>,
+    /// Fenêtre la plus en avant de chaque écran, par barre.
+    front: HashMap<String, isize>,
+    status: Status,
 }
 
 pub struct Docks(Mutex<State>);
@@ -79,9 +85,9 @@ fn screens(app: &AppHandle) -> Vec<Screen> {
     app.available_monitors().unwrap_or_default().iter().map(|m| {
         let device = m.name().cloned().unwrap_or_default();
         let id = hardware_id(&device);
-        let label = format!("dock-{}", id.chars().filter(char::is_ascii_alphanumeric).collect::<String>());
+        let short: String = id.chars().filter(char::is_ascii_alphanumeric).collect();
         let (p, s) = (m.position(), m.size());
-        Screen { id, device, label, rect: (p.x, p.y, s.width as i32, s.height as i32), scale: m.scale_factor() }
+        Screen { id, device, label: format!("dock-{short}"), bar: format!("bar-{short}"), rect: (p.x, p.y, s.width as i32, s.height as i32), scale: m.scale_factor() }
     }).collect()
 }
 
@@ -95,75 +101,102 @@ pub fn apply(app: &AppHandle) {
         let old = mem::replace(&mut s.screens, now.clone());
         old.into_iter().filter(|o| !now.iter().any(|n| n.label == o.label)).collect()
     };
-    for s in gone {
-        glass::remove(&s.label);
-        if let Some(w) = app.get_webview_window(&s.label) { let _ = w.destroy(); }
+    for label in gone.into_iter().flat_map(|s| [s.label, s.bar]) {
+        glass::remove(&label);
+        if let Some(w) = app.get_webview_window(&label) { let _ = w.destroy(); }
         let mut st = docks.get();
-        st.hit.remove(&s.label);
-        st.sent.remove(&s.label);
-        st.items.remove(&s.label);
-        st.spots.remove(&s.label);
-        st.reserved.remove(&s.label);
+        st.hit.remove(&label);
+        st.sent.remove(&label);
+        st.items.remove(&label);
+        st.spots.remove(&label);
+        st.reserved.remove(&label);
+        st.front.remove(&label);
     }
     for s in &now {
-        if let Err(e) = place_dock(app, s) { eprintln!("dock {} : {e}", s.device) }
+        if let Err(e) = place_bar(app, s).and_then(|_| place_dock(app, s)) { eprintln!("écran {} : {e}", s.device) }
     }
     show(app);
 }
 
+/// Une fenêtre transparente posée au bord d'un écran, avec son verre et l'espace qu'elle réserve.
+struct Surface<'a> { label: &'a str, page: &'a str, window: Rect, opacity: f32, radius: f32, reserve: Option<(u32, Rect)> }
+
+fn place_bar(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
+    let on = shell::is_active() && app.state::<Docks>().get().cfg.dock(&s.id).barre;
+    let px = |v: i32| (v as f64 * s.scale).round() as i32;
+    let (x, y, w, _) = s.rect;
+    // Plus opaque que le dock : on y lit du texte.
+    settle(app, Surface {
+        label: &s.bar, page: "bar.html", window: (x, y, w, px(BAR_BAND)), opacity: 0.68, radius: 0.0,
+        reserve: on.then_some((ABE_TOP, (x, y, x + w, y + px(BAR)))),
+    })
+}
+
 fn place_dock(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
     let cfg = app.state::<Docks>().get().cfg.dock(&s.id).clone();
-    let win = match app.get_webview_window(&s.label) {
+    let px = |v: i32| (v as f64 * s.scale).round() as i32;
+    let ((x, y, w, h), band) = (s.rect, px(BAND));
+    let t = px(cfg.taille as i32 + 32); // le dock et sa marge, des deux côtés
+    let (window, reserve) = match cfg.position {
+        Position::Bas => ((x, y + h - band, w, band), (ABE_BOTTOM, (x, y + h - t, x + w, y + h))),
+        Position::Gauche => ((x, y, band, h), (ABE_LEFT, (x, y, x + t, y + h))),
+        Position::Droite => ((x + w - band, y, band, h), (ABE_RIGHT, (x + w - t, y, x + w, y + h))),
+    };
+    settle(app, Surface {
+        label: &s.label, page: "dock.html", window, opacity: cfg.verre as f32 / 100.0, radius: 20.0 * s.scale as f32,
+        reserve: (shell::is_active() && cfg.dock).then_some(reserve),
+    })
+}
+
+fn settle(app: &AppHandle, s: Surface) -> tauri::Result<()> {
+    let win = match app.get_webview_window(s.label) {
         Some(w) => w,
-        None => WebviewWindowBuilder::new(app, &s.label, WebviewUrl::App("dock.html".into()))
+        None => WebviewWindowBuilder::new(app, s.label, WebviewUrl::App(s.page.into()))
             .title("Mode Mac").decorations(false).transparent(true).shadow(false)
             .always_on_top(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
             .build()?,
     };
-    let px = |v: i32| (v as f64 * s.scale).round() as i32;
-    let ((x, y, w, h), band) = (s.rect, px(BAND));
-    let (bx, by, bw, bh) = match cfg.position {
-        Position::Bas => (x, y + h - band, w, band),
-        Position::Gauche => (x, y, band, h),
-        Position::Droite => (x + w - band, y, band, h),
-    };
+    let (x, y, w, h) = s.window;
     // Deux fois : Windows peut corriger la taille en changeant d'écran.
     for _ in 0..2 {
-        win.set_position(PhysicalPosition::new(bx, by))?;
-        win.set_size(PhysicalSize::new(bw as u32, bh as u32))?;
+        win.set_position(PhysicalPosition::new(x, y))?;
+        win.set_size(PhysicalSize::new(w as u32, h as u32))?;
     }
     win.set_ignore_cursor_events(true)?;
-    let icons = win.hwnd()?.0 as isize;
-    app.state::<Docks>().get().spots.insert(s.label.clone(), (icons, bx, by));
+    let docks = app.state::<Docks>();
+    let hwnd = win.hwnd()?.0 as isize;
+    docks.get().spots.insert(s.label.into(), (hwnd, x, y));
     // Sans verre, le dock reste utilisable : on le signale et on continue.
-    if let Err(e) = glass::prepare(&s.label, cfg.verre as f32 / 100.0, 20.0 * s.scale as f32) { eprintln!("verre : {e}") }
-    if let Some(owner) = glass::hwnd(&s.label) {
-        if shell::is_active() && cfg.dock {
-            let t = px(cfg.taille as i32 + 32); // le dock et sa marge, des deux côtés
-            let (edge, band) = match cfg.position {
-                Position::Bas => (ABE_BOTTOM, (x, y + h - t, x + w, y + h)),
-                Position::Gauche => (ABE_LEFT, (x, y, x + t, y + h)),
-                Position::Droite => (ABE_RIGHT, (x + w - t, y, x + w, y + h)),
-            };
-            // Seulement si ça change : chaque réservation fait bouger les fenêtres de l'écran.
-            let old = app.state::<Docks>().get().reserved.insert(s.label.clone(), (edge, band));
-            if old != Some((edge, band)) { shell::reserve(owner, edge, RECT { left: band.0, top: band.1, right: band.2, bottom: band.3 }) }
-        } else {
-            app.state::<Docks>().get().reserved.remove(&s.label);
-            shell::release(owner);
+    if let Err(e) = glass::prepare(s.label, s.opacity, s.radius) { eprintln!("verre : {e}") }
+    if let Some(owner) = glass::hwnd(s.label) {
+        // Seulement si ça change : chaque réservation fait bouger les fenêtres de l'écran.
+        let old = match s.reserve {
+            Some(r) => docks.get().reserved.insert(s.label.into(), r),
+            None => docks.get().reserved.remove(s.label),
+        };
+        match s.reserve {
+            Some((edge, r)) if old != s.reserve => shell::reserve(owner, edge, RECT { left: r.0, top: r.1, right: r.2, bottom: r.3 }),
+            None => shell::release(owner),
+            _ => {}
         }
     }
     let _ = win.eval("window.replacer && replacer()"); // le verre suit la fenêtre
     Ok(())
 }
 
-/// Affiche chaque dock s'il doit l'être : mode actif, dock allumé, pas de plein écran devant.
+/// Affiche docks et barres s'ils doivent l'être : mode actif, allumés, pas de plein écran devant.
+/// Le dock de l'écran principal laisse aussi sa place à la barre Windows quand on la demande.
 fn show(app: &AppHandle) {
     let active = shell::is_active();
     let wanted: Vec<(String, bool)> = {
         let s = app.state::<Docks>();
         let s = s.get();
-        s.screens.iter().map(|x| (x.label.clone(), active && s.cfg.dock(&x.id).dock && !s.full.contains(&x.label))).collect()
+        let peek = active && shell::peeking().is_some();
+        s.screens.iter().flat_map(|x| {
+            let (cfg, free) = (s.cfg.dock(&x.id), active && !s.full.contains(&x.label));
+            let main = (x.rect.0, x.rect.1) == (0, 0); // l'écran principal est toujours à l'origine
+            [(x.label.clone(), free && cfg.dock && !(peek && main)), (x.bar.clone(), free && cfg.barre)]
+        }).collect()
     };
     for (label, on) in wanted {
         if let Some(w) = app.get_webview_window(&label) { let _ = if on { w.show() } else { w.hide() }; }
@@ -212,8 +245,19 @@ pub fn refresh(app: &AppHandle) {
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("epingles"); }
             let json = serde_json::json!({ "cfg": cfg, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "icones": list }).to_string();
+            // L'application la plus en avant de cet écran, même si on travaille sur l'autre.
+            let top = wins.iter().find(|w| w.ecran == sc.device && !w.reduite).map(|w| w.hwnd);
+            let app_name = top.and_then(|h| list.iter().find(|i| i.fenetres.contains(&h))).map(|i| (i.nom.clone(), i.fenetres.len()));
+            match top { Some(h) => { s.front.insert(sc.bar.clone(), h); } None => { s.front.remove(&sc.bar); } }
+            let bar = serde_json::json!({
+                "app": app_name.as_ref().map(|a| &a.0), "fenetres": app_name.as_ref().map_or(0, |a| a.1),
+                "agrandie": top.is_some_and(apps::is_maximized), "active": top == Some(front),
+                "nom": s.cfg.dock(&sc.id).nom, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "statut": s.status,
+            }).to_string();
             s.items.insert(sc.label.clone(), list);
-            if s.sent.get(&sc.label) != Some(&json) { send.push((sc.label.clone(), json.clone())); s.sent.insert(sc.label.clone(), json); }
+            for (label, json) in [(&sc.label, json), (&sc.bar, bar)] {
+                if s.sent.get(label) != Some(&json) { send.push((label.clone(), json.clone())); s.sent.insert(label.clone(), json); }
+            }
         }
         // La fenêtre la plus en avant d'un écran le remplit : le dock s'efface, même si on clique sur l'autre écran.
         let next: HashSet<String> = s.screens.iter()
@@ -288,12 +332,28 @@ pub fn agir(app: AppHandle, win: WebviewWindow, cle: String, action: String) -> 
     Ok(())
 }
 
+/// L'application la plus en avant de l'écran de cette barre, et sa fenêtre.
+pub fn front(app: &AppHandle, bar: &str) -> Option<(Item, isize)> {
+    let docks = app.state::<Docks>();
+    let s = docks.get();
+    let h = *s.front.get(bar)?;
+    let dock = &s.screens.iter().find(|x| x.bar == bar)?.label;
+    Some((s.items.get(dock)?.iter().find(|i| i.fenetres.contains(&h))?.clone(), h))
+}
+
+/// Rend un instant la barre Windows, à la place du dock principal. Sur le fil principal.
+pub fn peek(app: &AppHandle) {
+    let Some(h) = shell::peek() else { return };
+    show(app);
+    apps::focus(h as isize);
+}
+
 /// Modifie les réglages, les enregistre et les applique.
-fn change(app: &AppHandle, edit: impl FnOnce(&mut Config, &str), win: &WebviewWindow) {
+pub fn change(app: &AppHandle, edit: impl FnOnce(&mut Config, &str), win: &WebviewWindow) {
     let saved = {
         let docks = app.state::<Docks>();
         let mut s = docks.get();
-        let Some(id) = s.screens.iter().find(|x| x.label == win.label()).map(|x| x.id.clone()) else { return };
+        let Some(id) = s.screens.iter().find(|x| x.label == win.label() || x.bar == win.label()).map(|x| x.id.clone()) else { return };
         edit(&mut s.cfg, &id);
         s.cfg.save()
     };
@@ -306,11 +366,17 @@ fn change(app: &AppHandle, edit: impl FnOnce(&mut Config, &str), win: &WebviewWi
 // ponytail: relecture toutes les 300 ms ; des crochets d'événements si le délai ou le coût gêne
 pub fn watch_windows(app: AppHandle) {
     apps::com();
-    loop {
+    let (mut peeked, mut off) = (false, 15);
+    for turn in 0u64.. {
         std::thread::sleep(Duration::from_millis(300));
         let mut again = glass::SCREENS_CHANGED.swap(false, Ordering::Relaxed);
         if shell::is_active() {
             let docks = app.state::<Docks>();
+            if turn % 5 == 0 { let now = status::read(); docks.get().status = now }
+            // Fin de l'aperçu de la barre Windows : le dock reprend sa place.
+            let peek = shell::peeking().is_some();
+            if peeked && !peek { let h = app.clone(); let _ = app.run_on_main_thread(move || show(&h)); }
+            peeked = peek;
             // Barres revenues : l'Explorateur a peut-être redémarré et oublié l'espace réservé.
             if shell::rehide() { docks.get().reserved.clear(); again = true }
             // Windows décale les fenêtres quand l'espace libre change : le dock revient à sa place.
@@ -320,7 +386,9 @@ pub fn watch_windows(app: AppHandle) {
             let h = app.clone();
             let _ = app.run_on_main_thread(move || apply(&h));
         }
-        if !shell::is_active() { continue }
+        // Les cinq secondes après un retour à Windows.
+        if !shell::is_active() { if off < 15 { off += 1; shell::reshow() } continue }
+        off = 0;
         refresh(&app);
     }
 }

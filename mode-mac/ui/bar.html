@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Barre du haut</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: #1c1b22; }
+  header { height: 28px; padding: 0 8px; box-sizing: border-box; display: flex; justify-content: space-between; box-shadow: inset 0 -1px 0 rgba(255,255,255,.35); }
+  header div { display: flex; }
+  header button { height: 28px; min-width: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  header button:hover, header button[aria-expanded=true] { background: rgba(28,27,34,.14); }
+  #app { font-weight: 700; max-width: 260px; } #app span { overflow: hidden; text-overflow: ellipsis; }
+  #date { font-variant-numeric: tabular-nums; }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #logo svg { width: 14px; height: 14px; fill: currentColor; stroke: none; }
+  menu { position: fixed; top: 32px; margin: 0; padding: 5px; min-width: 240px; border-radius: 10px; background: #f7f6f9; box-shadow: 0 6px 20px rgba(8,10,24,.4); }
+  menu button { width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  menu button:hover { background: #b0405a; color: #fff; }
+  menu small { font-size: 12px; opacity: .75; }
+  menu hr { margin: 5px 10px; border: 0; border-top: 1px solid #d8d5df; }
+  [hidden] { display: none !important; }
+</style>
+<header>
+  <div>
+    <button id="logo" aria-label="Mode Mac" aria-expanded="false"><svg viewBox="0 0 14 14"><path d="M1 12 5.5 2 8 7l1.500-2.500L13 12z"/></svg></button>
+    <button id="app" aria-expanded="false" hidden><span></span></button>
+    <button id="aller" aria-expanded="false">Aller</button>
+    <button id="fenetre" aria-expanded="false">Fenêtre</button>
+  </div>
+  <div>
+    <button id="icones" aria-label="Icônes de notification" title="Icônes de notification"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button id="panneaux"><svg id="net" viewBox="0 0 24 24"><path/></svg><svg id="son" viewBox="0 0 24 24"><path/></svg></button>
+    <button id="date" title="Notifications et calendrier"></button>
+  </div>
+</header>
+<menu hidden></menu>
+<script>
+  const $ = (id) => document.getElementById(id), menu = document.querySelector('menu'), header = document.querySelector('header');
+  const appeler = (nom, a) => window.__TAURI__.core.invoke(nom, a);
+  const agir = (action) => { fermer(); appeler('barre', { action }).catch(console.error); };
+  let e = null, ouvert = null, last = '';
+
+  // Une entrée : [action, texte, raccourci ou coche]. null sépare deux groupes.
+  const MENUS = {
+    logo: () => [['demarrer', 'Menu Démarrer', 'Win'], ['icones', 'Afficher les icônes de notification'], null,
+      ['lier', 'Docks liés', e.lies], ['toutes', 'Applications des deux écrans', e.toutes], null,
+      ['windows', 'Revenir à Windows', 'Ctrl+Alt+Maj+M'], ['quitter', 'Quitter Mode Mac']],
+    app: () => [['nouvelle', 'Nouvelle fenêtre'], ['masquer', 'Masquer ' + e.app], null, ['tout-fermer', e.fenetres > 1 ? `Fermer les ${e.fenetres} fenêtres` : 'Fermer ' + e.app]],
+    aller: () => [['shell:Desktop', 'Bureau'], ['shell:Personal', 'Documents'], ['shell:Downloads', 'Téléchargements'], ['shell:My Pictures', 'Images'], null, ['shell:MyComputerFolder', 'Ce PC'], ['shell:RecycleBinFolder', 'Corbeille']],
+    fenetre: () => [['reduire', 'Réduire'], ['agrandir', e.agrandie ? 'Rétablir' : 'Agrandir'], null, ['fermer', 'Fermer la fenêtre']],
+  };
+
+  function ouvrir(id) {
+    fermer(false); ouvert = id; $(id).ariaExpanded = true;
+    menu.replaceChildren(...MENUS[id]().map((c) => {
+      if (!c) return document.createElement('hr');
+      const [action, texte, info] = c, b = document.createElement('button');
+      b.textContent = texte; b.onclick = () => agir(action);
+      if (typeof info === 'boolean') { b.role = 'menuitemcheckbox'; b.ariaChecked = info; }
+      if (info) b.append(Object.assign(document.createElement('small'), { textContent: info === true ? '✓' : info }));
+      return b;
+    }));
+    menu.hidden = false; menu.style.left = $(id).getBoundingClientRect().left + 'px';
+    placer();
+  }
+  function fermer(replacer = true) {
+    if (ouvert) $(ouvert).ariaExpanded = false;
+    ouvert = null; menu.hidden = true; if (replacer) placer();
+  }
+  for (const id of Object.keys(MENUS)) {
+    $(id).onclick = (ev) => { ev.stopPropagation(); ouvert === id ? fermer() : ouvrir(id); };
+    // Un menu déjà ouvert suit la souris, comme sur Mac.
+    $(id).onmouseenter = () => { if (ouvert && ouvert !== id) ouvrir(id); };
+  }
+  $('icones').onclick = () => agir('icones');
+  $('panneaux').onclick = () => agir('panneaux');
+  $('date').onclick = () => agir('notifications');
+  menu.onclick = (ev) => ev.stopPropagation();
+  addEventListener('click', () => { if (ouvert) fermer(); });
+  addEventListener('contextmenu', (ev) => ev.preventDefault());
+  window.sortir = () => { if (ouvert) fermer(); };
+
+  /** Appelé par l'application à chaque changement. */
+  window.etat = (n) => {
+    e = n;
+    $('app').hidden = !e.nom || !e.app; $('app').firstElementChild.textContent = e.app ?? '';
+    $('fenetre').hidden = !e.app;
+    const { volume, muet, internet } = e.statut, coupe = muet || !volume;
+    $('net').firstElementChild.setAttribute('d', internet ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.600 5.600l12.800 12.800');
+    $('son').firstElementChild.setAttribute('d', 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (coupe ? 'M16 9.500l5 5M21 9.500l-5 5' : 'M15.500 9a4.500 4.500 0 0 1 0 6' + (volume > 50 ? 'M18 6.500a8 8 0 0 1 0 11' : '')));
+    $('panneaux').ariaLabel = $('panneaux').title = `${internet ? 'Connecté à Internet' : 'Pas d’accès à Internet'}, ${volume === null ? 'aucune sortie audio' : muet ? 'son coupé' : `volume ${volume} %`}`;
+    // Un menu ouvert ne garde pas les commandes d'une application qui n'est plus devant.
+    if (ouvert && $(ouvert).hidden) fermer(); else if (ouvert && ouvert !== 'aller') ouvrir(ouvert);
+  };
+
+  /** Le verre couvre la barre ; la zone cliquable s'étend au menu ouvert. */
+  function placer() {
+    const q = devicePixelRatio, net = (r) => r.map((v) => Math.round(v * q)), w = innerWidth;
+    const a = { verre: net([0, 0, w, 28]), zone: net([0, 0, w, menu.hidden ? 28 : menu.getBoundingClientRect().bottom + 4]) }, cle = JSON.stringify(a);
+    if (cle !== last) { last = cle; appeler('place', a).catch(console.error); }
+  }
+  window.replacer = () => { last = ''; placer(); };
+  addEventListener('resize', window.replacer);
+
+  (function heure() {
+    const d = new Date();
+    $('date').textContent = d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    setTimeout(heure, 60050 - (d.getSeconds() * 1000 + d.getMilliseconds())); // juste après le changement de minute
+  })();
+  placer();
+  appeler('pret');
+</script>
+</html>

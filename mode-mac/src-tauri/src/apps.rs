@@ -28,7 +28,7 @@ use windows::{
 };
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Win { pub hwnd: isize, pub exe: String, pub ecran: String, pub plein: bool }
+pub struct Win { pub hwnd: isize, pub exe: String, pub ecran: String, pub plein: bool, pub reduite: bool }
 
 /// À appeler sur tout fil qui parle au shell. Sans effet si c'est déjà fait.
 pub fn com() {
@@ -118,7 +118,7 @@ pub fn windows() -> Vec<Win> {
         let mut exe = app_of(pid_of(h))?;
         if exe.to_lowercase().ends_with("\\applicationframehost.exe") { exe = app_of(hosted_pid(h)?)? }
         let (ecran, plein) = screen_of(h);
-        Some(Win { hwnd: h.0 as isize, exe, ecran, plein })
+        Some(Win { hwnd: h.0 as isize, exe, ecran, plein, reduite: unsafe { IsIconic(h) }.as_bool() })
     }).collect()
 }
 
@@ -239,6 +239,12 @@ pub fn focus(h: isize) {
 }
 
 pub fn minimize(h: isize) { let _ = unsafe { ShowWindowAsync(hwnd(h), SW_MINIMIZE) }; }
+
+pub fn is_maximized(h: isize) -> bool { unsafe { IsZoomed(hwnd(h)) }.as_bool() }
+
+pub fn toggle_maximize(h: isize) {
+    let _ = unsafe { ShowWindowAsync(hwnd(h), if is_maximized(h) { SW_RESTORE } else { SW_MAXIMIZE }) };
+}
 
 /// Comme la croix de la fenêtre : l'application peut encore demander d'enregistrer.
 pub fn close(h: isize) { let _ = unsafe { PostMessageW(Some(hwnd(h)), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0)) }; }

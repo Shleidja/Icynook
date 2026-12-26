@@ -25,11 +25,14 @@ pub struct DockCfg {
     pub position: Position,
     pub forme: Forme,
     pub epingles: Vec<Pin>,
+    /// Barre du haut, et nom de l'application active dedans.
+    pub barre: bool,
+    pub nom: bool,
 }
 
 impl Default for DockCfg {
     fn default() -> Self {
-        Self { dock: true, taille: 52, loupe: 160, verre: 30, position: Position::Bas, forme: Forme::Douce, epingles: vec![] }
+        Self { dock: true, taille: 52, loupe: 160, verre: 30, position: Position::Bas, forme: Forme::Douce, epingles: vec![], barre: true, nom: true }
     }
 }
 

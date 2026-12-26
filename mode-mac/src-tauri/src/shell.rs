@@ -6,13 +6,16 @@ use std::{
     path::{Path, PathBuf},
     ptr,
     sync::{mpsc, Mutex},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, HWND, LPARAM, RECT, WAIT_OBJECT_0},
-    System::Threading::{OpenProcess, TerminateProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE},
+    Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT, WAIT_OBJECT_0},
+    System::Threading::{OpenMutexW, OpenProcess, TerminateProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE},
     UI::{
-        Input::KeyboardAndMouse::{RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT},
+        Input::KeyboardAndMouse::{
+            RegisterHotKey, UnregisterHotKey, SendInput, INPUT, INPUT_KEYBOARD, KEYEVENTF_KEYUP, MOD_ALT, MOD_CONTROL,
+            MOD_NOREPEAT, MOD_SHIFT,
+        },
         Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA},
         WindowsAndMessaging::*,
     },
@@ -113,10 +116,63 @@ pub fn hide() -> io::Result<()> {
 pub fn rehide() -> bool {
     let on = active();
     if !*on { return false }
-    let back: Vec<HWND> = taskbars().into_iter().filter(|&h| visible(h)).collect();
+    let shown = peeking();
+    let back: Vec<HWND> = taskbars().into_iter().filter(|&h| visible(h) && Some(h) != shown).collect();
     // Asynchrone : un Explorateur figé ne doit pas nous bloquer.
     for &h in &back { unsafe { ShowWindowAsync(h, SW_HIDE) }; }
     !back.is_empty()
+}
+
+/// Tant qu'elle est là, la barre principale est rendue pour ses icônes de notification.
+static PEEK: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn main_bar() -> Option<HWND> {
+    let h = unsafe { FindWindowW(wide("Shell_TrayWnd").as_ptr(), ptr::null()) };
+    (!h.is_null()).then_some(h)
+}
+
+/// Montre la barre des tâches principale cinq secondes, ou plus si la souris est dessus.
+/// Répond sa fenêtre : lui donner la main la fait sortir du bord de l'écran.
+pub fn peek() -> Option<HWND> {
+    if !*active() { return None }
+    let h = main_bar()?;
+    *PEEK.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + Duration::from_secs(5));
+    unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
+    Some(h)
+}
+
+/// La barre montrée en ce moment, s'il y en a une.
+pub fn peeking() -> Option<HWND> {
+    let mut until = PEEK.lock().unwrap_or_else(|e| e.into_inner());
+    let (end, h) = ((*until)?, main_bar()?);
+    let (mut p, mut r) = (POINT { x: 0, y: 0 }, unsafe { mem::zeroed::<RECT>() });
+    let over = unsafe { GetCursorPos(&mut p) != 0 && GetWindowRect(h, &mut r) != 0 }
+        && p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom;
+    if over || Instant::now() < end { return Some(h) }
+    *until = None;
+    // Masquée ici : ce n'est pas un retour surprise de l'Explorateur.
+    unsafe { ShowWindow(h, SW_HIDE) };
+    None
+}
+
+/// Appuie sur un raccourci clavier, comme Win+A, puis relâche tout.
+pub fn press(keys: &[u16]) {
+    let key = |vk: u16, up: bool| {
+        let mut i: INPUT = unsafe { mem::zeroed() };
+        i.r#type = INPUT_KEYBOARD;
+        i.Anonymous.ki.wVk = vk;
+        i.Anonymous.ki.dwFlags = if up { KEYEVENTF_KEYUP } else { 0 };
+        i
+    };
+    let all: Vec<INPUT> = keys.iter().map(|&k| key(k, false)).chain(keys.iter().rev().map(|&k| key(k, true))).collect();
+    unsafe { SendInput(all.len() as u32, all.as_ptr(), mem::size_of::<INPUT>() as i32) };
+}
+
+/// Mode éteint : finit une restauration que l'Explorateur a gênée, par exemple en escamotant
+/// une barre juste après. Ne fait rien si tout est déjà en place.
+pub fn reshow() {
+    let on = active();
+    if !*on { let _ = put_back(); }
 }
 
 fn parse(saved: &[u8]) -> u32 {
@@ -130,6 +186,12 @@ fn parse(saved: &[u8]) -> u32 {
 pub fn restore() -> io::Result<()> {
     let mut on = active();
     *on = false;
+    *PEEK.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    put_back()
+}
+
+/// Avec le verrou d'ACTIVE, pour ne pas croiser un allumage.
+fn put_back() -> io::Result<()> {
     for h in taskbars() { if !visible(h) { unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) }; } }
     let path = snapshot_path()?;
     if !path.exists() { return Ok(()) }
@@ -143,7 +205,7 @@ pub fn restore() -> io::Result<()> {
 }
 
 /// Réserve une bande au bord de l'écran : les fenêtres agrandies s'arrêtent avant le dock.
-/// `edge` : ABE_LEFT, ABE_RIGHT ou ABE_BOTTOM. Rappeler avec une autre bande la déplace.
+/// `edge` : un des ABE_*. Rappeler avec une autre bande la déplace.
 pub fn reserve(owner: HWND, edge: u32, band: RECT) {
     let mut d: APPBARDATA = unsafe { mem::zeroed() };
     d.cbSize = mem::size_of::<APPBARDATA>() as u32;
@@ -194,14 +256,23 @@ pub fn watch(pid: u32) -> io::Result<()> {
                 }
             }
         }
+        UnregisterHotKey(ptr::null_mut(), 1); // libre pour un Mode Mac relancé tout de suite
         CloseHandle(app);
     }
-    // L'Explorateur peut être occupé, surtout s'il redémarre au même moment.
+    restore_firmly()
+}
+
+/// Restaure et insiste cinq secondes : l'Explorateur peut être occupé, ou finir d'escamoter
+/// une barre qu'on vient de lui rendre. S'arrête si Mode Mac a été relancé entre-temps.
+pub fn restore_firmly() -> io::Result<()> {
+    let mut last = restore();
     for _ in 0..10 {
-        if restore().is_ok() { return Ok(()) }
         std::thread::sleep(Duration::from_millis(500));
+        let other = unsafe { OpenMutexW(PROCESS_SYNCHRONIZE, 0, wide("Local\\ModeMac").as_ptr()) };
+        if !other.is_null() { unsafe { CloseHandle(other) }; break }
+        last = restore();
     }
-    restore()
+    last
 }
 
 fn check_rules() {

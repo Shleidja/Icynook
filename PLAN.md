@@ -96,6 +96,8 @@ mode-mac/
 ├─ src-tauri/src/dock.rs    un dock par écran, contenu et clics
 ├─ src-tauri/src/apps.rs    applications ouvertes, icônes, lancement
 ├─ src-tauri/src/config.rs  réglages communs et par écran
+├─ src-tauri/src/bar.rs     actions de la barre du haut
+├─ src-tauri/src/status.rs  volume et réseau
 └─ ui/                      dock.html (prototype fait), bar.html, settings.html
 ```
 
@@ -125,6 +127,7 @@ mode-mac/
 | Usage normal | Raccourci, dernière icône du dock (provisoire), puis interrupteur des réglages et menu en haut à gauche |
 | Dock figé | `Ctrl + Alt + Maj + M`, écouté par le gardien et non par le dock |
 | Plantage du dock | Le gardien détecte l'arrêt et restaure |
+| Terminal fermé, application tuée avec ses descendants | Le gardien n'en dépend pas : il survit et restaure |
 | Arrêt normal du PC | L'état d'origine est rendu avant la fermeture de Windows |
 | Coupure de courant | Au lancement suivant, un `snapshot.json` encore présent déclenche la restauration |
 | Tout a échoué | `mode-mac.exe --restore` |
@@ -195,9 +198,32 @@ Reste à vérifier : débrancher puis rebrancher un écran pour de vrai, et un v
 
 **Fini quand** tu passes une journée sans avoir besoin de la barre des tâches, et que débrancher puis rebrancher un écran redonne le bon dock.
 
-### Étape 3 : la barre du haut
+### Étape 3 : la barre du haut (code terminé, à valider à l'usage)
 
-Application active, menus Aller et Fenêtre, date, accès aux panneaux Windows, bouton « Afficher la barre Windows 5 secondes » pour les icônes de notification.
+Une barre de verre de 28 px en haut de chaque écran, avec ses propres menus.
+
+| Élément | Détail |
+|---|---|
+| Logo | Menu Démarrer, icônes de notification, docks liés, applications des deux écrans, revenir à Windows, quitter |
+| Nom en gras | L'application la plus en avant **de cet écran** : nouvelle fenêtre, masquer, tout fermer |
+| Aller | Bureau, Documents, Téléchargements, Images, Ce PC, Corbeille |
+| Fenêtre | Réduire, agrandir ou rétablir, fermer |
+| Flèche | Rend la barre Windows principale 5 secondes, ou plus si la souris est dessus |
+| Réseau et son | Affichent l'état, et ouvrent les réglages rapides de Windows |
+| Date | Ouvre les notifications et le calendrier |
+
+`barre` et `nom` dans `config.json` masquent la barre ou le nom de l'application, par écran ou pour les deux.
+
+Testé sur les deux écrans : une fenêtre agrandie s'arrête sous la barre, et une fenêtre plein écran masque barre et dock de son écran seulement. Coût mesuré, docks compris : environ 1 % d'un cœur et 311 Mo de mémoire.
+
+Deux défauts de la bascule trouvés et corrigés pendant cette étape :
+
+- **Fermer le terminal qui a lancé l'application** tuait aussi le gardien, et la barre des tâches restait en masquage automatique. Le gardien est maintenant indépendant.
+- **Éteindre le mode juste après l'avoir allumé** pouvait laisser la barre principale masquée. Les barres sont maintenant surveillées 5 secondes après chaque retour à Windows.
+
+À l'allumage, les barres Windows clignotent environ 3 secondes avant de disparaître : c'est l'animation de l'Explorateur.
+
+Reste à vérifier : un vrai jeu en plein écran.
 
 **Fini quand** une fenêtre agrandie s'arrête sous la barre, et qu'un jeu en plein écran masque tout.
 

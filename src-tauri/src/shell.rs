@@ -402,6 +402,7 @@ pub fn check_rules() {
     crate::apps::check_rules();
     crate::notices::check_rules();
     crate::taskbar::check_rules();
+    crate::overlay::check_rules();
     crate::apps::check_copies().expect("the copies of the shortcuts");
     crate::previews::check_rules();
     tray::check_rules();

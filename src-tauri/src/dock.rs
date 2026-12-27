@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Background, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -491,7 +491,7 @@ fn elements(own: &DockCfg) -> Vec<Item> {
         "display" => own.display == Place::Dock,
         "sound" => own.sound == Place::Dock,
         "date" => own.date == Place::Dock,
-        "background" => own.background == Background::Dock,
+        "background" => own.background == Place::Dock,
         _ => false,
     });
     let mut list: Vec<&'static str> = chosen.collect();

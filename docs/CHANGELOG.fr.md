@@ -2,6 +2,8 @@
 
 ## 0.12.0 — 27 décembre 2026
 
+- **Les applis en arrière-plan ont leur propre bouton**, qui se place comme le réseau ou le son. Si elles étaient sous la date, le bouton est maintenant là où est la date.
+- **Le calendrier passe en premier dans le panneau de la date**, avec la météo au-dessus et les notifications en dessous.
 - **Un onglet Éléments plus simple** : le dessin de l’écran est le réglage. Clique sur une chose pour ses styles et pour la retirer, glisse-la pour la déplacer, « + » pour ajouter. Plus de boîte « Masqué », de fiche sous le dessin ni de ligne à déplier.
 - **Le rectangle clair dans les réglages**, derrière les lignes quand la fenêtre était agrandie, ne devrait plus apparaître.
 - **Les applications ouvertes** sont aussi sur le dessin, entourées de pointillés, et se gardent de là.

@@ -2,6 +2,8 @@
 
 ## 0.12.0 — 27 December 2026
 
+- **Background applications have their own button**, placed like the network or the sound. If they were listed under the date, the button now sits where the date is.
+- **The calendar comes first in the date panel**, with the weather above it and the notifications below.
 - **A simpler Elements tab**: the drawing of the screen is the setting. Click something for its looks and to remove it, drag to move it, "+" to add. No more "Hidden" box, panel under the drawing or line to unfold.
 - **The white rectangle in the settings**, behind their rows once the window was enlarged, should be gone.
 - **Open applications** show on the drawing too, with a dashed outline, and can be kept from there.

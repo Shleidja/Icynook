@@ -75,11 +75,11 @@
   .scene .pane:empty { background: rgba(244,246,251,.22); outline: 1.5px dashed rgba(244,246,251,.75); outline-offset: -2px; } .nothing { margin-left: 8px; font-style: normal; font-size: 13px; color: var(--muted); }
   .strip.one { gap: 0; } .one .pane { border-radius: 0; } .one .zone + .zone .pane { border-left: 1px solid var(--line); } .one > :first-child .pane { border-radius: 12px 0 0 12px; } .one > :last-child .pane { border-radius: 0 12px 12px 0; } [data-zone=dock] .pane { justify-content: center; }
   .strip.full { margin: -10px -10px 0; padding: 0 6px; background: linear-gradient(rgba(244,246,251,.87) 40px, transparent 40px); border-radius: 12px 12px 0 0; } .dark .strip.full { background: linear-gradient(rgba(31,30,39,.8) 40px, transparent 40px); } .full .pane, .dark .full .pane { background: none; } .full .pane:empty { outline-color: var(--off); }
-  [data-zone=desktop] { align-self: center; } [data-zone=panel] { align-self: end; } [data-zone=panel].high { align-self: start; } :is([data-zone=desktop], [data-zone=panel]) .pane { justify-content: center; } .side { align-self: center; } .side.start { align-self: start; } .side.end { align-self: end; } .side .pane { width: 44px; flex-direction: column; align-self: center; }
+  [data-zone=desktop] { align-self: center; } [data-zone=desktop] .pane { justify-content: center; } .side { align-self: center; } .side.start { align-self: start; } .side.end { align-self: end; } .side .pane { width: 44px; flex-direction: column; align-self: center; }
    .pane .name { width: 44px; height: 6px; margin: 0 6px; border-radius: 3px; background: var(--off); opacity: .55; }
   .chip { position: relative; flex: none; min-width: 32px; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 8px; border-radius: 9px; cursor: grab; } .chip:hover { background: var(--hover); } .chip svg { width: 18px; height: 18px; }
   .scene .chip .hint { position: absolute; z-index: 1; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 8px; border-radius: 7px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(8,10,24,.3); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; } .scene .chip:is(:hover, :focus-visible) .hint { opacity: 1; } .moving .chip .hint { opacity: 0 !important; }
-  .high .chip .hint { bottom: auto; top: calc(100% + 6px); } .scene :is([data-zone=right], [data-zone=panel]) .chip .hint { left: auto; right: 0; translate: none; } .scene [data-zone=left] .chip .hint { left: 0; translate: none; }
+  .high .chip .hint { bottom: auto; top: calc(100% + 6px); } .scene [data-zone=right] .chip .hint { left: auto; right: 0; translate: none; } .scene [data-zone=left] .chip .hint { left: 0; translate: none; }
   /* An element looks in the drawing as on the screen. */
   .scene :is(.pane) { flex-wrap: wrap; } .scene .side .pane { flex-wrap: nowrap; }
   .mini { display: flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box; padding: 0 6px; border-radius: 7px; background: var(--well); font-size: 10px; line-height: 11px; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
@@ -88,8 +88,8 @@
   .choice button.styled { height: auto; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 5px; padding-block: 7px; } .choice button.styled > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; }
   .like { display: flex; justify-content: end; gap: 8px; } .like:empty { display: none; }
   /* At rest the drawing shows what is on the screen, no more: places and their names come while something moves. */
-  .stage .zone > small { opacity: 0; } .moving .zone > small, .stage [data-zone=panel]:has(.chip) > small { opacity: 1; }
-  .stage:not(.moving) .zone:is([data-zone=desktop], [data-zone=panel]):not(:has(.chip)) { visibility: hidden; }
+  .stage .zone > small { opacity: 0; } .moving .zone > small { opacity: 1; }
+  .stage:not(.moving) .zone[data-zone=desktop]:not(:has(.chip)) { visibility: hidden; }
   .scene .chip[aria-pressed=true] .hint { display: none; }
   .scene .chip.loose { outline: 1.5px dashed var(--off); outline-offset: -2px; }
   .plus { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1.5px dashed var(--off); } .plus:hover, .plus[aria-expanded=true], .plus.over { background: var(--selected); } .plus svg { width: 18px; height: 18px; }
@@ -108,9 +108,6 @@
   .scene .mini.song > .cover { width: calc(var(--k) * .66); height: calc(var(--k) * .66); } .scene .mini.cover svg, .scene .mini.field svg { width: calc(var(--k) * .34); height: calc(var(--k) * .34); } .scene .mini.field { min-width: calc(var(--k) * 2.6); background: var(--well); }
   .scene .chip.on::after { content: ""; position: absolute; bottom: calc(var(--k) * -.14); left: 50%; translate: -50%; width: 5px; height: 5px; border-radius: 3px; background: currentColor; }
   .scene .plus { width: var(--k); height: var(--k); border-radius: calc(var(--k) * .24); } .scene .plus svg { width: calc(var(--k) * .42); height: calc(var(--k) * .42); }
-  .under { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--well); } .under:not(:has(.chip)):not(.moving .under) { display: none; }
-  .under .zone { flex-direction: row; align-items: center; gap: 12px; } .under .zone > small { opacity: 1; margin: 0 !important; font-weight: 600; } .under .pane { min-height: 40px; }
-  .under .chip { display: flex; padding: 0 12px; background: var(--selected); } .under .chip > span:not(.hint) { font-size: 13px; font-weight: 500; white-space: nowrap; } .under .chip .hint { display: none; }
   .tip { margin: 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--muted); }
   .moving .zone { opacity: .45; } .moving .zone.can { opacity: 1; } .moving .can .pane { outline: 2px dashed var(--mark); outline-offset: -2px; } .zone.over .pane { background: var(--selected); } .chip.next { box-shadow: -3px 0 0 -1px var(--mark); }
   .range { margin: 16px 0 10px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -252,7 +249,7 @@
     sound: [() => t('Sound'), 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11'],
     date: [() => t('Date and notifications'), 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 7.500V12l3 2'],
   };
-  const PLACES = { left: () => t('On the left'), center: () => t('In the middle'), dock: () => t('In the dock'), right: () => t('On the right'), desktop: () => t('On the desktop'), panel: () => t('Under the date'), hidden: () => t('Hidden') };
+  const PLACES = { left: () => t('On the left'), center: () => t('In the middle'), dock: () => t('In the dock'), right: () => t('On the right'), desktop: () => t('On the desktop'), hidden: () => t('Hidden') };
   const EXPLORER = 'C:\\Windows\\explorer.exe', TRASH = 'shell:RecycleBinFolder', LINE = '|';
   const isElement = (key) => Object.hasOwn(ELEMENTS, key);
   /** Where something may go in this layout. Applications, folders and the two of Windows: in the dock, or not. */
@@ -260,7 +257,7 @@
     if (key === LINE) return ['dock'];
     if (!isElement(key)) return loose(c, key) ? ['dock'] : ['dock', 'hidden'];
     const free = key === 'search' || key === 'music', icy = key === 'icy';
-    return Object.keys(PLACES).filter((p) => ({ left: c.bar, center: !icy && c.bar && c.edge === 'top', right: c.bar, dock: c.dock, desktop: free, panel: key === 'background' && (c.bar || c.dock) && c.date !== 'hidden', hidden: !icy })[p]);
+    return Object.keys(PLACES).filter((p) => ({ left: c.bar, center: !icy && c.bar && c.edge === 'top', right: c.bar, dock: c.dock, desktop: free, hidden: !icy })[p]);
   };
   const keeps = (c, key) => key === EXPLORER ? c.explorer : key === TRASH ? c.trash : c.pins.includes(key) || c.folders.includes(key);
   /** In the dock only because it is open. */
@@ -312,8 +309,8 @@
     const palette = el('div', { className: 'palette', hidden: true, role: 'group', ariaLabel: t('Add') }, seek, offered, el('p', { className: 'says', textContent: t('For another application: open it, right-click its icon, then choose Keep in the dock.') }),
       ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []), takeOver());
     const n = row(t('What shows, and where'), () => t('Click something for its choices, drag it to move it, + to add'));
-    const under = el('div', { className: 'under' }), tip = el('p', { className: 'tip', textContent: t('Click for the choices, drag to move, + to add. Dashed: open, not kept in the dock.') });
-    n.classList.add('board'); n.append(stage, under, tip, palette);
+    const tip = el('p', { className: 'tip', textContent: t('Click for the choices, drag to move, + to add. Dashed: open, not kept in the dock.') });
+    n.classList.add('board'); n.append(stage, tip, palette);
     n.onkeydown = (e) => { if (e.key !== 'Escape' || !selected && !adding) return; e.preventDefault(); selected = null; adding = false; follow_(); };
     const known = (key) => s.candidates.find((c) => c.key === key);
     const nameOf = (key) => key === LINE ? t('Line of the dock') : isElement(key) ? ELEMENTS[key][0]() : known(key)?.name ?? key;
@@ -395,7 +392,7 @@
     };
     const chip = (key) => {
       const name = nameOf(key), spot = spotOf(dock(), key);
-      const only = loose(dock(), key), on = spot === 'dock' && dock().running?.includes(key), b = el('button', { className: 'chip' + (only ? ' loose' : '') + (on ? ' on' : ''), draggable: true, ariaLabel: `${name}, ${only ? t('Open, not kept in the dock') : PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; adding = false; follow_(); } }, picture(key), spot === 'panel' ? el('span', { textContent: name }) : '', el('span', { className: 'hint', textContent: only ? `${name}. ${t('Open, not kept in the dock')}` : name }));
+      const only = loose(dock(), key), on = spot === 'dock' && dock().running?.includes(key), b = el('button', { className: 'chip' + (only ? ' loose' : '') + (on ? ' on' : ''), draggable: true, ariaLabel: `${name}, ${only ? t('Open, not kept in the dock') : PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; adding = false; follow_(); } }, picture(key), el('span', { className: 'hint', textContent: only ? `${name}. ${t('Open, not kept in the dock')}` : name }));
       b.dataset.key = key;
       // Without a mouse: Alt and left or right for the order, up or down for the place, Delete to remove.
       b.onkeydown = (e) => {
@@ -437,8 +434,8 @@
 
     /** What is not on this screen. */
     const away = () => { const c = dock(); return [...Object.keys(ELEMENTS).filter((k) => placesOf(c, k).length > 1 && spotOf(c, k) === 'hidden'), ...(c.dock ? [...(c.explorer ? [] : [EXPLORER]), ...(c.trash ? [] : [TRASH]), ...s.candidates.filter((x) => (x.kind === 'app' || x.kind === 'folder') && !keeps(c, x.key) && !loose(c, x.key)).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, language)).map((x) => x.key)] : [])]; };
-    /** Into the dock if it may, under the date for the applications in the background, else next to the clock. */
-    const home = (key) => { const places = placesOf(dock(), key); return (key === 'background' ? ['panel'] : []).concat('dock', 'right', 'desktop').find((p) => places.includes(p)); };
+    /** Into the dock if it may, else next to the clock. */
+    const home = (key) => { const places = placesOf(dock(), key); return ['dock', 'right', 'desktop'].find((p) => places.includes(p)); };
     const plain = (x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
     function offers() {
       const tile = (key, name, face, onclick) => { const b = el('button', { title: name, onclick }, face, el('span', { textContent: name })); if (key) b.dataset.key = key; return b; };
@@ -482,8 +479,7 @@
       const top = c.bar && c.edge === 'top', side = c.position === 'left' || c.position === 'right', beside = c.bar && !top && c.dock && !side, up = c.position === 'top';
       const middle = c.dock ? zone('dock') : null, ends = c.bar ? [zone('left', top && c.app_name ? [el('i', { className: 'name' })] : []), ...(top ? [zone('center')] : []), zone('right')] : [];
       const bar = c.bar && strip(top ? 'top' + (c.floating ? '' : ' full') : c.edge + (beside ? ' ' + c.align : ''), ...(beside ? [ends[0], middle, ends[1]] : ends)), alone = c.dock && !beside && !side && strip(c.align, middle);
-      const panel = placesOf(c, 'background').includes('panel') && zone('panel'), flanks = { left: el('div'), right: el('div') }, desk = strip('middle', flanks.left, zone('desktop'), flanks.right);
-      under.replaceChildren(...(panel ? [panel] : []));
+      const flanks = { left: el('div'), right: el('div') }, desk = strip('middle', flanks.left, zone('desktop'), flanks.right);
       if (alone) alone.classList.add('alone');
       if (side && c.dock) { middle.classList.add('side', c.align); flanks[c.position][c.position === 'left' ? 'prepend' : 'append'](middle); }
       const high = [top && bar, up && beside && bar, up && alone].filter(Boolean); for (const l of high) l.classList.add('high');

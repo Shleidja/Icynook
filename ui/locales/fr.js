@@ -403,7 +403,6 @@ LOCALES.fr = {
   "Not with a dock that hides, nor with the transparent background": "Pas avec un dock qui se cache, ni avec le fond transparent",
   "Background applications": "Applis en arrière-plan",
   "Their icons. A right click opens the menu of the application": "Leurs icônes. Un clic droit ouvre le menu de l’application",
-  "Under the date": "Sous la date",
   "Without its icon, it still shows while one of its windows is open": "Sans son icône, il s’affiche quand même tant qu’une de ses fenêtres est ouverte",
   "Start menu settings": "Réglages du menu Démarrer",
   "Start menu of Icynook": "Menu Démarrer d’Icynook",

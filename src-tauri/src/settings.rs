@@ -155,7 +155,8 @@ pub async fn take_pins(app: AppHandle, screen: String) -> Result<usize, String> 
 #[tauri::command]
 pub fn set_folders(app: AppHandle, screen: String, list: Vec<String>) -> Result<(), String> {
     known_screen(&app, &screen)?;
-    let now = app.state::<Docks>().get().cfg.apps(&screen).folders.clone();
+    // The page offers the folders of every dock.
+    let now: Vec<String> = { let d = app.state::<Docks>(); let s = d.get(); s.cfg.screens.values().chain(Some(&s.cfg.shared)).flat_map(|d| d.folders.clone()).collect() };
     if list.iter().any(|f| !FOLDERS.contains(&f.as_str()) && !now.contains(f)) { return Err(i18n::t("unknown folder")) }
     dock::update(&app, |c| { c.apps_mut(&screen).folders = list; c.sanitize(); Ok(()) })
 }
@@ -163,10 +164,10 @@ pub fn set_folders(app: AppHandle, screen: String, list: Vec<String>) -> Result<
 const FOLDERS: [&str; 7] = ["shell:Desktop", "shell:Personal", "shell:Downloads", "shell:My Pictures", "shell:My Music", "shell:My Video", "shell:MyComputerFolder"];
 
 #[tauri::command]
-pub async fn add_folder(app: AppHandle, screen: String) -> Result<(), String> {
-    known_screen(&app, &screen)?;
+pub async fn add_folder(app: AppHandle, screens: Vec<String>) -> Result<(), String> {
+    for x in &screens { known_screen(&app, x)? }
     let Some(f) = std::thread::spawn(apps::pick_folder).join().ok().flatten() else { return Ok(()) };
-    dock::update(&app, |c| { let d = &mut c.apps_mut(&screen).folders; if !d.contains(&f) { d.push(f) } c.sanitize(); Ok(()) })
+    dock::update(&app, |c| { for x in &screens { let d = &mut c.apps_mut(x).folders; if !d.contains(&f) { d.push(f.clone()) } } c.sanitize(); Ok(()) })
 }
 
 /// Changes the settings of Icy.
@@ -262,7 +263,11 @@ pub fn save_preset(app: AppHandle, name: String, preset: config::Preset) -> Resu
     if name.is_empty() { return Err(i18n::t("a name is needed")) }
     config::patched(&config::DockCfg::default(), &preset.dock)?;
     config::patched(&config::Config::default(), &preset.look)?;
-    dock::update(&app, |c| { c.presets.insert(name, preset); while c.presets.len() > 20 { c.presets.pop_first(); } Ok(()) })
+    dock::update(&app, |c| {
+        if c.presets.len() >= 20 && !c.presets.contains_key(&name) { return Err(i18n::t("20 presets at most: delete one first")) }
+        c.presets.insert(name, preset);
+        Ok(())
+    })
 }
 
 #[tauri::command]

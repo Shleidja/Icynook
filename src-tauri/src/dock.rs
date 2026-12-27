@@ -449,11 +449,12 @@ pub fn refresh(app: &AppHandle) {
         let docks = app.state::<Docks>();
         let mut guard = docks.get();
         let s = &mut *guard;
+        let update = s.update.available.as_ref().map(|f| &f.version);
         for sc in &s.screens {
             let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); }
-            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list }).to_string();
+            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list, "update": update }).to_string();
             // The front-most application of this screen, even when working on the other one.
             let top = wins.iter().find(|w| w.screen == sc.device && !w.minimized).map(|w| w.hwnd);
             let front_name = top.and_then(|h| list.iter().find(|i| i.windows.contains(&h))).map(|i| (i.name.clone(), i.windows.len()));
@@ -461,7 +462,7 @@ pub fn refresh(app: &AppHandle) {
             let bar = serde_json::json!({
                 "app": front_name.as_ref().map(|a| &a.0), "windows": front_name.as_ref().map_or(0, |a| a.1),
                 "maximized": top.is_some_and(apps::is_maximized), "active": top == Some(front),
-                "cfg": cfg, "look": look(&s.cfg), "status": s.status, "update": s.update.available.as_ref().map(|f| &f.version),
+                "cfg": cfg, "look": look(&s.cfg), "status": s.status, "update": update,
             }).to_string();
             s.items.insert(sc.label.clone(), list);
             let widgets = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "music": s.status.music }).to_string();

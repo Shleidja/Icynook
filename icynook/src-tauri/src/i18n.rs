@@ -31,7 +31,7 @@ pub fn t(en: &str) -> String {
 /// Every text of the pages and of the program is translated.
 pub fn check_rules() {
     let sources = [
-        include_str!("../../ui/bar.html"), include_str!("../../ui/dock.html"), include_str!("../../ui/settings.html"),
+        include_str!("../../ui/bar.html"), include_str!("../../ui/dock.html"), include_str!("../../ui/search.js"), include_str!("../../ui/settings.html"),
         include_str!("main.rs"), include_str!("dock.rs"), include_str!("settings.rs"), include_str!("update.rs"), include_str!("shell.rs"),
     ];
     assert!(FR.len() > 50, "ui/locales/fr.js is unreadable");
@@ -45,6 +45,8 @@ pub fn check_rules() {
             }
         }
     }
+    let pages = include_str!("../../ui/search.js");
+    missing.extend(pages.match_indices("name: \"").filter_map(|(i, _)| pages[i + 7..].split('"').next()).filter(|t| !FR.contains_key(*t)));
     let icy = include_str!("../../ui/icy.js");
     for start in ["name: \"", "when: \"", "flagDay(\""] {
         missing.extend(icy.match_indices(start).filter_map(|(i, _)| icy[i + start.len()..].split('"').next()).filter(|t| !FR.contains_key(*t)));

@@ -383,6 +383,7 @@ pub fn check_rules() {
     crate::desktop::check_rules();
     crate::i18n::check_rules();
     crate::config::check_rules();
+    crate::launcher::check_rules();
     use crate::apps::same_app;
     assert!(same_app(r"C:\Users\x\AppData\Local\Discord\Discord.exe", r"C:\Users\x\AppData\Local\Discord\app-1.0.9\Discord.exe"));
     assert!(same_app(r"C:\Windows\explorer.exe", r"C:\WINDOWS\Explorer.EXE"));

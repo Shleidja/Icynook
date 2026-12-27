@@ -179,6 +179,7 @@
       slider(t('Height'), 'bar_height', 24, 56, 'px'),
       slider(t('Text size'), 'bar_font', 10, 20, 'px'),
       slider(t('Icon size'), 'bar_icons', 12, 28, 'px'),
+      choice(t('Search'), () => dock().search === 'center' ? t('In the middle of the bar') : '', [['left', t('Left')], ['center', t('Centre')], ['right', t('Right')], ['dock', t('In the dock')], ['hidden', t('Hidden')]], () => dock().search, (search) => setDock({ search })),
       choice(t('Music'), t('Shows up when something is playing'), [['bar', t('In the bar')], ['dock', t('In the dock')], ['hidden', t('Hidden')]], () => dock().music, (music) => setDock({ music })),
       toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name }))]],
     look: [() => t('Appearance'), false, () => {
@@ -217,6 +218,8 @@
       toggle('Icynook', t('Turned off, Windows comes back as it was: taskbars, desktop icons and wallpaper'), () => s.mode, () => run('toggle_mode')),
       toggle(t('Start with Windows'), '', () => s.startup, (on) => run('set_startup', { on })),
       choice(t('Language'), '', [['auto', t('Same as Windows')], ['en', 'English'], ['fr', 'Français']], () => s.language, (language) => set({ language })),
+      choice(t('Search shortcut'), '', [['alt', t('Alt+Space')], ['ctrl', t('Ctrl+Space')], ['none', t('None')]], () => s.search_key, (search_key) => set({ search_key })),
+      toggle(t('Windows key opens the Icynook start menu'), t('Off, it opens the one of Windows'), () => s.windows_key, (windows_key) => set({ windows_key })),
       info(t('Emergency shortcut'), t('Works even if the dock no longer responds'), t('Ctrl+Alt+Shift+M'))]],
     updates: [() => t('Updates'), false, () => {
       const b = el('button', { className: 'button', onclick: () => invoke('update', { action: s.update.available ? 'install' : 'check' }) });

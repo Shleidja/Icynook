@@ -29,6 +29,16 @@ choices! {
     Updates { Ask, Auto, Never }
 }
 
+/// Where the search button is.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Search { Left, Center, Right, Dock, Hidden }
+
+/// Held with the space bar, it opens the search.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchKey { Alt, Ctrl, None }
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Music { Bar, Dock, Hidden }
@@ -63,6 +73,7 @@ pub struct DockCfg {
     pub bar_icons: u32,
     /// Where the current track shows.
     pub music: Music,
+    pub search: Search,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -76,7 +87,7 @@ impl Default for DockCfg {
     fn default() -> Self {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft,
-            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, music: Music::Bar,
+            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, music: Music::Bar, search: Search::Right,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -130,6 +141,11 @@ pub struct Config {
     pub language: Language,
     pub icy: Icy,
     pub desktop_icons: bool,
+    pub search_key: SearchKey,
+    /// The Windows key opens our start menu instead of the one of Windows.
+    pub windows_key: bool,
+    /// Applications at the front of the start menu. Those of the dock until the first change.
+    pub start: Option<Vec<Pin>>,
     pub updates: Updates,
     /// Start with Windows is wanted: put it back if a reinstall removed it.
     pub startup: bool,
@@ -143,7 +159,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             linked: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
-            accent: ACCENT.into(), language: Language::Auto, icy: Icy::default(), desktop_icons: true, updates: Updates::Ask, startup: false, seen_version: String::new(),
+            accent: ACCENT.into(), language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(),
         }
     }
 }

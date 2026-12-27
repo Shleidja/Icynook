@@ -19,6 +19,6 @@ function prepareIcon(rgba) {
 
 /** The icon of an application as a picture address, read only once. */
 function iconUrl(key) {
-  if (!urls.has(key)) urls.set(key, invoke('icon', { key }).then((rgba) => prepareIcon(rgba).image.convertToBlob()).then((b) => URL.createObjectURL(b)));
+  if (!urls.has(key)) urls.set(key, invoke('icon', { key }).then((rgba) => prepareIcon(rgba).image.convertToBlob()).then((b) => URL.createObjectURL(b)).catch((e) => { urls.delete(key); throw e; }));
   return urls.get(key);
 }

@@ -9,6 +9,7 @@ mod desktop;
 mod dock;
 mod glass;
 mod i18n;
+mod launcher;
 mod music;
 mod settings;
 mod shell;
@@ -122,7 +123,8 @@ fn run() {
     tauri::Builder::default()
         .manage(dock::Docks::load())
         .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, bar::bar_action,
-            audio::sound, audio::set_sound, audio::use_output, music::music, music::cover, music::music_action,
+            audio::sound, audio::set_sound, audio::use_output, launcher::start, launcher::pin_start, launcher::find_files, launcher::open_link, launcher::power, launcher::keyboard,
+            music::music, music::cover, music::music_action,
             settings::set_options, settings::set_pins, settings::highlight, settings::set_folders, settings::add_folder, settings::set_icy,
             settings::toggle_mode, settings::set_startup, update::update, update::release_notes])
         .setup(|app| {
@@ -151,6 +153,9 @@ fn run() {
             std::thread::spawn(move || dock::watch_mouse(h3));
             settings::startup_as_wanted(&h);
             if dock::first_run_of_version(&h) { settings::open(h.clone(), None, "updates") }
+            let h6 = h.clone();
+            std::thread::spawn(move || launcher::watch_keys(h6));
+            std::thread::spawn(|| { apps::com(); let _ = launcher::all_apps(); });
             let h5 = h.clone();
             std::thread::spawn(move || desktop::watch(h5));
             let h4 = h.clone();

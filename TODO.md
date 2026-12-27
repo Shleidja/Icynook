@@ -85,11 +85,12 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 ## Version 0.4 : le menu démarrer et la recherche
 
-- [ ] Menu démarrer : applications épinglées, liste complète, réglages, verrouiller, veille, redémarrer, éteindre.
-- [ ] Recherche d'applications, de fichiers et de réglages, avec un renvoi vers le Web.
-- [ ] Place de la recherche au choix : à gauche, au centre ou à droite de la barre, près du dock, sur le bureau, ou masquée.
-- [ ] Raccourci clavier pour la recherche.
-- [ ] Touche Windows qui ouvre notre menu : en option, éteinte par défaut.
+- [x] Menu démarrer : applications épinglées, liste complète, réglages, verrouiller, veille, redémarrer, éteindre.
+- [x] Recherche d'applications, de fichiers et de réglages, avec un renvoi vers le Web.
+- [x] Place de la recherche au choix : à gauche, au centre ou à droite de la barre, dans le dock, ou masquée. Sur le bureau : avec les widgets de la 0.6.
+- [ ] Essayer pour de vrai verrouiller, mettre en veille, redémarrer et éteindre.
+- [x] Raccourci clavier pour la recherche.
+- [x] Touche Windows qui ouvre notre menu : en option, éteinte par défaut.
 
 ## Version 0.5 : réseau, écran, calendrier et notifications
 

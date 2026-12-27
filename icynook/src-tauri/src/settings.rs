@@ -98,7 +98,7 @@ pub fn push(app: &AppHandle) {
         }).collect();
         let json = json!({
             "mode": shell::is_active(), "startup": at_startup(), "linked": s.cfg.linked, "all_windows": s.cfg.all_windows,
-            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "update": s.update, "version": app.package_info().version.to_string(),
+            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "update": s.update, "version": app.package_info().version.to_string(),
             "screens": screens, "docks": docks, "candidates": s.items[LABEL],
         }).to_string();
         if s.sent.get(LABEL) == Some(&json) { return }

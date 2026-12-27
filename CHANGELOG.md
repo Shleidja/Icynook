@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 27 December 2026
+
+- **Start menu**: your pinned applications, the whole list, settings, lock, sleep, restart and shut down. Open it from Icy.
+- **Search** of applications, files and Windows settings, with a link to the Web. Alt+Space opens it, and typing in the start menu does too.
+- The search button goes where you want: left, centre or right of the bar, in the dock, or nowhere.
+- The Windows key can open the Icynook start menu. Off by default, in Settings, General.
+
 ## 0.3.0 — 27 December 2026
 
 - **Sound panel**: click the speaker in the top bar. Volume and mute of each output, and of each application.

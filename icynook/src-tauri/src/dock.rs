@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Config, Music, Pin, Position, Theme}, glass::{self, Pane}, i18n, music::Track, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Config, Music, Pin, Position, Search, Theme}, glass::{self, Pane}, i18n, music::Track, settings, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -41,7 +41,7 @@ impl Screen {
 pub struct Item {
     pub key: String,
     pub name: String,
-    /// app, folder, trash, icy or music
+    /// app, file, folder, trash, icy, music or search
     pub kind: &'static str,
     count: usize,
     active: bool,
@@ -84,6 +84,8 @@ pub struct State {
     reserved: HashMap<String, (u32, Rect)>,
     /// Docks hidden behind a full screen application.
     pub full: HashSet<String>,
+    /// Bars with an open panel: visible even without a bar.
+    panels: HashSet<String>,
     pub names: HashMap<String, String>,
     /// Front-most window of each screen, by bar.
     front: HashMap<String, isize>,
@@ -95,6 +97,12 @@ pub struct State {
 }
 
 impl State {
+    /// Lets a page ask for the icon of these items and open them.
+    pub fn offer(&mut self, label: &str, new: impl Iterator<Item = Item>) {
+        let list = self.items.entry(label.into()).or_default();
+        for i in new { if !list.iter().any(|o| o.key == i.key) { list.push(i) } }
+    }
+
     /// Where the docks are on screen: left, top, width, height.
     pub fn dock_zones(&self) -> Vec<Rect> {
         self.screens.iter().filter(|x| self.cfg.dock(&x.id).dock).filter_map(|x| self.hit.get(&x.label)).flatten().copied().collect()
@@ -249,7 +257,7 @@ fn show(app: &AppHandle) {
         s.screens.iter().flat_map(|x| {
             let (cfg, free) = (s.cfg.dock(&x.id), active && !s.full.contains(&x.label));
             let main = (x.rect.0, x.rect.1) == (0, 0); // the main screen is always at the origin
-            [(x.label.clone(), free && cfg.dock && !(peek && main)), (x.bar.clone(), free && cfg.bar)]
+            [(x.label.clone(), free && cfg.dock && !(peek && main)), (x.bar.clone(), free && (cfg.bar || s.panels.contains(&x.bar)))]
         }).collect()
     };
     for (label, on) in wanted {
@@ -287,6 +295,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
         let name = if t.artist.is_empty() { t.title.clone() } else { format!("{}, {}", t.title, t.artist) };
         list.push(Item { active: t.playing, ..Item::place("music", name, "music") });
     }
+    if cfg.dock(&screen.id).search == Search::Dock { list.push(Item::place("search", i18n::t("Search"), "search")) }
     list.push(Item {
         count: explorer.len(), active: explorer.iter().any(|w| w.hwnd == front), windows: explorer.iter().map(|w| w.hwnd).collect(),
         ..Item::place(EXPLORER, i18n::t("File Explorer"), "app")
@@ -388,7 +397,7 @@ pub fn place(app: AppHandle, win: WebviewWindow, panes: Vec<Pane>, zones: Vec<Re
     }).map_err(|e| e.to_string())
 }
 
-fn find(app: &AppHandle, label: &str, key: &str) -> Result<Item, String> {
+pub fn find(app: &AppHandle, label: &str, key: &str) -> Result<Item, String> {
     app.state::<Docks>().get().items.get(label).and_then(|l| l.iter().find(|i| i.key == key)).cloned().ok_or_else(|| "unknown icon".into())
 }
 
@@ -405,6 +414,7 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
     let i = find(&app, win.label(), &key)?;
     match (i.kind, action.as_str()) {
         ("icy", _) => return crate::bar::bar_action(app, win, if action == "open" { "settings".into() } else { action }),
+        ("search", _) => { crate::launcher::open(&app, "search"); }
         ("music", "open") => { tauri::async_runtime::spawn(crate::music::music_action("toggle".into(), None)); }
         ("music", "next" | "previous") => { tauri::async_runtime::spawn(crate::music::music_action(action, None)); }
         ("app", "open") if !i.windows.is_empty() => {
@@ -436,6 +446,12 @@ pub fn front(app: &AppHandle, bar: &str) -> Option<(Item, isize)> {
     let h = *s.front.get(bar)?;
     let dock = &s.screens.iter().find(|x| x.bar == bar)?.label;
     Some((s.items.get(dock)?.iter().find(|i| i.windows.contains(&h))?.clone(), h))
+}
+
+/// A panel opens or closes on this bar.
+pub fn set_panel(app: &AppHandle, bar: &str, on: bool) {
+    let changed = { let d = app.state::<Docks>(); let mut s = d.get(); if on { s.panels.insert(bar.into()) } else { s.panels.remove(bar) } };
+    if changed { let h = app.clone(); let _ = app.run_on_main_thread(move || show(&h)); }
 }
 
 /// Gives the Windows taskbar back for a moment, in place of the main dock. On the main thread.

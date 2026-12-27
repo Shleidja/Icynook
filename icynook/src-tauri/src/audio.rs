@@ -88,7 +88,7 @@ pub async fn sound(app: AppHandle, win: WebviewWindow) -> std::result::Result<Ve
     let mut names = docks.get().names.clone();
     let outputs = read(&mut names).map_err(|e| e.to_string())?;
     let mut s = docks.get();
-    s.items.insert(win.label().into(), outputs.iter().flat_map(|o| &o.apps).filter(|a| a.key != SYSTEM).map(|a| Item::place(&a.key, a.name.clone(), "app")).collect());
+    s.offer(win.label(), outputs.iter().flat_map(|o| &o.apps).filter(|a| a.key != SYSTEM).map(|a| Item::place(&a.key, a.name.clone(), "app")));
     s.names = names;
     Ok(outputs)
 }

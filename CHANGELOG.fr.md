@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 0.4.0 — 27 décembre 2026
+
+- **Menu démarrer** : tes applications épinglées, la liste complète, les réglages, verrouiller, mettre en veille, redémarrer et éteindre. Il s'ouvre depuis Icy.
+- **Recherche** d'applications, de fichiers et de réglages Windows, avec un renvoi vers le Web. Alt+Espace l'ouvre, et taper dans le menu démarrer aussi.
+- Le bouton de recherche se place où tu veux : à gauche, au centre ou à droite de la barre, dans le dock, ou nulle part.
+- La touche Windows peut ouvrir le menu démarrer d'Icynook. Éteint au départ, dans Réglages, Général.
+
 ## 0.3.0 — 27 décembre 2026
 
 - **Panneau Son** : clique sur le haut-parleur de la barre. Volume et coupure de chaque sortie, et de chaque application.

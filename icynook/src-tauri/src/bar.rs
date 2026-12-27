@@ -6,7 +6,8 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_A, VK_LWIN, VK_N};
 #[tauri::command]
 pub fn bar_action(app: AppHandle, win: WebviewWindow, action: String) -> Result<(), String> {
     match action.as_str() {
-        "start" => shell::press(&[VK_LWIN]),
+        "windows-start" => shell::press(&[VK_LWIN]),
+        "start" | "search" => { crate::launcher::open(&app, &action); }
         "quick-settings" => shell::press(&[VK_LWIN, VK_A]),
         "notifications" => shell::press(&[VK_LWIN, VK_N]),
         "tray" => dock::peek(&app),

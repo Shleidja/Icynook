@@ -23,6 +23,22 @@
   #app { font-weight: 700; max-width: 280px; } #app span { overflow: hidden; text-overflow: ellipsis; }
   #date { font-variant-numeric: tabular-nums; }
   menu { position: fixed; font-size: 13px; }
+  #middle { position: absolute; left: 50%; translate: -50%; } #middle:empty { display: none; } #middle #search { width: 220px; }
+  .island:not(#middle) #search span { display: none; }
+  .floating .away { visibility: hidden; } .away header { visibility: hidden; }
+  /* The start menu and the search. */
+  .panel.start { width: 584px; padding: 20px 0 0; overflow: hidden; } .panel.search { width: 640px; padding: 0; overflow: hidden; }
+  .start .head, .start footer { position: static; height: auto; display: flex; align-items: center; justify-content: space-between; color: inherit; }
+  .start .head { padding: 0 24px 12px; } .start h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
+  .panel .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); } .panel .tabs button { height: 30px; border-radius: 7px; } .panel .tabs [aria-pressed=true] { background: var(--selected); }
+  .start .apps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 4px 16px 16px; height: 288px; align-content: start; overflow-y: auto; scrollbar-width: thin; }
+  .start .apps > div { position: relative; } .start .apps .app { width: 100%; height: 92px; padding: 0 4px; border-radius: 12px; flex-direction: column; font-size: 12px; font-weight: 400; } .apps .app img, .apps .app i { width: 44px; height: 44px; } .apps .app span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .start .apps .keep { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; opacity: 0; } .keep svg { width: 14px; height: 14px; } .start .apps > div:hover .keep, .keep:focus-visible { opacity: 1; } .keep[aria-pressed=true] svg { fill: currentColor; }
+  .start footer { padding: 10px 16px; background: var(--well); } .start footer > div { display: flex; gap: 2px; } .start footer button { height: 44px; min-width: 44px; } .start footer .sure { background: var(--accent); color: var(--on-accent); }
+  .search label { height: 60px; padding: 0 22px; display: flex; align-items: center; gap: 14px; } .search input { height: 40px; border: 0; outline: 0; background: none; color: inherit; font: 19px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; user-select: text; }
+  .search .found { padding: 0 12px 14px; border-top: 1px solid var(--line); max-height: calc(100vh - var(--h) - 130px); overflow-y: auto; scrollbar-width: none; } .search h3 { margin: 0; padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .panel.search .found button { width: 100%; height: 46px; padding: 0 12px; gap: 12px; justify-content: start; font-size: 14px; } .found button[aria-selected=true] { background: var(--hover); }
+  .found img, .found i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; } .found i { border-radius: 8px; background: var(--accent); color: var(--on-accent); } .found i.wait { background: var(--well); } .found b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: left; } .found small { max-width: 45%; overflow: hidden; text-overflow: ellipsis; direction: rtl; color: var(--muted); }
   /* Panels: sound and music. */
   .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
   .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
@@ -49,8 +65,10 @@
     <button id="app" aria-expanded="false" hidden><span></span></button>
     <button id="window" aria-expanded="false" hidden></button>
   </div>
+  <div class="island" id="middle"></div>
   <div class="island">
     <button id="tray"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button id="search" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
     <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span></span></button>
     <button id="net"><svg viewBox="0 0 24 24"><path/></svg></button>
     <button id="sound" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
@@ -63,15 +81,16 @@
 <script src="locales/fr.js"></script>
 <script src="icons.js"></script>
 <script src="icy.js"></script>
+<script src="search.js"></script>
 <script>
-  const menu = $('menu'), ears = document.querySelectorAll('.ear'), islands = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
+  const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
   const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
   const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
   let s = null, opened = null, asked = null, shown = '', feeding = 0, grown = 1, timer = 0, last = '';
 
   // An entry: [action, text, shortcut]. null separates two groups.
   const MENUS = {
-    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu'), 'Win'], ['tray', t('Show notification icons')], null,
+    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], null,
       ['windows', t('Back to Windows'), t('Ctrl+Alt+Shift+M')], ['quit', t('Quit Icynook')]],
     app: () => [['new', t('New window')], ['hide', t('Hide {0}', s.app)], null, ['close-all', s.windows > 1 ? t('Close the {0} windows', s.windows) : t('Close {0}', s.app)]],
     window: () => [['minimize', t('Minimise')], ['maximize', s.maximized ? t('Restore') : t('Maximise')], null, ['close', t('Close the window')]],
@@ -122,6 +141,80 @@
         el('div', { className: 'keys' }, key(t('Previous'), 'M6 5h2.500v14H6zM20 5v14L9.500 12z', 'previous', m.can_previous), key(m.playing ? t('Pause') : t('Play'), m.playing ? 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z' : 'M8 5l11 7-11 7z', 'toggle', true), key(t('Next'), 'M15.500 5H18v14h-2.500zM4 5l10.500 7L4 19z', 'next', m.can_next))];
     },
   };
+  /** An icon, asked for only once it shows. */
+  const seen = new IntersectionObserver((list) => list.forEach(({ isIntersecting, target }) => {
+    if (!isIntersecting) return;
+    seen.unobserve(target); iconUrl(target.dataset.key).then((src) => target.replaceWith(el('img', { src, alt: '' })), () => {});
+  }));
+  function lazyIcon(key) { const n = el('i', { className: 'wait' }); n.dataset.key = key; seen.observe(n); return n; }
+  const launch = (key) => { close(); invoke('act', { key, action: 'open' }).catch(console.error); };
+  const go = (target) => { close(); invoke('open_link', { target }).catch(console.error); };
+  const GEAR = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100', GLOBE = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18';
+
+  PANELS.start = ({ apps, pinned }) => {
+    const grid = el('div', { className: 'apps' }), tabs = el('div', { className: 'tabs', role: 'group' });
+    const show = (all) => {
+      [...tabs.children].forEach((b, i) => { b.ariaPressed = !!i === all; });
+      grid.scrollTop = 0;
+      grid.replaceChildren(...(all ? apps : pinned).map((a) => {
+        const kept = pinned.some((p) => p.key === a.key || p.name === a.name), key = kept ? pinned.find((p) => p.key === a.key || p.name === a.name).key : a.key, label = kept ? t('Remove from the front') : t('Keep at the front');
+        return el('div', {}, el('button', { className: 'app', title: a.name, onclick: () => launch(a.key) }, lazyIcon(a.key), el('span', { textContent: a.name })),
+          el('button', { className: 'keep', title: label, ariaLabel: label, ariaPressed: kept, onclick: async () => { await invoke('pin_start', { key }).catch(console.error); ({ apps, pinned } = await invoke('start')); const top = grid.scrollTop; show(all); grid.scrollTop = top; } }, drawing('M9 4h6l-1 6 3 3H7l3-3zM12 13v7')));
+      }));
+    };
+    tabs.append(...[t('Pinned'), t('All')].map((textContent, i) => el('button', { textContent, onclick: () => show(!!i) })));
+    show(!pinned.length);
+    // Turning off asks twice: a misplaced click must not close everything.
+    const key = (action, label, d, sure) => { const b = el('button', { title: label, ariaLabel: label, onclick: () => { if (sure && !b.classList.contains('sure')) { b.classList.add('sure'); b.append(sure); return; } close(); invoke('power', { action }).catch(console.error); } }, drawing(d)); return b; };
+    return [el('div', { className: 'head' }, el('h2', { textContent: t('Applications') }), tabs), grid,
+      el('footer', {}, el('div', {}, el('button', { textContent: t('Icynook settings'), onclick: () => act('settings') }), el('button', { textContent: t('Windows settings'), onclick: () => go('ms-settings:') })),
+        el('div', {}, key('lock', t('Lock'), 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3'), key('sleep', t('Sleep'), 'M19 14.500A7.500 7.500 0 1 1 9.500 5a6 6 0 0 0 9.500 9.500z'),
+          key('restart', t('Restart'), 'M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4', t('Restart?')), key('shutdown', t('Shut down'), 'M12 4v8M7 7a7 7 0 1 0 10 0', t('Shut down?'))))];
+  };
+
+  PANELS.search = ({ apps }) => {
+    const found = el('div', { className: 'found', role: 'listbox', hidden: true }), input = el('input', { placeholder: t('Application, file, setting…'), ariaLabel: t('Search'), value: PANELS.search.first ?? '', spellcheck: false });
+    const pages = PAGES.map((p) => ({ ...p, english: p.name, name: t(p.name) }));
+    let files = [], waiting = 0, at = 0;
+    PANELS.search.first = '';
+    const rows = () => [...found.querySelectorAll('button')], select = (n) => { const l = rows(); at = Math.max(0, Math.min(n, l.length - 1)); l.forEach((b, i) => { b.ariaSelected = i === at; }); l[at]?.scrollIntoView({ block: 'nearest' }); };
+    const line = (picture, name, detail, onclick) => { const b = el('button', { role: 'option', onclick, onmousemove: () => { const i = rows().indexOf(b); if (i !== at) select(i); } }, picture, el('b', { textContent: name }), el('small', { textContent: detail, title: detail })); return b; };
+    const tile = (d) => { const n = el('i'); n.append(drawing(d)); return n; };
+    const show = () => {
+      const q = input.value.trim(), group = (title, list) => list.length ? [el('h3', { textContent: title }), ...list] : [];
+      found.hidden = !q;
+      found.replaceChildren(...(q ? [
+        ...group(t('Applications'), rank(apps, q, 5).map((a) => line(lazyIcon(a.key), a.name, '', () => launch(a.key)))),
+        ...group(t('Settings'), rank(pages, q, 3, (p) => `${p.name} ${p.english} ${p.also ?? ''}`).map((p) => line(tile(GEAR), p.name, '', () => go('ms-settings:' + p.page)))),
+        ...group(t('Files'), files.map((f) => line(lazyIcon(f.key), f.name, f.detail, () => launch(f.key)))),
+        ...group(t('Web'), [line(tile(GLOBE), t('Search the Web for “{0}”', q), '', () => go('https://www.google.com/search?q=' + encodeURIComponent(q)))])] : []));
+      select(at); layout();
+    };
+    input.oninput = () => {
+      at = 0; show(); clearTimeout(waiting);
+      const text = input.value.trim();
+      if (text.length < 2) { files = []; return show(); }
+      // A short pause: the index answers in a few tenths of a second.
+      waiting = setTimeout(async () => { const l = await invoke('find_files', { text }).catch(() => []); if (input.value.trim() === text) { files = l; show(); } }, 180);
+    };
+    input.onkeydown = (e) => {
+      const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (by) { e.preventDefault(); select(at + by); } else if (e.key === 'Enter' && !e.isComposing) rows()[at]?.click();
+    };
+    setTimeout(() => { input.focus(); if (input.value) input.oninput(); });
+    return [el('label', {}, drawing('M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20'), input), found];
+  };
+  const LIVE = ['sound', 'music'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
+  /** The button a menu or panel hangs from. The start menu hangs from Icy. */
+  const button = (id) => $('#' + (id === 'start' ? 'logo' : id));
+  /** Called by the application: a shortcut, the dock or a menu asks for a panel. */
+  window.summon = (id) => opened === id ? close() : open(id);
+  // Taking the keyboard blurs the page for an instant: only a lasting loss is a click elsewhere.
+  addEventListener('blur', () => setTimeout(() => { if (TYPED.includes(opened) && !document.hasFocus()) close(); }, 150));
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    else if (opened === 'start' && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); PANELS.search.first = e.key; open('search'); } // typing searches
+  });
   /** The same picture as long as the track is the same: no flicker. */
   function cover(m) {
     const track = m.title + m.artist;
@@ -134,7 +227,7 @@
   /** Keeps the open panel up to date, except under a pressed button. */
   async function feed(id) {
     clearTimeout(feeding);
-    if (!PANELS[id]) return;
+    if (!LIVE.includes(id)) return;
     const data = await invoke(id).catch(console.error), sign = JSON.stringify(data);
     if (opened !== id) return;
     if (data !== undefined && sign !== shown && !menu.querySelector(':active')) { shown = sign; const top = menu.scrollTop; menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = top; layout(); }
@@ -143,13 +236,15 @@
 
   async function open(id) {
     asked = id;
-    const data = PANELS[id] && await invoke(id).catch(() => id === 'sound' ? [] : null);
+    const data = PANELS[id] && await invoke(TYPED.includes(id) ? 'start' : id).catch(() => ({ sound: [], music: null })[id] ?? { apps: [], pinned: [] });
     if (asked !== id) return;
     const fresh = !opened;
-    if (opened) $('#' + opened).ariaExpanded = false;
-    opened = id; $('#' + id).ariaExpanded = true;
-    menu.classList.toggle('panel', !!PANELS[id]);
-    if (PANELS[id]) { shown = JSON.stringify(data); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = 0; feeding = setTimeout(() => feed(id), 1000); }
+    if (opened) button(opened).ariaExpanded = false;
+    clearTimeout(feeding);
+    if (TYPED.includes(id)) invoke('keyboard', { on: true }).catch(console.error); else if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
+    opened = id; button(id).ariaExpanded = true;
+    menu.className = PANELS[id] ? `panel ${id}` : '';
+    if (PANELS[id]) { shown = JSON.stringify(data); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = 0; if (LIVE.includes(id)) feeding = setTimeout(() => feed(id), 1000); }
     else menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { onclick: () => act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
     menu.hidden = false;
     if (fresh) { grown = still.matches ? 1 : 0; requestAnimationFrame(unroll); }
@@ -159,12 +254,13 @@
   function close() {
     asked = null; clearTimeout(feeding);
     if (!opened) return;
-    $('#' + opened).ariaExpanded = false; opened = null; menu.hidden = true; layout();
+    if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
+    button(opened).ariaExpanded = false; opened = null; menu.hidden = true; layout();
   }
-  for (const id of [...Object.keys(MENUS), ...Object.keys(PANELS)]) {
+  for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music']) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
     // An open menu follows the mouse from one button to the next.
-    $('#' + id).onmouseenter = () => { if (opened && opened !== id) open(id); };
+    $('#' + id).onmouseenter = () => { if (opened && opened !== id && !TYPED.includes(opened) && id !== 'search') open(id); };
   }
   $('#tray').onclick = () => act('tray');
   $('#net').onclick = () => act('quick-settings');
@@ -178,7 +274,7 @@
   addEventListener('click', close);
   addEventListener('mousemove', () => clearTimeout(timer));
   /** Called by the application: the mouse left the bar and its menu. It may come right back. */
-  window.leave = () => { clearTimeout(timer); timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
+  window.leave = () => { clearTimeout(timer); if (TYPED.includes(opened)) return; timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
 
   /** Called by the application on every change. */
   window.setState = (n) => {
@@ -189,6 +285,9 @@
     $('#app').hidden = !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
     $('#window').hidden = !s.app; $('#window').textContent = t('Window');
     $('#tray').ariaLabel = $('#tray').title = t('Notification icons'); $('#date').title = t('Notifications and calendar');
+    const find = $('#search'), home = { left: all[0], center: $('#middle'), right: all[2] }[c.search];
+    find.hidden = !home; find.ariaLabel = find.title = $('#search span').textContent = t('Search');
+    if (home && find.parentNode !== home) home[c.search === 'left' ? 'append' : 'prepend'](find);
     const { volume, muted, internet, music } = s.status;
     $('#music').hidden = !music || c.music !== 'bar';
     if (music) { $('#music span').textContent = $('#music').title = music.title; $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
@@ -198,30 +297,33 @@
     $('#sound').ariaLabel = $('#sound').title = volume === null ? t('no audio output') : muted ? t('sound muted') : t('volume {0}%', volume);
     clock();
     // An open menu does not keep the commands of an application that is no longer in front.
-    if (opened && $('#' + opened).hidden) close(); else if (MENUS[opened]) open(opened); else layout();
+    if (opened && !TYPED.includes(opened) && button(opened).hidden) close(); else if (MENUS[opened]) open(opened); else layout();
   };
 
   /** Places the open menu, then tells Windows where the glass goes and which zones take clicks. */
   function layout() {
     if (!s) return;
-    const { floating, joined, bar_height: h, opacity } = s.cfg, W = innerWidth, m = floating ? 8 : 0, bottom = m + h, r = floating ? h / 2.6 : 0;
+    const { floating, bar, bar_height: h, opacity } = s.cfg, islands = all.filter((i) => i.childElementCount), W = innerWidth, m = floating ? 8 : 0, bottom = m + h, r = floating ? h / 2.6 : 0;
     const glass = paneOpacity(s.look, Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
-    const panes = (floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
+    // Without a bar, or without its button, a panel floats in the upper middle of the screen.
+    const alone = opened && (!bar || button(opened).hidden), joined = s.cfg.joined && !alone;
+    const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
     const zones = panes.map(([l, , d, b]) => [l, 0, d, b]);
-    document.body.className = `${floating ? 'floating' : 'full'} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''}`;
-    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && i.contains($('#' + opened))));
+    document.body.className = `${floating ? 'floating' : 'full'} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
+    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && i.contains(button(opened))));
     ears.forEach((e) => { e.hidden = true; });
     if (opened) {
-      const button = $('#' + opened), home = floating ? islands.findIndex((i) => i.contains(button)) : 0, base = panes[home], b = button.getBoundingClientRect();
+      const from = button(opened), home = floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], b = from.getBoundingClientRect();
       const w = menu.offsetWidth, H = menu.offsetHeight;
-      let x = Math.max(m, Math.min(b.left, W - m - w));
+      let x = Math.max(m, Math.min(from.parentNode.id === 'middle' ? (W - w) / 2 : b.left, W - m - w)), top = bottom + 8;
       // Too close to the end of the island for a clean joint: line up with it.
-      if (Math.abs(x - base[0]) < 2 * ROUND + r && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
+      if (alone) { x = (W - w) / 2; top = 120; }
+      else if (Math.abs(x - base[0]) < 2 * ROUND + r && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
       if (!joined) {
-        menu.style.cssText = `left:${x}px;top:${bottom + 8}px;opacity:${grown}`;
-        panes.push([x, bottom + 8, x + w, bottom + 8 + H, [ROUND, ROUND, ROUND, ROUND], panel]);
-        zones.push([x, bottom, x + w, bottom + 8 + H]);
+        menu.style.cssText = `left:${x}px;top:${top}px;opacity:${grown}`;
+        panes.push([x, top, x + w, top + H, [ROUND, ROUND, ROUND, ROUND], panel]);
+        zones.push([x, alone ? top : bottom, x + w, top + H]);
       } else {
         const high = H * grown, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
         base[5] = panel; base[4] = [r, r, r, r];

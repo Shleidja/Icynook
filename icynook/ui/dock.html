@@ -51,6 +51,7 @@
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
+    if (it.kind === 'search') { if (!face.firstChild) { face.classList.add('tile'); face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#1c1b22" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; } return; }
     if (it.kind === 'music') {
       if (face.track === it.name) return;
       face.track = it.name; const url = await coverUrl();
@@ -120,9 +121,10 @@
   function openMenu(b) {
     const it = item(b); if (!it) return;
     const choices = {
-      icy: () => [['settings', t('Icynook settings')], ['start', t('Start menu')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
+      icy: () => [['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
       app: () => [...(it.right ? [] : [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')]]), ['new', it.count ? t('New window') : t('Open')],
         ...(it.count ? [['close', it.count > 1 ? t('Close the {0} windows', it.count) : t('Close')]] : [])],
+      search: () => [['open', t('Search')]],
       music: () => [['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],
       folder: () => [['open', t('Open')], ['remove', t('Remove from the dock')]],
       trash: () => [['open', t('Open')], ['empty', t('Empty')]],

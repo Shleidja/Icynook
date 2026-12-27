@@ -1,13 +1,13 @@
 # Icynook
 
-A glass dock and top bar for Windows 11, on every screen. Everything turns off in one move, and Windows comes back as it was.
+A glass dock for Windows 11, with everything the taskbar used to hold, on every screen. Everything turns off in one move, and Windows comes back as it was.
 
 - `Ctrl + Alt + Shift + M` turns it on or off, even if the dock no longer responds.
-- Icy the snowflake, at the top left, opens the menu and the settings.
+- Icy the snowflake, on the left, opens the menu and the settings.
 - The wallpaper is never touched: Wallpaper Engine keeps managing it.
 - `Alt + Space` searches applications, files and Windows settings.
 - Panels for the sound of each application, the music, the network, the brightness, the calendar and the notifications.
-- The bar sits at the top, or on both sides of the dock.
+- Everything sits in one piece of glass at the bottom centre. Or in three pieces, at both ends of the screen, or in a top bar: your choice.
 - Nothing leaves the computer, except the search for updates, and the city you type if you want the weather (open-meteo.com).
 - The interface speaks English and French.
 

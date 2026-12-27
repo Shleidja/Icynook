@@ -1,5 +1,13 @@
 # Nouveautés
 
+## 0.7.0 — 27 décembre 2026
+
+- **Tout ensemble, au centre** : Icy, la recherche, le dock, les icônes et l'heure partagent maintenant un seul morceau de verre. C'est la nouvelle disposition de départ. Une mise à jour garde la tienne : pour changer, ouvre Réglages > Ambiances > Centrée.
+- **Cinq dispositions, chacune avec son dessin** : tout ensemble, trois morceaux, aux deux bouts, barre du haut ou dock seul. Tout est dans Réglages > Disposition, avec la place de chaque élément.
+- **Réglages rangés** : chaque réglage a un seul endroit, et ceux qui n'ont pas d'effet se replient.
+- **Liste des langues**, avec leurs drapeaux.
+- **Plus doux partout** : les icônes qui arrivent et repartent, les menus qui se ferment aussi doucement qu'ils s'ouvrent, les réglages qui glissent d'une page à l'autre. Même vitesse sur un écran 60 Hz et sur un 144 Hz.
+
 ## 0.6.0 — 27 décembre 2026
 
 - **Sans barre du haut** : tout peut vivre à côté du dock, en deux groupes. Icy et la recherche à gauche, le reste à droite, et des panneaux qui s'ouvrent vers le haut. Dans Réglages, Barre du haut, Emplacement.

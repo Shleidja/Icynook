@@ -23,4 +23,18 @@ function applyLook(look) {
 const paneOpacity = (look, glass) => ({ glass, clear: 0, solid: 1 })[look.material];
 /** The cover of the current track as a picture address, or nothing. */
 const coverUrl = () => invoke('cover').then((b) => b.byteLength ? URL.createObjectURL(new Blob([b])) : '', () => '');
+/** Part of the way left to go in this frame, `part` being the one of a 60 Hz screen: same speed on every screen. */
+function pace(part) {
+  let before = 0;
+  return (now) => { const time = now - before; before = now; return 1 - (1 - part) ** (time > 100 ? 1 : time / 16.7); };
+}
+/** The dock and the bar of a screen talk to each other directly, so that they move as one.
+ *  Returns what tells the other page a change; `null` asks it to repeat itself. */
+function partner(hear) {
+  const line = new BroadcastChannel('screen-' + window.__TAURI_INTERNALS__.metadata.currentWindow.label.replace(/^[a-z]+-/, ''));
+  let last = null, sent = '';
+  line.onmessage = ({ data }) => { if (data) hear(data); else if (last) line.postMessage(last); };
+  line.postMessage(null);
+  return (message) => { const key = JSON.stringify(message); if (key !== sent) { sent = key; line.postMessage(last = message); } };
+}
 addEventListener('contextmenu', (e) => e.preventDefault());

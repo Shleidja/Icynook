@@ -30,6 +30,15 @@
   /* Beside the dock: along the bottom edge, as high as the dock. */
   .low header { inset: auto var(--m) var(--m); } .low .island { padding: 3px 8px; } .low header button { height: calc(var(--h) - 16px); } .low header button::before { inset: -3px 0 calc(-3px - var(--m)); }
   .low #logo svg { width: calc(var(--h) - 20px); height: calc(var(--h) - 20px); } #date span { display: grid; text-align: right; line-height: 1.35; } #date b { font-size: 1.15em; }
+  /* Close to the dock: the empty middle group keeps its room. In one piece, a thin line on each side of it. */
+  .glued header { justify-content: center; } .glued #right { margin: 0; } .glued #middle { display: block; flex: none; position: static; translate: none; padding: 0; box-shadow: none; visibility: hidden; }
+  .glued #music span { display: none; } .one .island { box-shadow: none; position: relative; }
+  .one.beside .island:not(#middle)::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 1px; background: rgba(255,255,255,.45); box-shadow: 0 0 2px rgba(0,0,0,.35); } .one .island:first-of-type::after { right: 0; } .one #right::after { left: 0; }
+  #sheet.outlined { outline: 3px solid var(--accent); }
+  #sheet { position: fixed; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear #sheet { box-shadow: none; }
+  /* A button that comes or goes takes its width with it, and the rest follows. */
+  header button { interpolate-size: allow-keywords; transition: width .25s, padding .25s, opacity .2s, background .15s, display .25s allow-discrete; } header button[hidden] { width: 0; padding: 0; opacity: 0; } @starting-style { header button { width: 0; padding: 0; opacity: 0; } }
+  .island { transition: color .15s; } .leaving { pointer-events: none; } .fresh > * { animation: settle .22s backwards; } @keyframes settle { from { opacity: 0; translate: 0 6px; } }
   /* The start menu and the search. */
   .panel.start { width: 584px; padding: 20px 0 0; overflow: hidden; } .panel.search { width: 640px; padding: 0; overflow: hidden; }
   .start .head, .start footer { position: static; height: auto; display: flex; align-items: center; justify-content: space-between; color: inherit; }
@@ -72,6 +81,7 @@
   .solid .ear { background: #f4f6fb; } .solid.dark .ear { background: #1f1e27; }
 </style>
 <body class="floating">
+<i id="sheet" hidden></i>
 <header>
   <div class="island">
     <button id="logo" aria-label="Icynook" aria-expanded="false"></button>
@@ -100,7 +110,7 @@
   const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
   const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
   const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
-  let s = null, opened = null, asked = null, shown = '', feeding = 0, grown = 1, timer = 0, last = '';
+  let s = null, opened = null, drawn = null, asked = null, shown = '', feeding = 0, grown = 1, timer = 0, last = '';
 
   // An entry: [action, text, shortcut]. null separates two groups.
   const MENUS = {
@@ -302,25 +312,36 @@
     asked = id;
     const data = PANELS[id] && await invoke(TYPED.includes(id) ? 'start' : id).catch(() => ({ sound: [], display: [], music: null, net: { links: [], wifi: null, bluetooth: null, devices: [] }, date: { allowed: true, notices: [], weather: null } })[id] ?? { apps: [], pinned: [] });
     if (asked !== id) return;
-    const fresh = !opened;
+    const fresh = !drawn;
     month = 0;
     if (opened) button(opened).ariaExpanded = false;
     clearTimeout(feeding);
     if (TYPED.includes(id)) invoke('keyboard', { on: true }).catch(console.error); else if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
-    opened = id; button(id).ariaExpanded = true;
-    menu.className = PANELS[id] ? `panel ${id}` : '';
+    const other = opened !== id;
+    opened = drawn = id; button(id).ariaExpanded = true;
+    menu.className = `${PANELS[id] ? `panel ${id}` : ''} ${other ? 'fresh' : ''}`; clearTimeout(open.timer); open.timer = setTimeout(() => menu.classList.remove('fresh'), 300);
     if (PANELS[id]) { shown = JSON.stringify(data); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = 0; if (LIVE.includes(id)) feeding = setTimeout(() => feed(id), 1000); }
     else menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { onclick: () => act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
     menu.hidden = false;
-    if (fresh) { grown = still.matches ? 1 : 0; requestAnimationFrame(unroll); }
-    layout();
+    if (fresh) grown = 0;
+    unroll();
   }
-  function unroll() { if (!opened || grown === 1) return; grown = 1 - grown < .02 ? 1 : grown + (1 - grown) * .3; layout(); requestAnimationFrame(unroll); }
+  const unrolling = pace(.3), leaving = pace(.25);
+  /** Opens or closes the drawn menu, step by step. */
+  function unroll(now = performance.now()) {
+    cancelAnimationFrame(unroll.next);
+    const to = opened ? 1 : 0;
+    grown = still.matches || Math.abs(to - grown) < .02 ? to : grown + (to - grown) * unrolling(now);
+    if (!to && !grown) { drawn = null; menu.hidden = true; }
+    layout();
+    if (grown !== to) unroll.next = requestAnimationFrame(unroll);
+  }
   function close() {
     asked = null; clearTimeout(feeding);
     if (!opened) return;
-    if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
-    button(opened).ariaExpanded = false; opened = null; menu.hidden = true; layout(); slide();
+    // Without a bar, the window goes away with the keyboard: once the panel is closed.
+    if (TYPED.includes(opened)) setTimeout(() => { if (!TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error); }, s.cfg.bar ? 0 : 250);
+    button(opened).ariaExpanded = false; opened = null; menu.classList.add('leaving'); unroll(); slide();
   }
   for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'net', 'display', 'date']) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
@@ -339,10 +360,14 @@
   /** Called by the application: the mouse left the bar and its menu. It may come right back. */
   window.leave = () => { clearTimeout(timer); if (TYPED.includes(opened)) return; timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
 
-  /** Size and place of the bar: at the top, or low, beside the dock and as high as it. */
+  // The dock of this screen: its size on every frame, and how far it slid away.
+  let dock = { width: 0, height: 0, away: 0 };
+  const tell = partner((d) => { const height = d.height !== dock.height; dock = d; if (!s) return; if (shape().beside) away = d.away; if (height) window.setState(s); else layout(); });
+  /** Size and place of the bar: at the top, or low, beside the dock and as high as it. Glued: close to the dock, or in one piece with it. */
   function shape() {
-    const c = s.cfg, low = c.bar && c.edge === 'bottom', h = low ? c.size + 2 * c.padding : c.bar_height, floating = low || c.floating;
-    return { low, h, floating, m: floating ? 8 : 0, r: !floating ? 0 : low ? Math.min(c.radius, h / 2) : h / 2.6 };
+    const c = s.cfg, low = c.bar && c.edge !== 'top', beside = low && c.dock && c.position === 'bottom', glued = low && c.edge !== 'bottom', one = low && c.edge === 'one';
+    const h = !low ? c.bar_height : beside && dock.height || c.size + 2 * c.padding, floating = low || c.floating;
+    return { low, beside, glued, one, gap: one ? 0 : 8, h, floating, m: floating ? 8 : 0, r: !floating ? 0 : low ? Math.min(c.radius, h / 2) : h / 2.6 };
   }
   // Every element that has a place of its own, in this order inside a group.
   const PLACED = ['search', 'music', 'tray', 'net', 'display', 'sound', 'date'];
@@ -352,22 +377,23 @@
     // Moved only on change: a button that moves loses the mouse.
     if (sign !== arranged) { arranged = sign; for (const k of PLACED) homes[c[k]]?.append($('#' + k)); }
     for (const k of PLACED) $('#' + k).hidden = !homes[c[k]] || k === 'music' && !s.status.music || k === 'display' && !dimmable;
-    for (const i of all) i.classList.toggle('empty', [...i.children].every((b) => b.hidden));
+    for (const i of all) i.classList.toggle('empty', [...i.children].every((b) => b.hidden) && !(i.id === 'middle' && shape().glued));
   }
 
   // Beside a dock that hides, the groups leave and come back with it.
   let away = 0, gone = false, near = true, sliding = false;
   window.reach = (is) => { near = is; clearTimeout(window.reach.timer); if (is) { gone = false; slide(); } else window.reach.timer = setTimeout(() => { gone = true; slide(); }, s?.cfg.hide_delay ?? 500); };
   function slide() {
-    if (sliding || !s) return;
+    if (sliding || !s || shape().beside) return; // the dock slides, and the groups with it
     sliding = true;
-    const step = () => {
+    const step = (now) => {
+      const part = leaving(now);
       const to = shape().low && s.cfg.auto_hide && gone && !opened ? 1 : 0;
-      away = still.matches || Math.abs(to - away) < .01 ? to : away + (to - away) * .25;
+      away = still.matches || Math.abs(to - away) < .01 ? to : away + (to - away) * part;
       layout();
-      if (away !== to) requestAnimationFrame(step); else sliding = false;
+      if (away !== to && !shape().beside) requestAnimationFrame(step); else sliding = false;
     };
-    step();
+    requestAnimationFrame(step);
   }
 
   /** Called by the application on every change. */
@@ -376,7 +402,7 @@
     const c = s.cfg, style = document.body.style;
     const g = shape();
     for (const [k, v] of [['--h', g.h], ['--font', c.bar_font], ['--icon', c.bar_icons + (g.low ? 4 : 0)], ['--m', g.floating ? 8 : 0], ['--r', g.floating ? g.r : 10]]) style.setProperty(k, v + 'px');
-    arrange();
+    arrange(); if (!g.low) away = 0;
     $('#logo').classList.toggle('update', !!s.update);
     $('#app').hidden = g.low || !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
     $('#window').hidden = g.low || !s.app; $('#window').textContent = t('Window');
@@ -396,21 +422,27 @@
   /** Places the open menu, then tells Windows where the glass goes and which zones take clicks. */
   function layout() {
     if (!s) return;
-    const { bar, opacity } = s.cfg, { low, floating, h, m, r } = shape(), islands = all.filter((i) => !i.classList.contains('empty')), W = innerWidth, bottom = m + h;
+    const { bar, opacity } = s.cfg, { low, beside, glued, one, gap, floating, h, m, r } = shape(), islands = all.filter((i) => !i.classList.contains('empty') && !(glued && i.id === 'middle')), W = innerWidth, bottom = m + h;
     // Everything is worked out for a bar at the top. Low, the result is turned upside down.
     const side = low ? 'bottom' : 'top', far = low ? '0' : '100%', close_ = low ? '100%' : '0', drop = away * (h + 2 * m);
     $('header').style.transform = drop ? `translateY(${drop}px)` : '';
+    $('#middle').style.width = !glued ? '' : (beside ? dock.width + 2 * gap : islands.length > 1 ? gap : 0) + 'px';
     const glass = paneOpacity(s.look, Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
     // Without a bar, or without its button, a panel floats in the upper middle of the screen.
-    const alone = opened && (!bar || button(opened).hidden), joined = s.cfg.joined && !alone;
+    const alone = drawn && (!bar || button(drawn).hidden), joined = s.cfg.joined && !alone;
+    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
     const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
-    const zones = panes.map(([l, , d, b]) => [l, 0, d, b]);
-    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
-    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && i.contains(button(opened))));
+    const zones = panes.map(([l, , d, b]) => [l, 0, d, b]), wide = ([l, , d]) => d - l + (glued ? gap : 2 * m), side_ = (i) => { const n = islands.indexOf(i); return n < 0 ? 0 : wide(panes[n]); };
+    const edges = !beside ? [0, 0] : glued ? [side_(all[0]), side_(all[2])] : Array(2).fill(Math.ceil(Math.max(...panes.map(wide))));
+    // In one piece: a single pane under the groups and the dock between them.
+    if (one && panes.length) panes.splice(0, 9, [Math.min(...panes.map((p) => p[0]), ...(beside ? [$('#middle').getBoundingClientRect().left] : [])), m, Math.max(...panes.map((p) => p[2]), ...(beside ? [$('#middle').getBoundingClientRect().right] : [])), bottom, [r, r, r, r], glass]);
+    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && (one || i.contains(button(opened)))));
+    const sheet = $('#sheet'), rim = one && panes.length && !(drawn && joined);
+    sheet.hidden = !rim; sheet.classList.toggle('outlined', beside && !!dock.outlined); if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${h}px;bottom:${m - drop}px`;
     ears.forEach((e) => { e.hidden = true; });
-    if (opened) {
-      const from = button(opened), home = floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], b = from.getBoundingClientRect();
+    if (drawn) {
+      const from = button(drawn), home = one ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], b = from.getBoundingClientRect();
       const w = menu.offsetWidth, H = menu.offsetHeight;
       let x = Math.max(m, Math.min(from.parentNode.id === 'middle' ? (W - w) / 2 : b.left, W - m - w)), top = bottom + 8;
       // Too close to the end of the island for a clean joint: line up with it.
@@ -419,10 +451,10 @@
       if (!joined) {
         menu.style.cssText = `left:${x}px;${side}:${top}px;opacity:${grown}`;
         panes.push([x, top, x + w, top + H, [ROUND, ROUND, ROUND, ROUND], panel]);
-        zones.push([x, alone ? top : bottom, x + w, top + H]);
+        if (opened) zones.push([x, alone ? top : bottom, x + w, top + H]);
       } else {
         const high = H * grown, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
-        base[5] = panel; base[4] = [r, r, r, r];
+        base[5] = glass + (panel - glass) * grown; base[4] = [r, r, r, r];
         [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, toward, high_, low_], i) => {
           const beyond = (edge - end) * toward; // > 0: the menu is wider than the island on this side
           if (beyond >= 0) base[4][low_] = 0;
@@ -434,21 +466,22 @@
         });
         menu.style.cssText = `left:${x}px;${side}:${bottom}px;clip-path:${low ? `inset(${H - high}px 0 0 0)` : `inset(0 0 ${H - high}px 0)`}`;
         panes.push([x, bottom, x + w, bottom + high, corners, panel]);
-        zones.push([x, bottom, x + w, bottom + H]);
+        if (opened) zones.push([x, bottom, x + w, bottom + H]);
       }
     }
-    const aside = low ? Math.ceil(Math.max(...panes.slice(0, islands.length).map(([l, , d]) => d - l)) + 2 * m) : 0;
+    tell({ left: edges[0], right: edges[1], hold: !!opened });
     if (low) {
       const turn = (p) => { const [l, t, d, b] = p; [p[1], p[3]] = [Math.min(innerHeight, innerHeight - b + drop), Math.min(innerHeight, innerHeight - t + drop)]; if (p[4]) p[4] = [p[4][3], p[4][2], p[4][1], p[4][0]]; };
       panes.forEach(turn); zones.forEach(turn);
       if (away === 1) zones.length = 0;
     }
     const q = devicePixelRatio, px = ([l, t, d, b]) => { const [x, y] = [Math.round(l * q), Math.round(t * q)]; return [x, y, Math.round(d * q) - x, Math.round(b * q) - y]; };
-    const a = { panes: panes.map((p) => ({ rect: px(p), corners: p[4].map((c) => c * q), opacity: p[5] })), zones: zones.map(px), aside }, key = JSON.stringify(a);
+    const a = { panes: panes.map((p) => ({ rect: px(p), corners: p[4].map((c) => c * q), opacity: p[5] })), zones: zones.map(px) }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
   }
   window.reposition = () => { last = ''; layout(); };
   addEventListener('resize', window.reposition);
+  const widths = new ResizeObserver(() => layout()); all.forEach((i) => widths.observe(i));
 
   function clock() {
     const d = new Date(), icy = icyNow(s.look.icy, d), low = shape().low, day = { weekday: 'short', day: 'numeric', month: 'short' }, hour = { hour: '2-digit', minute: '2-digit' }, text = d.toLocaleString(locale(), { ...day, ...hour });

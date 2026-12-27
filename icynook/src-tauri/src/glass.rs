@@ -145,8 +145,11 @@ fn create() -> Result<Sheet> {
     Ok(Sheet { hwnd, root, clip, tint, _target: target })
 }
 
-/// Places the panes right under the `icons` window, whose corner is at `at`.
-pub fn place(label: &str, icons: isize, at: (i32, i32), want: &[Pane]) -> Result<()> {
+/// Places the panes right under the `icons` window, whose corner is at `at`. `below`: another window to
+/// keep between the two.
+pub fn place(label: &str, icons: isize, below: Option<isize>, at: (i32, i32), want: &[Pane]) -> Result<()> {
+    if let Some(b) = below { unsafe { SetWindowPos(b as _, icons as _, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }; }
+    let icons = below.unwrap_or(icons);
     ALL.with_borrow_mut(|a| {
         let Some(g) = a.get_mut(label) else { return Ok(()) };
         while g.panes.len() < want.len() { g.panes.push(create()?) }

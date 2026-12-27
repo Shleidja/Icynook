@@ -34,10 +34,11 @@ choices! {
 #[serde(rename_all = "lowercase")]
 pub enum Place { Left, Center, #[serde(alias = "bar")] Right, Dock, Desktop, Hidden }
 
-/// Beside the dock, the bar becomes two groups along the bottom edge, as high as the dock.
+/// Where the bar is. Everywhere but at the top, it becomes two groups as high as the dock: at both ends
+/// of the bottom edge, close to the dock, or in one piece with it.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Edge { Top, Bottom }
+pub enum Edge { Top, Bottom, Near, One }
 
 /// Held with the space bar, it opens the search.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -93,8 +94,8 @@ impl Default for DockCfg {
     fn default() -> Self {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft,
-            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::Top,
-            music: Place::Right, search: Place::Right, tray: Place::Right, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
+            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
+            music: Place::Right, search: Place::Left, tray: Place::Right, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -112,7 +113,10 @@ impl DockCfg {
     }
 
     /// The bar is along the bottom edge, on both sides of the dock.
-    pub fn low(&self) -> bool { self.bar && self.edge == Edge::Bottom }
+    pub fn low(&self) -> bool { self.bar && self.edge != Edge::Top }
+
+    /// One pane of glass for the dock and both groups. The bar draws it.
+    pub fn one(&self) -> bool { self.together() && self.edge == Edge::One }
 
     /// The dock and the groups beside it share the bottom edge.
     pub fn together(&self) -> bool { self.low() && self.dock && self.position == Position::Bottom }
@@ -191,6 +195,7 @@ impl Config {
     pub fn parse(bytes: &[u8]) -> serde_json::Result<Self> {
         let mut raw: Value = serde_json::from_slice(bytes)?;
         if raw.get("commun").is_some() { raw = from_french(raw) }
+        keep_top_bar(&mut raw);
         let mut c: Self = serde_json::from_value(raw)?;
         c.sanitize();
         Ok(c)
@@ -222,6 +227,18 @@ impl Config {
 
     pub fn save(&self) -> io::Result<()> {
         shell::write_atomic(&path()?, &serde_json::to_vec_pretty(self)?)
+    }
+}
+
+/// Up to 0.5 the bar was always at the top, and the file did not say so: an update does not move it.
+fn keep_top_bar(raw: &mut Value) {
+    let Some(raw) = raw.as_object_mut() else { return };
+    for (key, v) in raw {
+        let docks: Vec<&mut Value> = match (key.as_str(), v) { ("shared", v) => vec![v], ("screens", Value::Object(m)) => m.values_mut().collect(), _ => continue };
+        for d in docks.into_iter().filter_map(Value::as_object_mut) {
+            d.entry("edge").or_insert("top".into());
+            d.entry("search").or_insert("right".into());
+        }
     }
 }
 
@@ -303,5 +320,9 @@ pub fn check_rules() {
     assert!(c.linked && c.startup && c.theme == Theme::Dark && c.updates == Updates::Auto && c.seen_version == "0.2.1");
     assert_eq!((c.shared.size, c.shared.zoom, c.shared.opacity, c.shared.position, c.shared.folders.len()), (44, 125, 60, Position::Left, 0));
     assert_eq!(c.shared.pins, [Pin { name: "A".into(), launch: "a.lnk".into(), exe: "a.exe".into() }]);
+    // A new dock is in one piece, an updated one keeps its top bar.
+    assert!(DockCfg::default().one());
+    assert_eq!((c.shared.edge, c.screens["X"].edge, c.shared.search), (Edge::Top, Edge::Top, Place::Right));
+    assert_eq!(Config::parse(br#"{"shared":{"edge":"near","position":"left"}}"#).map(|c| (c.shared.low(), c.shared.together(), c.shared.one())).unwrap(), (true, false, false));
     assert!(!c.screens["X"].dock && c.screens["X"].auto_hide && c.screens["X"].folders.len() == 1);
 }

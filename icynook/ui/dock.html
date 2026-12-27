@@ -5,9 +5,9 @@
 <link rel="stylesheet" href="common.css">
 <style>
   body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; --p: 8px; --g: 8px; }
-  .outlined nav { outline: 3px solid var(--accent); }
+  .outlined:not(.one) nav { outline: 3px solid var(--accent); }
   nav { display: flex; gap: var(--g); padding: var(--p); box-sizing: border-box; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); }
-  .clear nav { box-shadow: none; }
+  .clear nav, .one nav { box-shadow: none; }
   .bottom { justify-content: center; align-items: flex-end; } .bottom nav { height: calc(var(--s) + 2 * var(--p)); align-items: flex-end; }
   .left { justify-content: flex-start; align-items: center; } .left nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-start; }
   .right { justify-content: flex-end; align-items: center; } .right nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-end; }
@@ -45,9 +45,12 @@
   const SPLIT = 16, EDGE = 8, still = matchMedia('(prefers-reduced-motion: reduce)');
   const nav = $('nav'), tip = $('.tip'), menu = $('menu');
   const images = new Map(); // an application icon is read only once
-  let dock = null, size = 52, step = 60, influence = 60, centres = [];
+  let dock = null, size = 52, step = 60, influence = 60, centres = new Map();
   let mouse = null, spot = 0, open = 0, away = 0, busy = false, last = '', hovered = null; // open: magnification, away: hiding, both 0 to 1
   let near = false, hideNow = true, timer = 0, told = null;
+  // The groups of the bar beside the dock: their widths, and whether one of their menus is open.
+  let aside = { left: 0, right: 0, hold: false };
+  const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right; aside = m; if (!dock) return; if (moved) measure(); wake(); });
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
@@ -78,12 +81,12 @@
     if (drag?.moved) return; // asked again when the icon is dropped
     const cfg = s.cfg, vertical = cfg.position !== 'bottom';
     dock = s; applyLook(s.look);
-    document.body.className = `${cfg.position} ${s.outlined ? 'outlined' : ''}`;
+    document.body.className = `${cfg.position} ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''}`;
     const old = new Map([...nav.children].map((b) => [b.dataset.key, b])), first = s.items.findIndex((i) => i.right);
-    nav.replaceChildren(...s.items.map((it, n) => {
+    const buttons = s.items.map((it, n) => {
       let b = old.get(it.key);
       if (!b) {
-        b = el('button', {}, el('span', { className: 'face' }), el('span', { className: 'dot' })); b.dataset.key = it.key;
+        b = el('button', {}, el('span', { className: 'face' }), el('span', { className: 'dot' })); b.dataset.key = it.key; b.grown = old.size ? 0 : 1;
         draw(b.firstChild, it);
         b.onpointerdown = (e) => { const it = item(b); if (e.button === 0 && menu.hidden && it?.pinned && (it.kind === 'folder' || it.kind === 'app' && !it.right)) drag = { b, kind: it.kind, from: along(e), moved: false }; };
         b.onclick = () => { if (dropped) return; closeMenu(); act(it.key, 'open'); };
@@ -93,19 +96,34 @@
       if (it.kind === 'music') draw(b.firstChild, it); // the cover changes with the track
       b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '');
       b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('split', n === first && n > 0);
+      b.leaving = b.inert = false;
       return b;
-    }));
+    });
+    // What is no longer there shrinks away from where it was.
+    [...nav.children].forEach((b, i, all) => {
+      if (buttons.includes(b)) return;
+      b.leaving = b.inert = true; b.classList.remove('split'); buttons.splice(i ? buttons.indexOf(all[i - 1]) + 1 : 0, 0, b);
+    });
+    nav.replaceChildren(...buttons);
+    measure(); wake();
+  };
+  /** One pane of glass for the dock and the groups beside it: the bar draws it. */
+  const one = () => { const c = dock.cfg; return c.bar && c.dock && c.edge === 'one' && c.position === 'bottom'; };
+
+  function measure() {
+    const s = dock, cfg = s.cfg, vertical = cfg.position !== 'bottom', first = s.items.findIndex((i) => i.right);
+    nav.style.margin = vertical ? '' : `0 ${aside.right}px 0 ${aside.left}px`; // the whole is centred, not the dock alone
     // Too many icons for the screen: they all shrink rather than stick out.
     const n = s.items.length, split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
-    const room = (vertical ? innerHeight : innerWidth - 2 * (s.aside ?? 0)) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
+    const room = (vertical ? innerHeight : innerWidth - aside.left - aside.right) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
     size = Math.min(cfg.size, Math.floor(room / (n + spread * (cfg.zoom / 100 - 1))));
     step = size + cfg.gap; influence = spread * step;
     for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
     const total = n * step - cfg.gap + split;
-    centres = s.items.map((_, i) => i * step + size / 2 + (first > 0 && i >= first ? SPLIT : 0) - total / 2);
-    if (hovered && !hovered.isConnected) hovered = null;
-    render(); wake();
-  };
+    centres = new Map(s.items.map((it, i) => [it.key, i * step + size / 2 + (first > 0 && i >= first ? SPLIT : 0) - total / 2]));
+    if (hovered && (!hovered.isConnected || hovered.leaving)) hovered = null;
+    render();
+  }
 
   // An icon follows the mouse among its own kind: applications together, folders together.
   let drag = null, dropped = false;
@@ -113,7 +131,7 @@
   addEventListener('pointermove', (e) => {
     if (!drag || !drag.moved && Math.abs(along(e) - drag.from) < 8) return;
     drag.moved = true; drag.b.style.opacity = .6;
-    const others = [...nav.children].filter((b) => { const it = item(b); return b !== drag.b && it?.kind === drag.kind && it.pinned && !(it.kind === 'app' && it.right); });
+    const others = [...nav.children].filter((b) => { const it = item(b); return b !== drag.b && !b.leaving && it?.kind === drag.kind && it.pinned && !(it.kind === 'app' && it.right); });
     const middle = (b) => { const r = b.getBoundingClientRect(); return dock.cfg.position === 'bottom' ? r.left + r.width / 2 : r.top + r.height / 2; };
     const next = others.find((b) => middle(b) > along(e));
     if (next) { if (drag.b.nextSibling !== next) nav.insertBefore(drag.b, next); } else if (others.length && others.at(-1).nextSibling !== drag.b) others.at(-1).after(drag.b);
@@ -123,7 +141,7 @@
     const { b, moved } = drag; drag = null; b.style.opacity = '';
     if (!moved) return;
     dropped = true; setTimeout(() => { dropped = false; }); // the click that follows is not a click
-    invoke('reorder', { keys: [...nav.children].map((c) => c.dataset.key) }).catch(console.error).then(() => invoke('ready'));
+    invoke('reorder', { keys: [...nav.children].filter((c) => !c.leaving).map((c) => c.dataset.key) }).catch(console.error).then(() => invoke('ready'));
   });
 
   const act = (key, action) => invoke('act', { key, action }).catch(console.error);
@@ -166,36 +184,46 @@
     if (!menu.hidden) { const m = menu.getBoundingClientRect(); l = Math.min(l, m.left); t = Math.min(t, m.top); d = Math.max(d, m.right); b = Math.max(b, m.bottom); }
     // The glass stops at the edge: further, it would show on the neighbouring screen.
     const rect = px(Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q;
-    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: paneOpacity(dock.look, dock.cfg.opacity / 100) }], zones: away === 1 ? [] : [px(l, t, d, b)] }, key = JSON.stringify(a);
+    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) }], zones: away === 1 ? [] : [px(l, t, d, b)] }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
+    tell({ width: r.width, height: r.height, away, outlined: !!dock.outlined });
   }
   window.reposition = () => { last = ''; report(); };
 
   function render() {
     const zoom = dock.cfg.zoom / 100 - 1;
-    [...nav.children].forEach((b, i) => {
-      const d = Math.abs(spot - centres[i]), f = d < influence ? (Math.cos(Math.PI * d / influence) + 1) / 2 : 0;
-      b.style.width = b.style.height = size * (1 + zoom * f * open) + 'px';
-    });
+    for (const b of nav.children) {
+      const d = Math.abs(spot - (centres.get(b.dataset.key) ?? 1e9)), f = d < influence ? (Math.cos(Math.PI * d / influence) + 1) / 2 : 0;
+      b.style.width = b.style.height = size * (1 + zoom * f * open) * b.grown + 'px';
+      b.style[dock.cfg.position === 'bottom' ? 'marginRight' : 'marginBottom'] = b.grown === 1 ? '' : -dock.cfg.gap * (1 - b.grown) + 'px';
+      b.style.opacity = drag?.moved && drag.b === b ? .6 : b.grown === 1 ? '' : b.grown;
+    }
     const p = dock.cfg.position, far = away * (size + 2 * dock.cfg.padding + 2 * EDGE) * (p === 'left' ? -1 : 1);
     nav.style.transform = away ? (p === 'bottom' ? `translateY(${far}px)` : `translateX(${far}px)`) : '';
     showTip(); report();
   }
   /** The dock stays while it is being set up, or while its menu is open. */
-  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && !dock.outlined && menu.hidden ? 1 : 0];
-  function frame() {
-    const [o, a] = goals(), ease = (v, to) => still.matches || Math.abs(to - v) < .01 ? to : v + (to - v) * .25;
+  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && !dock.outlined && !aside.hold && menu.hidden ? 1 : 0];
+  const pace_ = pace(.25);
+  function frame(now) {
+    const part = pace_(now);
+    const [o, a] = goals(), ease = (v, to) => still.matches || Math.abs(to - v) < .01 ? to : v + (to - v) * part;
     // Windows make room before the dock comes in, and take the space back once it is gone.
     if (dock.cfg.auto_hide && told !== !a && (!a || away === 1)) { told = !a; invoke('dock_shown', { shown: told }).catch(console.error); }
     open = ease(open, o); away = ease(away, a);
+    let growing = false;
+    for (const b of [...nav.children]) {
+      const to = b.leaving ? 0 : 1; b.grown = ease(b.grown, to);
+      if (b.grown !== to) growing = true; else if (b.leaving) b.remove();
+    }
     render();
-    if (open !== o || away !== a || (dock.cfg.auto_hide && told !== !a)) requestAnimationFrame(frame); else busy = false;
+    if (growing || open !== o || away !== a || (dock.cfg.auto_hide && told !== !a)) requestAnimationFrame(frame); else busy = false;
   }
   const wake = () => { if (!busy && dock) { busy = true; requestAnimationFrame(frame); } };
 
   addEventListener('mousemove', (e) => {
     if (!dock || !menu.hidden) return; // the dock stays still under an open menu
-    mouse = spot = dock.cfg.position === 'bottom' ? e.clientX - innerWidth / 2 : e.clientY - innerHeight / 2;
+    mouse = spot = dock.cfg.position === 'bottom' ? e.clientX - (innerWidth + aside.left - aside.right) / 2 : e.clientY - innerHeight / 2;
     wake();
   });
   /** Called by the application: the mouse left the dock. */

@@ -8,6 +8,7 @@
   header { position: fixed; inset: var(--m) var(--m) auto; height: var(--h); display: flex; justify-content: space-between; color: var(--ink); }
   .dark header { --ink: #fff; }
   .clear header { --ink: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.75); } .clear header svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  [data-symbols=white] header { --ink: #fff; } [data-symbols=dark] header { --ink: #14161f; } [data-symbols=accent] header { --ink: var(--accent); }
   .island { display: flex; align-items: center; gap: 2px; padding: 3px; box-sizing: border-box; height: var(--h); border-radius: var(--r); }
   .floating .island { box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear .floating .island { box-shadow: none; }
   /* While a joined menu is open, the island and the menu are one shape: no rim between them. */
@@ -34,7 +35,7 @@
   .glued header { justify-content: center; } .glued #right { margin: 0; } .glued #middle { display: block; flex: none; position: static; translate: none; padding: 0; box-shadow: none; visibility: hidden; }
   .one .island { box-shadow: none; position: relative; }
   .one.beside .island:not(#middle)::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 1px; background: rgba(255,255,255,.45); box-shadow: 0 0 2px rgba(0,0,0,.35); } .one .island:first-of-type::after { right: 0; } .one #right::after { left: 0; }
-  #sheet.outlined { outline: 3px solid var(--accent); }
+  #sheet.outlined { outline: 3px solid var(--mark); }
   #sheet { position: fixed; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear #sheet { box-shadow: none; }
   /* A button that comes or goes takes its width with it, and the rest follows. */
   header button { interpolate-size: allow-keywords; transition: width .25s, padding .25s, opacity .2s, background .15s, display .25s allow-discrete; } header button[hidden] { width: 0; padding: 0; opacity: 0; } @starting-style { header button { width: 0; padding: 0; opacity: 0; } }
@@ -65,7 +66,7 @@
   .panel input[type=checkbox]:checked { background: var(--accent); } .panel input[type=checkbox]:checked::after { left: 21px; }
   .notes { max-height: 300px; overflow-y: auto; scrollbar-width: none; } .panel .note { display: flex; align-items: center; } .panel .note .open { flex: 1; min-width: 0; height: auto; padding: 8px 0 8px 4px; gap: 12px; justify-content: start; text-align: left; font-weight: 400; } .note img, .note i { flex: none; width: 34px; height: 34px; } .note div { min-width: 0; } .note b, .note span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .note b { font-weight: 600; } .note span { color: var(--muted); }
   .panel .square { width: 34px; padding: 0; } .panel .rule { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
-  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 10px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--accent); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3.5px var(--on-accent); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 10px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--mark); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--mark), inset 0 0 0 3.5px var(--on-accent); }
   .tray { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -4px 0; } .panel .tray button { width: 40px; height: 40px; padding: 0; border-radius: 12px; } .tray img, .tray i { width: 24px; height: 24px; }
   .panel .networks { max-height: 264px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; } .panel .networks > button { width: 100%; height: 42px; padding: 0 8px; gap: 12px; justify-content: start; font-weight: 400; } .networks b { flex: 1; text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .networks small { color: var(--muted); font-size: 13px; } .networks .lock { width: 14px; height: 14px; opacity: .7; } svg .weak { opacity: .35; }
   .networks form { display: flex; gap: 8px; padding: 2px 8px 10px 40px; flex-wrap: wrap; animation: settle .22s; } .networks form input { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--well); color: inherit; font: inherit; user-select: text; } .networks form small { width: 100%; }
@@ -121,7 +122,7 @@
 <script src="icy.js"></script>
 <script src="search.js"></script>
 <script>
-  const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
+  const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')];
   const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
   const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
   let s = null, opened = null, drawn = null, asked = null, shown = '', feeding = 0, grown = 1, tall = 0, rolling = false, timer = 0, last = ''; // of the drawn menu: how far it is open, and its height right now

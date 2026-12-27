@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="common.css">
 <style>
   body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; --p: 8px; --g: 8px; }
-  .outlined:not(.one) nav { outline: 3px solid var(--accent); }
+  .outlined:not(.one) nav { outline: 3px solid var(--mark); }
   nav { display: flex; gap: var(--g); padding: var(--p); box-sizing: border-box; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); }
   .clear nav, .one nav { box-shadow: none; }
   .bottom { justify-content: center; align-items: flex-end; } .bottom nav { height: calc(var(--s) + 2 * var(--p)); align-items: flex-end; }
@@ -20,11 +20,15 @@
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .face.tile { background: var(--tile, #f7f6f9); color: var(--on-tile, #1c1b22); } .dark-tile { --tile: #23222b; --on-tile: #f5f4f9; } .accent-tile { --tile: var(--accent); --on-tile: var(--on-accent); }
   .none-tile { --tile: none; --on-tile: #fff; } .none-tile .face.tile { box-shadow: none; filter: drop-shadow(0 1px 3px rgba(8,10,24,.4)); } .none-tile .face.tile canvas { inset: 4%; width: 92%; height: 92%; }
+  [data-symbols=white] .drawn { color: #fff; } [data-symbols=dark] .drawn { color: #14161f; } [data-symbols=accent] .drawn { color: var(--accent); }
   .face canvas { width: 100%; height: 100%; display: block; }
   .face.tile canvas { position: absolute; inset: 14%; width: 72%; height: 72%; }
   .face.bare { box-shadow: none; overflow: visible; } .face svg { width: 100%; height: 100%; display: block; }
   .face b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; }
   button:active .face { filter: brightness(.75); }
+  /* While its application opens. */
+  .opening .face { animation: hop .7s cubic-bezier(.3,0,.7,1) infinite; } @keyframes hop { 45% { translate: var(--hop, 0 -22%); } 85%, 100% { translate: 0 0; } }
+  .left { --hop: 22% 0; } .right { --hop: -22% 0; }
   .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.7); }
   .active .dot { width: 14px; }
   .bottom .dot { bottom: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
@@ -37,7 +41,7 @@
   .many .dot { margin-left: -3.5px; } .many .dot::after { content: ""; position: absolute; left: calc(100% + 3px); width: 4px; height: 4px; border-radius: 2px; background: inherit; box-shadow: inherit; }
   .left .many .dot, .right .many .dot { margin: -3.5px 0 0; } .left .many .dot::after, .right .many .dot::after { left: 0; top: calc(100% + 3px); }
   #views { position: fixed; display: flex; gap: 4px; padding: 6px; border-radius: 16px; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); opacity: 0; } .left #views, .right #views { flex-direction: column; }
-  .view { position: relative; } .view .go { display: block; padding: 6px; border-radius: 11px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); } .view.active .go { box-shadow: inset 0 0 0 2px var(--accent); }
+  .view { position: relative; } .view .go { display: block; padding: 6px; border-radius: 11px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); } .view.active .go { box-shadow: inset 0 0 0 2px var(--mark); }
   .view .name { display: block; width: var(--tw); box-sizing: border-box; height: 24px; line-height: 22px; padding: 0 26px 0 4px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .view .shot { display: grid; place-items: center; width: var(--tw); height: var(--th); border-radius: 6px; background: var(--well); } .view .shot canvas { width: 40px; height: 40px; }
   .view .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 7px; font-size: 16px; line-height: 22px; text-align: center; } .view .x:hover { background: #c42b1c; color: #fff; }
@@ -53,7 +57,7 @@
 <script src="icons.js"></script>
 <script src="icy.js"></script>
 <script>
-  const SPLIT = 16, EDGE = 8, still = matchMedia('(prefers-reduced-motion: reduce)');
+  const SPLIT = 16, EDGE = 8;
   const nav = $('nav'), tip = $('.tip'), menu = $('menu');
   const images = new Map(); // an application icon is read only once
   let dock = null, size = 52, step = 60, influence = 60, centres = new Map();
@@ -65,7 +69,7 @@
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
-    if (it.kind === 'search') { if (!face.firstChild) { face.classList.add('tile'); face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; } return; }
+    if (it.kind === 'search') { if (!face.firstChild) { face.classList.add('tile', 'drawn'); face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; } return; }
     if (it.kind === 'music') {
       if (face.track === it.name) return;
       face.track = it.name; const url = await coverUrl();
@@ -102,13 +106,13 @@
         b = el('button', {}, el('span', { className: 'face' }), el('span', { className: 'dot' })); b.dataset.key = it.key; b.grown = old.size ? 0 : 1;
         draw(b.firstChild, it);
         b.onpointerdown = (e) => { const it = item(b); if (e.button === 0 && menu.hidden && it?.pinned && (it.kind === 'folder' || it.kind === 'app' && !it.right)) drag = { b, kind: it.kind, from: along(e), moved: false }; };
-        b.onclick = () => { if (dropped) return; closeMenu(); hideViews(); act(it.key, 'open'); };
+        b.onclick = () => { if (dropped) return; closeMenu(); hideViews(); opening(b); act(it.key, 'open'); };
         b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b); };
         b.onmouseenter = () => { hovered = b; askViews(); showTip(); };
       }
       if (it.kind === 'music') draw(b.firstChild, it); // the cover changes with the track
       b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '');
-      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', n === first && n > 0);
+      if (it.count) settle(b); b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', n === first && n > 0);
       b.leaving = b.inert = false;
       return b;
     });
@@ -158,6 +162,9 @@
   });
 
   const act = (key, action) => invoke('act', { key, action }).catch(console.error);
+  /** The icon hops until its application shows a window, or for five seconds: some never show any. */
+  function opening(b) { const it = item(b); if (it?.kind !== 'app' || it.count) return; b.classList.add('opening'); clearTimeout(b.hopping); b.hopping = setTimeout(() => settle(b), 5000); }
+  const settle = (b) => { clearTimeout(b.hopping); b.classList.remove('opening'); };
   const item = (b) => dock.items.find((i) => i.key === b.dataset.key);
 
   /** Puts an element above the icon, or beside it when the dock is vertical, without leaving the screen. */

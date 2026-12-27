@@ -28,6 +28,9 @@ choices! {
     Tile { White, Dark, Accent, None }
     /// Hovering an icon shows the windows of its application: from the first one, from two, or never.
     Previews { Always, Several, Never }
+    /// The drawn symbols of the dock and of the bar: like the text around them, or always the same.
+    Symbols { Auto, White, Dark, Accent }
+    Motion { Smooth, Fast, None }
     Language { Auto, En, Fr }
     /// Install updates on request, unattended, or never look for them.
     Updates { Ask, Auto, Never }
@@ -167,6 +170,8 @@ pub struct Config {
     pub material: Material,
     /// Accent colour, #rrggbb.
     pub accent: String,
+    pub symbols: Symbols,
+    pub motion: Motion,
     pub language: Language,
     pub icy: Icy,
     pub desktop_icons: bool,
@@ -194,7 +199,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             same_apps: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
-            accent: ACCENT.into(), language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(), presets: BTreeMap::new(),
+            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(), presets: BTreeMap::new(),
         }
     }
 }

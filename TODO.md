@@ -27,38 +27,38 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 - [x] **Icônes du bureau décalées.** La barre du haut et le dock réservent 112 px de hauteur, contre 48 px pour la barre de Windows. Il ne reste que 9 rangées d'icônes au lieu de 10, et Windows pousse celles de la dernière rangée plus loin. À faire : noter la place de chaque icône avant l'allumage, la garder pendant le mode, la remettre à l'extinction.
 - [ ] Dock affiché devant un jeu qui se charge. Vu une fois, une cause probable est corrigée.
-- [ ] Clignotement des barres Windows à l'allumage, environ 3 secondes.
+- [ ] Clignotement des barres Windows à l'allumage : ramené de 1,5 à 0,9 seconde au total, reste à le supprimer.
 - [x] Lancement au démarrage perdu si on désinstalle l'ancienne version pendant une mise à jour.
-- [ ] Fermeture d'une application figée : 21 secondes, à raccourcir.
+- [x] Fermeture d'une application figée : 21 secondes, à raccourcir.
 
 **Dock**
 
-- [ ] Agrandissement plus doux : 125 % au lieu de 160 % sur l'icône survolée, et environ 106 % sur ses deux voisines. Les suivantes ne bougent plus.
-- [ ] Choisir combien de voisines grandissent, de 0 à 3.
-- [ ] Partie droite : Explorateur et Corbeille toujours là, et les dossiers de ton choix entre les deux.
-- [ ] Régler au pixel près : taille des icônes, espace, épaisseur du bord, arrondi.
-- [ ] Se cacher quand il ne sert pas : le dock descend, et les fenêtres agrandies récupèrent sa place. Il remonte à l'approche de la souris.
-- [ ] Régler le délai, la distance d'approche, et s'il remonte par-dessus la fenêtre ou si elle lui rend sa place.
+- [x] Agrandissement plus doux : 125 % au lieu de 160 % sur l'icône survolée, et environ 106 % sur ses deux voisines. Les suivantes ne bougent plus.
+- [x] Choisir combien de voisines grandissent, de 0 à 3.
+- [x] Partie droite : Explorateur et Corbeille toujours là, et les dossiers de ton choix entre les deux.
+- [x] Régler au pixel près : taille des icônes, espace, épaisseur du bord, arrondi.
+- [x] Se cacher quand il ne sert pas : le dock descend, et les fenêtres agrandies récupèrent sa place. Il remonte à l'approche de la souris.
+- [x] Régler le délai, la distance d'approche, et s'il remonte par-dessus la fenêtre ou si elle lui rend sa place.
 
 **Barre du haut**
 
-- [ ] Forme au choix : éléments flottants, chacun à sa place, ou barre complète d'un bord à l'autre.
-- [ ] Régler sa hauteur, la taille du texte et celle des icônes.
-- [ ] Réglages accessibles seulement en haut à gauche.
+- [x] Forme au choix : éléments flottants, chacun à sa place, ou barre complète d'un bord à l'autre.
+- [x] Régler sa hauteur, la taille du texte et celle des icônes.
+- [x] Réglages accessibles seulement en haut à gauche.
 
 **Apparence**
 
-- [ ] Fond au choix : verre, totalement transparent ou plein.
-- [ ] Thème sombre appliqué partout.
-- [ ] Couleur principale au choix.
+- [x] Fond au choix : verre, totalement transparent ou plein.
+- [x] Thème sombre appliqué partout.
+- [x] Couleur principale au choix.
 
 **Identité**
 
 - [x] Nom : **Icynook**, à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
 - [x] Logo : Icy, le flocon penché. C'est lui qui sert pour l'installateur et l'icône du programme, qui ne changent pas.
-- [ ] Icy vivant, dans la barre du haut et les réglages : 27 costumes selon la date, dessinés dans le design. Saisons, fêtes, fiertés et visibilités avec leur drapeau, anniversaire.
-- [ ] Son expression suit l'heure, quel que soit le costume : pas bien réveillé, en forme, fatigué, endormi. Seule exception, le Souvenir trans, toujours calme.
-- [ ] Réglages : figer un costume ou une expression, garder seulement les saisons, ou tout couper. La date d'anniversaire reste sur le PC.
+- [x] Icy vivant, dans la barre du haut et les réglages : 27 costumes selon la date, dessinés dans le design. Saisons, fêtes, fiertés et visibilités avec leur drapeau, anniversaire.
+- [x] Son expression suit l'heure, quel que soit le costume : pas bien réveillé, en forme, fatigué, endormi. Seule exception, le Souvenir trans, toujours calme.
+- [x] Réglages : figer un costume ou une expression, garder seulement les saisons, ou tout couper. La date d'anniversaire reste sur le PC.
 - [x] Reprendre les réglages de la 0.1 au premier lancement.
 
 **Mises à jour** (0.2.0)
@@ -68,15 +68,15 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Langues**
 
-- [ ] Sortir tous les textes du code dans un fichier par langue : français et anglais pour commencer.
-- [ ] Suivre la langue de Windows, avec un choix dans les réglages.
-- [ ] Dates et heures au format de la langue choisie.
-- [ ] Installateur dans les deux langues.
+- [x] Sortir tous les textes du code dans un fichier par langue : français et anglais pour commencer.
+- [x] Suivre la langue de Windows, avec un choix dans les réglages.
+- [x] Dates et heures au format de la langue choisie.
+- [x] Installateur dans les deux langues.
 
 ## Version 0.3 : le son et la musique
 
 - [ ] Une seule fenêtre de panneau par écran, réutilisée par tous les panneaux, pour limiter la mémoire.
-- [ ] Menus reliés à la barre par défaut, ou détachés : relié, le panneau prolonge la barre avec un raccord arrondi et se déroule. Vaut pour la barre complète et les éléments flottants.
+- [x] Menus reliés à la barre par défaut, ou détachés : relié, le panneau prolonge la barre avec un raccord arrondi et se déroule. Vaut pour la barre complète et les éléments flottants.
 - [ ] Panneau Son sur le modèle d'EarTrumpet : volume général, volume et coupure de chaque application, rangées par sortie audio.
 - [ ] Changer de sortie, et envoyer une application vers une autre sortie.
 - [ ] Musique en cours : pochette, titre, artiste, avancement, commandes. Spotify d'abord, les autres lecteurs suivent.
@@ -99,6 +99,12 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 - [ ] Notifications : liste, effacer une, tout effacer, ouvrir l'application.
 
 ## Version 0.6 : tout placer, et passer en public
+
+**Dock seul, sans barre du haut** (demandé le 27 décembre 2026)
+
+- [ ] Icy, la recherche, le son, le réseau, la luminosité, la musique, l'heure et les notifications rejoignent le dock. Les panneaux s'ouvrent vers le haut.
+- [ ] Choisir entre les trois idées du design : en trois parties, tout dans le dock, ou tout dans Icy.
+- [x] En attendant, Icy rejoint le dock dès que la barre du haut est coupée : clic pour les réglages, clic droit pour le menu.
 
 - [ ] Choisir la place de chaque élément : gauche, centre, droite ou masqué.
 - [ ] Enregistrer ses propres ambiances.

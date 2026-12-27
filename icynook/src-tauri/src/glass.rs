@@ -1,5 +1,5 @@
-//! Le verre : une fenêtre native sous les icônes. Windows floute ce qui est derrière,
-//! et la composition découpe de vrais coins arrondis.
+//! The glass: native windows under the icons. Windows blurs what is behind,
+//! and the compositor cuts genuine rounded corners.
 use crate::shell::{self, wide};
 use std::{
     cell::RefCell,
@@ -27,12 +27,20 @@ use windows::{
 use windows_numerics::Vector2;
 use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::*};
 
-struct Glass { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, tint: CompositionColorBrush, shown: bool, _target: DesktopWindowTarget }
+struct Sheet { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, tint: CompositionColorBrush, _target: DesktopWindowTarget }
 
-/// Un écran a été branché, débranché ou réglé autrement.
+/// The glass panes of a window: one for the dock, one per island and per menu for the bar.
+/// Each has its own window, so that clicks go through between them. The first always exists: it carries the reserved space.
+struct Glass { panes: Vec<Sheet>, shown: bool, dark: bool }
+
+/// What the page asks for: left, top, width, height; corner radii, clockwise from top left; opacity, 0 for no glass.
+#[derive(serde::Deserialize)]
+pub struct Pane { rect: [i32; 4], corners: [f32; 4], opacity: f32 }
+
+/// A screen was plugged, unplugged or changed.
 pub static SCREENS_CHANGED: AtomicBool = AtomicBool::new(false);
 
-// La composition appartient au fil principal : tout passe par lui.
+// The compositor belongs to the main thread: everything goes through it.
 thread_local! {
     static ENGINE: RefCell<Option<(DispatcherQueueController, Compositor)>> = const { RefCell::new(None) };
     static ALL: RefCell<HashMap<String, Glass>> = RefCell::default();
@@ -54,55 +62,53 @@ fn compositor() -> Result<Compositor> {
     })
 }
 
-/// Windows s'éteint ou la session se ferme : on rend la barre avant de partir,
-/// sinon Windows retiendrait le masquage automatique.
+/// Windows is shutting down or the session is closing: give the taskbar back before leaving,
+/// otherwise Windows would remember auto-hide.
 unsafe extern "system" fn on_message(h: *mut c_void, msg: u32, w: usize, l: isize) -> isize {
     if msg == WM_DISPLAYCHANGE { SCREENS_CHANGED.store(true, Ordering::Relaxed); }
     if msg == WM_ENDSESSION && w != 0 { let _ = shell::restore(); }
     unsafe { DefWindowProcW(h, msg, w, l) }
 }
 
-/// Affiche ou masque un verre, sans changer sa place.
+/// Shows or hides a glass without moving it.
 pub fn show(label: &str, on: bool) {
     ALL.with_borrow_mut(|a| if let Some(g) = a.get_mut(label) {
+        // Unused panes are one pixel wide, off screen.
         g.shown = on;
-        unsafe { ShowWindow(g.hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
+        for p in &g.panes { unsafe { ShowWindow(p.hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) }; }
     });
 }
 
 pub fn hwnd(label: &str) -> Option<*mut c_void> {
-    ALL.with_borrow(|a| a.get(label).map(|g| g.hwnd))
+    ALL.with_borrow(|a| a.get(label).and_then(|g| g.panes.first()).map(|p| p.hwnd))
 }
 
 pub fn remove(label: &str) {
-    if let Some(g) = ALL.with_borrow_mut(|a| a.remove(label)) {
-        shell::release(g.hwnd);
-        unsafe { DestroyWindow(g.hwnd) };
+    let Some(g) = ALL.with_borrow_mut(|a| a.remove(label)) else { return };
+    for (i, p) in g.panes.iter().enumerate() {
+        if i == 0 { shell::release(p.hwnd) }
+        unsafe { DestroyWindow(p.hwnd) };
     }
 }
 
 fn color(opacity: f32, dark: bool) -> Color {
-    let (r, g, b) = if dark { (38, 37, 46) } else { (244, 242, 250) };
+    let (r, g, b) = if dark { (31, 30, 39) } else { (244, 246, 251) };
     Color { A: (opacity.clamp(0.0, 1.0) * 255.0) as u8, R: r, G: g, B: b }
 }
 
-/// Crée le verre d'un dock, ou met le sien à jour. `opacity` va de 0 à 1.
-pub fn prepare(label: &str, opacity: f32, radius: f32, dark: bool) -> Result<()> {
-    if hwnd(label).is_none() { create(label)? }
-    ALL.with_borrow(|a| {
-        let Some(g) = a.get(label) else { return Ok(()) };
-        g.tint.SetColor(color(opacity, dark))?;
-        let r = Vector2 { X: radius, Y: radius };
-        g.clip.SetTopLeftRadius(r)?;
-        g.clip.SetTopRightRadius(r)?;
-        g.clip.SetBottomLeftRadius(r)?;
-        g.clip.SetBottomRightRadius(r)
-    })
+/// Creates the glass of a window if it does not exist. Its place and tint then come from the page.
+pub fn prepare(label: &str, dark: bool) -> Result<()> {
+    if hwnd(label).is_none() {
+        let p = create()?;
+        ALL.with_borrow_mut(|a| a.insert(label.into(), Glass { panes: vec![p], shown: false, dark }));
+    }
+    ALL.with_borrow_mut(|a| if let Some(g) = a.get_mut(label) { g.dark = dark });
+    Ok(())
 }
 
-fn create(label: &str) -> Result<()> {
+fn create() -> Result<Sheet> {
     static CLASS: Once = Once::new();
-    let name = wide("IcynookVerre");
+    let name = wide("IcynookGlass");
     let hwnd = unsafe {
         let inst = GetModuleHandleW(ptr::null());
         CLASS.call_once(|| {
@@ -136,18 +142,32 @@ fn create(label: &str) -> Result<()> {
     let clip = c.CreateRectangleClip()?;
     root.SetClip(&clip)?;
     target.SetRoot(&root)?;
-    ALL.with_borrow_mut(|a| a.insert(label.into(), Glass { hwnd, root, clip, tint, shown: false, _target: target }));
-    Ok(())
+    Ok(Sheet { hwnd, root, clip, tint, _target: target })
 }
 
-/// Place le verre juste sous la fenêtre des icônes.
-pub fn place(label: &str, icons: isize, x: i32, y: i32, w: i32, h: i32) -> Result<()> {
-    ALL.with_borrow(|a| {
-        let Some(g) = a.get(label) else { return Ok(()) };
-        g.root.SetSize(Vector2 { X: w as f32, Y: h as f32 })?;
-        g.clip.SetRight(w as f32)?;
-        g.clip.SetBottom(h as f32)?;
-        unsafe { SetWindowPos(g.hwnd, icons as _, x, y, w, h, SWP_NOACTIVATE | if g.shown { SWP_SHOWWINDOW } else { 0 }) };
+/// Places the panes right under the `icons` window, whose corner is at `at`.
+pub fn place(label: &str, icons: isize, at: (i32, i32), want: &[Pane]) -> Result<()> {
+    ALL.with_borrow_mut(|a| {
+        let Some(g) = a.get_mut(label) else { return Ok(()) };
+        while g.panes.len() < want.len() { g.panes.push(create()?) }
+        for (i, p) in g.panes.iter().enumerate() {
+            let show = if g.shown { SWP_SHOWWINDOW } else { 0 };
+            let Some(m) = want.get(i).filter(|m| m.opacity > 0.0 && m.rect[2] > 0 && m.rect[3] > 0) else {
+                unsafe { SetWindowPos(p.hwnd, icons as _, -32000, -32000, 1, 1, SWP_NOACTIVATE) };
+                continue;
+            };
+            let [x, y, w, h] = m.rect;
+            p.tint.SetColor(color(m.opacity, g.dark))?;
+            p.root.SetSize(Vector2 { X: w as f32, Y: h as f32 })?;
+            p.clip.SetRight(w as f32)?;
+            p.clip.SetBottom(h as f32)?;
+            let r = m.corners.map(|c| Vector2 { X: c, Y: c });
+            p.clip.SetTopLeftRadius(r[0])?;
+            p.clip.SetTopRightRadius(r[1])?;
+            p.clip.SetBottomRightRadius(r[2])?;
+            p.clip.SetBottomLeftRadius(r[3])?;
+            unsafe { SetWindowPos(p.hwnd, icons as _, at.0 + x, at.1 + y, w, h, SWP_NOACTIVATE | show) };
+        }
         Ok(())
     })
 }

@@ -1,39 +1,30 @@
-//! La barre du haut : ce que font ses menus et ses icônes.
+//! The top bar: what its menus and icons do.
 use crate::{apps, dock, shell, warn};
 use tauri::{AppHandle, WebviewWindow};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_A, VK_LWIN, VK_N};
 
-/// Les dossiers du menu Aller.
-const PLACES: [&str; 6] = ["shell:Personal", "shell:Downloads", "shell:My Pictures", "shell:Desktop", "shell:MyComputerFolder", "shell:RecycleBinFolder"];
-
 #[tauri::command]
-pub fn barre(app: AppHandle, win: WebviewWindow, action: String) -> Result<(), String> {
-    if PLACES.contains(&action.as_str()) {
-        std::thread::spawn(move || if let Err(e) = apps::launch(&action) { warn(e) });
-        return Ok(());
-    }
+pub fn bar_action(app: AppHandle, win: WebviewWindow, action: String) -> Result<(), String> {
     match action.as_str() {
-        "demarrer" => shell::press(&[VK_LWIN]),
-        "panneaux" => shell::press(&[VK_LWIN, VK_A]),
+        "start" => shell::press(&[VK_LWIN]),
+        "quick-settings" => shell::press(&[VK_LWIN, VK_A]),
         "notifications" => shell::press(&[VK_LWIN, VK_N]),
-        "icones" => dock::peek(&app),
-        "reglages" => crate::settings::open(app, Some(win.label().into()), ""),
-        "maj" => crate::settings::open(app, Some(win.label().into()), "maj"),
+        "tray" => dock::peek(&app),
+        "settings" => crate::settings::open(app, Some(win.label().into()), ""),
+        "updates" => crate::settings::open(app, Some(win.label().into()), "updates"),
         "windows" => crate::toggle(app),
-        "quitter" => crate::quit(&app),
-        "lier" => dock::change(&app, |c, _| c.lies = !c.lies, &win),
-        "toutes" => dock::change(&app, |c, _| c.toutes = !c.toutes, &win),
+        "quit" => crate::quit(&app),
         _ => {
-            // Le reste concerne l'application la plus en avant de cet écran.
-            let (item, front) = dock::front(&app, win.label()).ok_or("aucune fenêtre sur cet écran")?;
+            // Everything else is about the front-most application of this screen.
+            let (item, front) = dock::front(&app, win.label()).ok_or("no window on this screen")?;
             match action.as_str() {
-                "nouvelle" => { std::thread::spawn(move || if let Err(e) = apps::launch(&item.lancer) { warn(format!("{} : {e}", item.nom)) }); }
-                "masquer" => item.fenetres.iter().for_each(|&h| apps::minimize(h)),
-                "tout-fermer" => item.fenetres.iter().for_each(|&h| apps::close(h)),
-                "reduire" => apps::minimize(front),
-                "agrandir" => apps::toggle_maximize(front),
-                "fermer" => apps::close(front),
-                _ => return Err("action inconnue".into()),
+                "new" => { std::thread::spawn(move || if let Err(e) = apps::launch(&item.launch) { warn(format!("{}: {e}", item.name)) }); }
+                "hide" => item.windows.iter().for_each(|&h| apps::minimize(h)),
+                "close-all" => item.windows.iter().for_each(|&h| apps::close(h)),
+                "minimize" => apps::minimize(front),
+                "maximize" => apps::toggle_maximize(front),
+                "close" => apps::close(front),
+                _ => return Err("unknown action".into()),
             }
         }
     }

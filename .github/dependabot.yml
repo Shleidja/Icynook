@@ -1,0 +1,10 @@
+# Security fixes are switched on in the repository settings; this file adds the regular updates.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /icynook/src-tauri
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

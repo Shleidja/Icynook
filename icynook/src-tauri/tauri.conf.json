@@ -8,7 +8,7 @@
     "targets": ["nsis"],
     "icon": ["icons/icon.ico"],
     "publisher": "Icynook",
-    "shortDescription": "Un dock et une barre du haut pour Windows, réversibles",
-    "windows": { "nsis": { "installMode": "currentUser", "languages": ["French"], "installerIcon": "icons/icon.ico", "installerHooks": "installer.nsh" } }
+    "shortDescription": "A dock and a top bar for Windows, fully reversible",
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["English", "French"], "installerIcon": "icons/icon.ico", "installerHooks": "installer.nsh" } }
   }
 }

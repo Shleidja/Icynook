@@ -1,118 +1,163 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <meta charset="utf-8">
-<title>Barre du haut</title>
+<title>Top bar</title>
+<link rel="stylesheet" href="common.css">
 <style>
-  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font: 13px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; color: var(--texte); --texte: #1c1b22; --panneau: #f7f6f9; --trait: #d8d5df; --survol: rgba(28,27,34,.14); }
-  .sombre body { --texte: #f6f4f9; --panneau: #26252e; --trait: #4a4756; --survol: rgba(255,255,255,.18); }
-  header { height: 28px; padding: 0 8px; box-sizing: border-box; display: flex; justify-content: space-between; box-shadow: inset 0 -1px 0 rgba(255,255,255,.35); }
-  header div { display: flex; }
-  header button { height: 28px; min-width: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  header button:hover, header button[aria-expanded=true] { background: var(--survol); }
-  #app { font-weight: 700; max-width: 260px; } #app span { overflow: hidden; text-overflow: ellipsis; }
+  body { font-size: var(--font); --h: 36px; --font: 13px; --icon: 16px; --m: 8px; --r: 14px; --ink: var(--text); }
+  header { position: fixed; inset: var(--m) var(--m) auto; height: var(--h); display: flex; justify-content: space-between; color: var(--ink); }
+  .dark header { --ink: #fff; }
+  .clear header { --ink: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.75); } .clear header svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  .island { display: flex; align-items: center; gap: 2px; padding: 3px; box-sizing: border-box; height: var(--h); border-radius: var(--r); }
+  .floating .island { box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear .floating .island { box-shadow: none; }
+  /* While a joined menu is open, the island and the menu are one shape: no rim between them. */
+  .island.joined, .full.opened header { --ink: var(--text) !important; text-shadow: none; box-shadow: none !important; color: var(--ink); } .island.joined svg { filter: none; }
+  header button { position: relative; height: calc(var(--h) - 6px); padding: 0 10px; border-radius: calc(var(--r) - 3px); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  /* Clicks at the very top of the screen count too. */
+  header button::before { content: ""; position: absolute; inset: calc(-3px - var(--m)) 0 -3px; }
+  header button:hover, header button[aria-expanded=true] { background: var(--hover); }
+  .full { --r: 10px; }
+  header svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #logo { padding: 0 6px; } #logo svg { width: calc(min(var(--h) - 6px, var(--icon) + 14px)); height: calc(min(var(--h) - 6px, var(--icon) + 14px)); stroke: none; filter: none; }
+  #logo.update::after { content: ""; position: absolute; top: 3px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #e0567a; }
+  #app { font-weight: 700; max-width: 280px; } #app span { overflow: hidden; text-overflow: ellipsis; }
   #date { font-variant-numeric: tabular-nums; }
-  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  #logo { position: relative; } #logo svg { width: 22px; height: 22px; stroke: none; }
-  #logo.maj::after { content: ""; position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #e0567a; }
-  menu { position: fixed; top: 32px; margin: 0; padding: 5px; min-width: 240px; border-radius: 10px; background: var(--panneau); box-shadow: 0 6px 20px rgba(8,10,24,.4); }
-  menu button { width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-  menu button:hover { background: #b0405a; color: #fff; }
-  menu small { font-size: 12px; opacity: .75; }
-  menu hr { margin: 5px 10px; border: 0; border-top: 1px solid var(--trait); }
-  [hidden] { display: none !important; }
+  menu { position: fixed; font-size: 13px; }
+  .detached menu { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rim), 0 12px 32px rgba(8,12,28,.35); }
+  .ear { position: fixed; width: 14px; height: 14px; background: rgba(244,246,251,.87); } .dark .ear { background: rgba(31,30,39,.87); }
+  .solid .ear { background: #f4f6fb; } .solid.dark .ear { background: #1f1e27; }
 </style>
+<body class="floating">
 <header>
-  <div>
+  <div class="island">
     <button id="logo" aria-label="Icynook" aria-expanded="false"></button>
     <button id="app" aria-expanded="false" hidden><span></span></button>
-    <button id="aller" aria-expanded="false">Aller</button>
-    <button id="fenetre" aria-expanded="false">Fenêtre</button>
+    <button id="window" aria-expanded="false" hidden></button>
   </div>
-  <div>
-    <button id="icones" aria-label="Icônes de notification" title="Icônes de notification"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-    <button id="panneaux"><svg id="net" viewBox="0 0 24 24"><path/></svg><svg id="son" viewBox="0 0 24 24"><path/></svg></button>
-    <button id="date" title="Notifications et calendrier"></button>
+  <div class="island">
+    <button id="tray"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button id="quick"><svg id="net" viewBox="0 0 24 24"><path/></svg><svg id="sound" viewBox="0 0 24 24"><path/></svg></button>
+    <button id="date"></button>
   </div>
 </header>
 <menu hidden></menu>
+<i class="ear" hidden></i><i class="ear" hidden></i>
+<script src="common.js"></script>
+<script src="locales/fr.js"></script>
 <script src="icy.js"></script>
 <script>
-  const $ = (id) => document.getElementById(id), menu = document.querySelector('menu'), header = document.querySelector('header');
-  const appeler = (nom, a) => window.__TAURI__.core.invoke(nom, a);
-  const agir = (action) => { fermer(); appeler('barre', { action }).catch(console.error); };
-  let e = null, ouvert = null, last = '';
+  const menu = $('menu'), ears = document.querySelectorAll('.ear'), islands = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
+  const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
+  const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
+  let s = null, opened = null, grown = 1, timer = 0, last = '';
 
-  // Une entrée : [action, texte, raccourci ou coche]. null sépare deux groupes.
+  // An entry: [action, text, shortcut]. null separates two groups.
   const MENUS = {
-    logo: () => [...(e.maj ? [['maj', `Installer Icynook ${e.maj}`], null] : []), ['reglages', 'Réglages d’Icynook'], ['demarrer', 'Menu Démarrer', 'Win'], ['icones', 'Afficher les icônes de notification'], null,
-      ['lier', 'Docks liés', e.lies], ['toutes', 'Applications des deux écrans', e.toutes], null,
-      ['windows', 'Revenir à Windows', 'Ctrl+Alt+Maj+M'], ['quitter', 'Quitter Icynook']],
-    app: () => [['nouvelle', 'Nouvelle fenêtre'], ['masquer', 'Masquer ' + e.app], null, ['tout-fermer', e.fenetres > 1 ? `Fermer les ${e.fenetres} fenêtres` : 'Fermer ' + e.app]],
-    aller: () => [['shell:Desktop', 'Bureau'], ['shell:Personal', 'Documents'], ['shell:Downloads', 'Téléchargements'], ['shell:My Pictures', 'Images'], null, ['shell:MyComputerFolder', 'Ce PC'], ['shell:RecycleBinFolder', 'Corbeille']],
-    fenetre: () => [['reduire', 'Réduire'], ['agrandir', e.agrandie ? 'Rétablir' : 'Agrandir'], null, ['fermer', 'Fermer la fenêtre']],
+    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu'), 'Win'], ['tray', t('Show notification icons')], null,
+      ['windows', t('Back to Windows'), t('Ctrl+Alt+Shift+M')], ['quit', t('Quit Icynook')]],
+    app: () => [['new', t('New window')], ['hide', t('Hide {0}', s.app)], null, ['close-all', s.windows > 1 ? t('Close the {0} windows', s.windows) : t('Close {0}', s.app)]],
+    window: () => [['minimize', t('Minimise')], ['maximize', s.maximized ? t('Restore') : t('Maximise')], null, ['close', t('Close the window')]],
   };
 
-  function ouvrir(id) {
-    fermer(false); ouvert = id; $(id).ariaExpanded = true;
-    menu.replaceChildren(...MENUS[id]().map((c) => {
-      if (!c) return document.createElement('hr');
-      const [action, texte, info] = c, b = document.createElement('button');
-      b.textContent = texte; b.onclick = () => agir(action);
-      if (typeof info === 'boolean') { b.role = 'menuitemcheckbox'; b.ariaChecked = info; }
-      if (info) b.append(Object.assign(document.createElement('small'), { textContent: info === true ? '✓' : info }));
-      return b;
-    }));
-    menu.hidden = false; menu.style.left = $(id).getBoundingClientRect().left + 'px';
-    placer();
+  function open(id) {
+    const fresh = !opened;
+    if (opened) $('#' + opened).ariaExpanded = false;
+    opened = id; $('#' + id).ariaExpanded = true;
+    menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { onclick: () => act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
+    menu.hidden = false;
+    if (fresh) { grown = still.matches ? 1 : 0; requestAnimationFrame(unroll); }
+    layout();
   }
-  function fermer(replacer = true) {
-    if (ouvert) $(ouvert).ariaExpanded = false;
-    ouvert = null; menu.hidden = true; if (replacer) placer();
+  function unroll() { if (!opened || grown === 1) return; grown = 1 - grown < .02 ? 1 : grown + (1 - grown) * .3; layout(); requestAnimationFrame(unroll); }
+  function close() {
+    if (!opened) return;
+    $('#' + opened).ariaExpanded = false; opened = null; menu.hidden = true; layout();
   }
   for (const id of Object.keys(MENUS)) {
-    $(id).onclick = (ev) => { ev.stopPropagation(); ouvert === id ? fermer() : ouvrir(id); };
-    // Un menu déjà ouvert suit la souris, comme sur Mac.
-    $(id).onmouseenter = () => { if (ouvert && ouvert !== id) ouvrir(id); };
+    $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
+    // An open menu follows the mouse from one button to the next.
+    $('#' + id).onmouseenter = () => { if (opened && opened !== id) open(id); };
   }
-  $('icones').onclick = () => agir('icones');
-  $('panneaux').onclick = () => agir('panneaux');
-  $('date').onclick = () => agir('notifications');
-  menu.onclick = (ev) => ev.stopPropagation();
-  addEventListener('click', () => { if (ouvert) fermer(); });
-  addEventListener('contextmenu', (ev) => ev.preventDefault());
-  window.sortir = () => { if (ouvert) fermer(); };
+  $('#tray').onclick = () => act('tray');
+  $('#quick').onclick = () => act('quick-settings');
+  $('#date').onclick = () => act('notifications');
+  menu.onclick = (e) => e.stopPropagation();
+  addEventListener('click', close);
+  addEventListener('mousemove', () => clearTimeout(timer));
+  /** Called by the application: the mouse left the bar and its menu. It may come right back. */
+  window.leave = () => { clearTimeout(timer); timer = setTimeout(close, 350); };
 
-  /** Appelé par l'application à chaque changement. */
-  window.etat = (n) => {
-    e = n;
-    document.documentElement.className = e.theme;
-    $('logo').classList.toggle('maj', !!e.maj);
-    $('app').hidden = !e.nom || !e.app; $('app').firstElementChild.textContent = e.app ?? '';
-    $('fenetre').hidden = !e.app;
-    const { volume, muet, internet } = e.statut, coupe = muet || !volume;
-    $('net').firstElementChild.setAttribute('d', internet ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.600 5.600l12.800 12.800');
-    $('son').firstElementChild.setAttribute('d', 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z' + (coupe ? 'M16 9.500l5 5M21 9.500l-5 5' : 'M15.500 9a4.500 4.500 0 0 1 0 6' + (volume > 50 ? 'M18 6.500a8 8 0 0 1 0 11' : '')));
-    $('panneaux').ariaLabel = $('panneaux').title = `${internet ? 'Connecté à Internet' : 'Pas d’accès à Internet'}, ${volume === null ? 'aucune sortie audio' : muet ? 'son coupé' : `volume ${volume} %`}`;
-    // Un menu ouvert ne garde pas les commandes d'une application qui n'est plus devant.
-    if (ouvert && $(ouvert).hidden) fermer(); else if (ouvert && ouvert !== 'aller') ouvrir(ouvert);
+  /** Called by the application on every change. */
+  window.setState = (n) => {
+    s = n; applyLook(s.look);
+    const c = s.cfg, style = document.body.style;
+    for (const [k, v] of [['--h', c.bar_height], ['--font', c.bar_font], ['--icon', c.bar_icons], ['--m', c.floating ? 8 : 0], ['--r', c.floating ? c.bar_height / 2.6 : 10]]) style.setProperty(k, v + 'px');
+    $('#logo').classList.toggle('update', !!s.update);
+    $('#app').hidden = !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
+    $('#window').hidden = !s.app; $('#window').textContent = t('Window');
+    $('#tray').ariaLabel = $('#tray').title = t('Notification icons'); $('#date').title = t('Notifications and calendar');
+    const { volume, muted, internet } = s.status, off = muted || !volume;
+    $('#net path').setAttribute('d', internet ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.800 12.800');
+    $('#sound path').setAttribute('d', 'M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z' + (off ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.500 9a4.500 4.500 0 0 1 0 6' + (volume > 50 ? 'M18 6.500a8 8 0 0 1 0 11' : '')));
+    $('#quick').ariaLabel = $('#quick').title = `${internet ? t('Connected to the Internet') : t('No Internet access')}, ${volume === null ? t('no audio output') : muted ? t('sound muted') : t('volume {0}%', volume)}`;
+    clock();
+    // An open menu does not keep the commands of an application that is no longer in front.
+    if (opened && $('#' + opened).hidden) close(); else if (opened) open(opened); else layout();
   };
 
-  /** Le verre couvre la barre ; la zone cliquable s'étend au menu ouvert. */
-  function placer() {
-    const q = devicePixelRatio, net = (r) => r.map((v) => Math.round(v * q)), w = innerWidth;
-    const a = { verre: net([0, 0, w, 28]), zone: net([0, 0, w, menu.hidden ? 28 : menu.getBoundingClientRect().bottom + 4]) }, cle = JSON.stringify(a);
-    if (cle !== last) { last = cle; appeler('place', a).catch(console.error); }
+  /** Places the open menu, then tells Windows where the glass goes and which zones take clicks. */
+  function layout() {
+    if (!s) return;
+    const { floating, joined, bar_height: h, opacity } = s.cfg, W = innerWidth, m = floating ? 8 : 0, bottom = m + h, r = floating ? h / 2.6 : 0;
+    const glass = paneOpacity(s.look, Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
+    // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
+    const panes = (floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
+    const zones = panes.map(([l, , d, b]) => [l, 0, d, b]);
+    document.body.className = `${floating ? 'floating' : 'full'} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''}`;
+    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && i.contains($('#' + opened))));
+    ears.forEach((e) => { e.hidden = true; });
+    if (opened) {
+      const button = $('#' + opened), home = floating ? islands.findIndex((i) => i.contains(button)) : 0, base = panes[home], b = button.getBoundingClientRect();
+      const w = menu.offsetWidth, H = menu.offsetHeight;
+      let x = Math.max(m, Math.min(b.left, W - m - w));
+      // Too close to the end of the island for a clean joint: line up with it.
+      if (Math.abs(x - base[0]) < 2 * ROUND + r) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
+      if (!joined) {
+        menu.style.cssText = `left:${x}px;top:${bottom + 8}px;opacity:${grown}`;
+        panes.push([x, bottom + 8, x + w, bottom + 8 + H, [ROUND, ROUND, ROUND, ROUND], panel]);
+        zones.push([x, bottom, x + w, bottom + 8 + H]);
+      } else {
+        const high = H * grown, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
+        base[5] = panel; base[4] = [r, r, r, r];
+        [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, side, top, low], i) => {
+          const beyond = (edge - end) * side; // > 0: the menu is wider than the island on this side
+          if (beyond >= 0) base[4][low] = 0;
+          if (beyond > 0) corners[top] = ROUND;
+          if (Math.abs(beyond) < 1) return;
+          const at = beyond > 0 ? end : edge, below = beyond < 0; // the joint fills the inner corner
+          ears[i].hidden = high < ROUND;
+          ears[i].style.cssText = `left:${side < 0 ? at - ROUND : at}px;top:${below ? bottom : bottom - ROUND}px;mask:radial-gradient(circle at ${side < 0 ? '0' : '100%'} ${below ? '100%' : '0'},transparent ${ROUND - .5}px,#000 ${ROUND}px)`;
+        });
+        menu.style.cssText = `left:${x}px;top:${bottom}px;clip-path:inset(0 0 ${H - high}px 0)`;
+        panes.push([x, bottom, x + w, bottom + high, corners, panel]);
+        zones.push([x, bottom, x + w, bottom + H]);
+      }
+    }
+    const q = devicePixelRatio, px = ([l, t, d, b]) => { const [x, y] = [Math.round(l * q), Math.round(t * q)]; return [x, y, Math.round(d * q) - x, Math.round(b * q) - y]; };
+    const a = { panes: panes.map((p) => ({ rect: px(p), corners: p[4].map((c) => c * q), opacity: p[5] })), zones: zones.map(px) }, key = JSON.stringify(a);
+    if (key !== last) { last = key; invoke('place', a).catch(console.error); }
   }
-  window.replacer = () => { last = ''; placer(); };
-  addEventListener('resize', window.replacer);
+  window.reposition = () => { last = ''; layout(); };
+  addEventListener('resize', window.reposition);
 
-  (function heure() {
-    const d = new Date(), c = costumeDe(d), icy = flocon(c, visageDe(d.getHours(), c), '');
-    if (icy !== heure.icy) $('logo').innerHTML = heure.icy = icy;
-    $('date').textContent = d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    setTimeout(heure, 60050 - (d.getSeconds() * 1000 + d.getMilliseconds())); // juste après le changement de minute
-  })();
-  placer();
-  appeler('pret');
+  function clock() {
+    const d = new Date(), icy = icyNow(s.look.icy, d), text = d.toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    if (icy !== clock.icy) $('#logo').innerHTML = clock.icy = icy;
+    if (text !== $('#date').textContent) { $('#date').textContent = text; layout(); }
+    clearTimeout(clock.timer);
+    clock.timer = setTimeout(clock, 60050 - (d.getSeconds() * 1000 + d.getMilliseconds())); // right after the minute changes
+  }
+  invoke('ready');
 </script>
+</body>
 </html>

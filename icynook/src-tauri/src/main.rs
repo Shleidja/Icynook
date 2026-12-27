@@ -7,6 +7,7 @@ mod config;
 mod desktop;
 mod dock;
 mod glass;
+mod i18n;
 mod settings;
 mod shell;
 mod status;
@@ -35,36 +36,36 @@ use windows_sys::Win32::{
 
 struct Tick(CheckMenuItem<Wry>);
 
-/// Message à l'écran, sans bloquer l'application.
+/// Message on screen, without blocking the application.
 pub fn warn(text: String) {
     std::thread::spawn(move || message(&text));
 }
 
-/// Attend que le message soit fermé.
+/// Waits for the message to be closed.
 fn message(text: &str) {
     let (t, c) = (shell::wide(text), shell::wide("Icynook"));
     unsafe { MessageBoxW(ptr::null_mut(), t.as_ptr(), c.as_ptr(), MB_ICONWARNING | MB_SETFOREGROUND) };
 }
 
-/// À appeler sur le fil principal.
+/// Call on the main thread.
 pub fn toggle(app: AppHandle) {
     set_mode(&app, !shell::is_active());
 }
 
-/// Rend le bureau Windows, puis ferme l'application. Sur le fil principal.
+/// Gives the Windows desktop back, then quits. On the main thread.
 pub fn quit(app: &AppHandle) {
     set_mode(app, false);
     app.exit(0);
 }
 
-/// Le seul endroit qui active ou désactive le mode. À appeler sur le fil principal.
+/// The only place that turns the mode on or off. Call on the main thread.
 fn set_mode(app: &AppHandle, on: bool) {
-    if on != shell::is_active() { desktop::note() } // avant que la zone libre change
+    if on != shell::is_active() { desktop::note() } // before the work area changes
     let result = if on { shell::hide() } else { shell::restore() };
     if let Err(e) = result {
-        // Une activation ratée ne laisse rien à moitié fait.
+        // A failed activation leaves nothing half done.
         if on { let _ = shell::restore(); }
-        warn(if on { format!("Icynook n'a pas pu s'activer.\n{e}") } else { format!("La barre des tâches n'est pas entièrement revenue.\n{e}") });
+        warn(if on { format!("{}\n{e}", i18n::t("Icynook could not turn on.")) } else { format!("{}\n{e}", i18n::t("The taskbar did not come back entirely.")) });
     }
     let on = shell::is_active();
     dock::apply(app);
@@ -72,37 +73,37 @@ fn set_mode(app: &AppHandle, on: bool) {
     let _ = app.state::<Tick>().0.set_checked(on);
 }
 
-/// Lance le vrai gardien puis se termine : orphelin, le gardien survit quand on tue l'application
-/// avec tous ses descendants, comme le fait un terminal qu'on ferme.
+/// Starts the real guard then exits: orphaned, the guard survives when the application is killed
+/// with all its descendants, as a closing terminal does.
 fn detach_guard(pid: &str) -> io::Result<()> {
     Command::new(std::env::current_exe()?).args(["--watch", pid]).creation_flags(0x0000_0008).spawn().map(drop)
 }
 
-/// Lance le gardien et attend qu'il soit prêt. Sans lui, pas de mode.
+/// Starts the guard and waits for it to be ready. No guard, no mode.
 fn start_guard(app: &AppHandle) -> io::Result<()> {
     let mut child = Command::new(std::env::current_exe()?)
         .args(["--guard", &std::process::id().to_string()])
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
-        .creation_flags(0x0000_0008) // DETACHED_PROCESS : il survit à la fermeture du terminal
+        .creation_flags(0x0000_0008) // DETACHED_PROCESS: survives the closing of the terminal
         .spawn()?;
     let mut answer: ChildStdin = child.stdin.take().unwrap();
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-    if !matches!(lines.next(), Some(Ok(l)) if l == "pret") {
-        return Err(io::Error::other("Le raccourci Ctrl+Alt+Maj+M est déjà pris par une autre application."));
+    if !matches!(lines.next(), Some(Ok(l)) if l == "ready") {
+        return Err(io::Error::other(i18n::t("The shortcut Ctrl+Alt+Shift+M is already taken by another application.")));
     }
-    let _ = child.wait(); // l'intermédiaire, voir detach_guard
+    let _ = child.wait(); // the go-between, see detach_guard
     let app = app.clone();
     std::thread::spawn(move || {
         for _ in lines.map_while(Result::ok) {
             let (h, (tx, rx)) = (app.clone(), std::sync::mpsc::channel());
             let _ = app.run_on_main_thread(move || { toggle(h); let _ = tx.send(()); });
-            // Fil principal figé : on ne répond pas, et le gardien prend la main.
+            // Main thread frozen: do not answer, and the guard takes over.
             if rx.recv().is_ok() { let _ = writeln!(answer, "ok"); }
         }
-        // Le gardien a disparu : on ne reste pas actif sans filet.
+        // The guard is gone: do not stay active without a safety net.
         let h = app.clone();
         let _ = app.run_on_main_thread(move || set_mode(&h, false));
-        message("Le gardien s'est arrêté. Le bureau Windows est rétabli ; relance Icynook.");
+        message(&i18n::t("The guard stopped. The Windows desktop is back; start Icynook again."));
         let h = app.clone();
         let _ = app.run_on_main_thread(move || quit(&h));
     });
@@ -114,16 +115,18 @@ fn run() {
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS { return shell::ask_open() }
     shell::wait_taskbar();
     desktop::wait_icons();
-    // Une sauvegarde encore là : le PC s'est arrêté brutalement. On repart d'un Windows propre.
+    // A snapshot still there: the computer stopped abruptly. Start again from a clean Windows.
     let _ = shell::restore();
     tauri::Builder::default()
         .manage(dock::Docks::load())
-        .invoke_handler(tauri::generate_handler![dock::pret, dock::place, dock::icone, dock::agir, bar::barre,
-            settings::regler, settings::epingler, settings::regarder, settings::mode, settings::demarrage, update::maj, update::notes])
+        .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, bar::bar_action,
+            settings::set_options, settings::set_pins, settings::highlight, settings::set_folders, settings::add_folder, settings::set_icy,
+            settings::toggle_mode, settings::set_startup, update::update, update::release_notes])
         .setup(|app| {
             let h = app.handle().clone();
+            i18n::choose(app.state::<dock::Docks>().get().cfg.language);
             let tick = CheckMenuItem::with_id(app, "mode", "Icynook", true, false, Some("Ctrl+Alt+Shift+M"))?;
-            let menu = Menu::with_items(app, &[&tick, &MenuItem::with_id(app, "settings", "Réglages", true, None::<&str>)?, &MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?])?;
+            let menu = Menu::with_items(app, &[&tick, &MenuItem::with_id(app, "settings", i18n::t("Settings"), true, None::<&str>)?, &MenuItem::with_id(app, "quit", i18n::t("Quit"), true, None::<&str>)?])?;
             app.manage(Tick(tick));
             TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).tooltip("Icynook").menu(&menu)
                 .on_menu_event(|app, e| match e.id().as_ref() {
@@ -133,8 +136,8 @@ fn run() {
                 })
                 .build(app)?;
             if let Err(e) = start_guard(&h) {
-                warn(format!("Icynook ne s'est pas lancé, ton bureau n'a pas changé.\n{e}"));
-                // Laisse le temps de lire : l'application s'arrête ensuite d'elle-même.
+                warn(format!("{}\n{e}", i18n::t("Icynook did not start, your desktop has not changed.")));
+                // Leaves time to read: the application then stops by itself.
                 std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(20)); h.exit(1) });
                 return Ok(());
             }
@@ -144,7 +147,7 @@ fn run() {
             let h3 = h.clone();
             std::thread::spawn(move || dock::watch_mouse(h3));
             settings::startup_as_wanted(&h);
-            if dock::first_run_of_version(&h) { settings::open(h.clone(), None, "maj") }
+            if dock::first_run_of_version(&h) { settings::open(h.clone(), None, "updates") }
             let h5 = h.clone();
             std::thread::spawn(move || desktop::watch(h5));
             let h4 = h.clone();
@@ -156,7 +159,7 @@ fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("démarrage impossible");
+        .expect("startup failed");
 }
 
 fn main() {
@@ -168,17 +171,17 @@ fn main() {
         ["--state"] => { println!("{}", shell::report()); Ok(()) }
         ["--restore"] => shell::restore_firmly(),
         ["--selftest"] => shell::selftest().map(|s| println!("{s}")),
-        // Pour l'installateur, avant de remplacer ou de retirer l'application.
+        // For the installer, before replacing or removing the application.
         ["--quit"] => shell::quit_running(),
-        ["--uninstall"] => shell::quit_running().and_then(|_| settings::set_startup(false)),
+        ["--uninstall"] => shell::quit_running().and_then(|_| settings::write_startup(false)),
         ["--adopt"] => adopt::adopt(),
-        // Vérifie les règles sans toucher au bureau.
-        ["--check"] => { shell::check_rules(); println!("règles vérifiées"); Ok(()) }
-        // Diagnostic : la place de chaque icône du bureau.
+        // Checks the rules without touching the desktop.
+        ["--check"] => { shell::check_rules(); println!("rules checked"); Ok(()) }
+        // Diagnostic: the place of every desktop icon.
         ["--icons"] => desktop::report().map(|s| println!("{s}")).map_err(io::Error::other),
         ["--guard", pid] => detach_guard(pid),
         ["--watch", pid] => pid.parse().map_err(io::Error::other).and_then(shell::watch),
-        _ => Err(io::Error::other("options : --restore, --state, --check, --selftest, --quit, --uninstall")),
+        _ => Err(io::Error::other("options: --restore, --state, --check, --selftest, --quit, --uninstall")),
     };
     if let Err(e) = done { eprintln!("{e}"); std::process::exit(1) }
 }

@@ -1,5 +1,5 @@
-//! Mises à jour : cherche la dernière version sur GitHub, vérifie sa signature, puis lance son installateur.
-use crate::{config::MisesAJour, dock::{self, Docks}, settings, shell};
+//! Updates: finds the latest version on GitHub, checks its signature, then runs its installer.
+use crate::{config::Updates, i18n, dock::{self, Docks}, settings, shell};
 use minisign_verify::{PublicKey, Signature};
 use serde::Serialize;
 use serde_json::Value;
@@ -13,19 +13,27 @@ use tauri::{AppHandle, Manager};
 use windows_sys::Win32::{System::SystemInformation::GetTickCount, UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO}};
 
 const REPO: &str = "https://api.github.com/repos/Shleidja/Icynook";
-/// Seul ce qui est signé avec la clé privée correspondante, gardée hors du dépôt, peut être installé.
+/// Only what is signed with the matching private key, kept out of the repository, can be installed.
 const KEY: &str = "RWSe2qZ42izUkt87PZyYxr3XTqj1HGNi7o3r9vR+NbD+iRp2Cpm5jIL9";
 const NO_WINDOW: u32 = 0x0800_0000;
 
-/// Les notes de toutes les versions, celle-ci comprise.
-pub const NOTES: &str = include_str!("../../../CHANGELOG.md");
+/// The notes of every version, this one included.
+const NOTES: &str = include_str!("../../../CHANGELOG.md");
+const NOTES_FR: &str = include_str!("../../../CHANGELOG.fr.md");
+/// A release on GitHub carries its notes in English, then in French under this title.
+const FRENCH: &str = "\n# Français\n";
+
+fn notes_for(body: &str, french: bool) -> &str {
+    let (en, fr) = body.split_once(FRENCH).unwrap_or((body, body));
+    if french { fr } else { en }.trim()
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Found { pub version: String, notes: String, #[serde(skip)] setup: String, #[serde(skip)] sig: String }
 
-/// Ce que montrent les réglages. `etat` : vide, cherche, jour, telecharge ou erreur.
+/// What the settings show. `state`: empty, checking, latest, downloading or error.
 #[derive(Clone, Default, PartialEq, Serialize)]
-pub struct Update { pub dispo: Option<Found>, etat: &'static str, erreur: String }
+pub struct Update { pub available: Option<Found>, state: &'static str, error: String }
 
 fn number(v: &str) -> Option<[u32; 3]> {
     let mut n = v.trim_start_matches('v').split('.').map(|p| p.parse().ok());
@@ -35,7 +43,7 @@ fn number(v: &str) -> Option<[u32; 3]> {
 
 fn newer(v: &str, than: &str) -> bool { number(v).zip(number(than)).is_some_and(|(a, b)| a > b) }
 
-/// curl est livré avec Windows. Le jeton passe par l'entrée standard : il n'apparaît pas dans la liste des programmes.
+/// curl ships with Windows. The token goes through standard input: it does not show in the process list.
 fn curl(url: &str, accept: &str, token: Option<&str>) -> Result<Vec<u8>> {
     let exe = std::path::Path::new(&std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32\\curl.exe");
     let mut c = Command::new(exe)
@@ -46,7 +54,7 @@ fn curl(url: &str, accept: &str, token: Option<&str>) -> Result<Vec<u8>> {
     if out.status.success() { Ok(out.stdout) } else { Err(Error::other(String::from_utf8_lossy(&out.stderr).trim().to_owned())) }
 }
 
-/// Dépôt privé : on demande son accès à GitHub CLI, s'il est installé et connecté. Rien n'est enregistré.
+/// Private repository: ask GitHub CLI for its access, if installed and signed in. Nothing is stored.
 fn token() -> Option<String> {
     let out = Command::new("gh").args(["auth", "token"]).stdin(Stdio::null()).stderr(Stdio::null()).creation_flags(NO_WINDOW).output().ok()?;
     let t = String::from_utf8(out.stdout).ok()?.trim().to_owned();
@@ -59,7 +67,7 @@ fn get(url: &str, accept: &str) -> Result<Vec<u8>> {
 
 fn setup_name(version: &str) -> String { format!("Icynook_{version}_x64-setup.exe") }
 
-/// La dernière version, si elle est plus récente que `now` et complète.
+/// The latest version, if newer than `now` and complete.
 fn read_release(json: &[u8], now: &str) -> Result<Option<Found>> {
     let v: Value = serde_json::from_slice(json)?;
     let version = v["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_owned();
@@ -67,63 +75,63 @@ fn read_release(json: &[u8], now: &str) -> Result<Option<Found>> {
     let link = |name: String| v["assets"].as_array().into_iter().flatten().find(|a| a["name"] == *name)
         .and_then(|a| a["url"].as_str()).filter(|u| u.starts_with("https://api.github.com/repos/") && u.contains("/releases/assets/")).map(str::to_owned);
     let (setup, sig) = (link(setup_name(&version)), link(setup_name(&version) + ".minisig"));
-    // Le dépôt a pu changer de nom : GitHub redirige, mais ses adresses portent le nouveau. La signature fait foi.
-    // Une version en cours d'envoi n'a pas encore tous ses fichiers : on la verra au prochain passage.
+    // The repository may have been renamed: GitHub redirects, but its links carry the new name. The signature is what counts.
+    // A release being uploaded does not have all its files yet: it will be seen next time.
     let (Some(setup), Some(sig)) = (setup, sig) else { return Ok(None) };
-    Ok(Some(Found { version, notes: v["body"].as_str().unwrap_or("").into(), setup, sig }))
+    Ok(Some(Found { version, notes: notes_for(&v["body"].as_str().unwrap_or("").replace("\r\n", "\n"), i18n::french()).into(), setup, sig }))
 }
 
-/// La signature porte aussi le nom du fichier : une ancienne version ne peut pas se faire passer pour une nouvelle.
+/// The signature also covers the file name: an old version cannot pass itself off as a new one.
 fn verify(setup: &[u8], sig: &str, version: &str) -> Result<()> {
-    let bad = |_| Error::other("signature refusée : rien n'a été installé");
+    let bad = |_| Error::other("signature refused: nothing was installed");
     let sig = Signature::decode(sig).map_err(bad)?;
     PublicKey::from_base64(KEY).and_then(|k| k.verify(setup, &sig, false)).map_err(bad)?;
-    if sig.trusted_comment().ends_with(&format!("file:{}", setup_name(version))) { Ok(()) } else { Err(Error::other("ce fichier n'est pas celui de la version annoncée")) }
+    if sig.trusted_comment().ends_with(&format!("file:{}", setup_name(version))) { Ok(()) } else { Err(Error::other("this file is not the announced version")) }
 }
 
 fn set(app: &AppHandle, change: impl FnOnce(&mut Update)) {
-    change(&mut app.state::<Docks>().get().maj);
+    change(&mut app.state::<Docks>().get().update);
     if shell::is_active() { dock::refresh(app) } else { settings::push(app) }
 }
 
-fn fail(app: &AppHandle, e: Error) { set(app, |m| { m.etat = "erreur"; m.erreur = e.to_string() }) }
+fn fail(app: &AppHandle, e: Error) { set(app, |m| { m.state = "error"; m.error = e.to_string() }) }
 
-/// Une seule recherche ou installation à la fois.
+/// One check or installation at a time.
 fn begin(app: &AppHandle, state: &'static str) -> bool {
-    if matches!(app.state::<Docks>().get().maj.etat, "cherche" | "telecharge") { return false }
-    set(app, |m| { m.etat = state; m.erreur.clear() });
+    if matches!(app.state::<Docks>().get().update.state, "checking" | "downloading") { return false }
+    set(app, |m| { m.state = state; m.error.clear() });
     true
 }
 
 fn check(app: &AppHandle) {
-    if !begin(app, "cherche") { return }
+    if !begin(app, "checking") { return }
     let now = app.package_info().version.to_string();
     match get(&format!("{REPO}/releases/latest"), "Accept: application/vnd.github+json").and_then(|b| read_release(&b, &now)) {
-        Ok(f) => set(app, |m| { m.etat = if f.is_some() { "" } else { "jour" }; m.dispo = f }),
+        Ok(f) => set(app, |m| { m.state = if f.is_some() { "" } else { "latest" }; m.available = f }),
         Err(e) => fail(app, e),
     }
 }
 
-/// L'installateur demande lui-même à Icynook de quitter, puis le relance.
+/// The installer asks Icynook to quit by itself, then starts it again.
 fn install(app: &AppHandle) {
-    let Some(f) = app.state::<Docks>().get().maj.dispo.clone() else { return };
-    if !begin(app, "telecharge") { return }
+    let Some(f) = app.state::<Docks>().get().update.available.clone() else { return };
+    if !begin(app, "downloading") { return }
     let run = || -> Result<()> {
         let raw = "Accept: application/octet-stream";
         let sig = String::from_utf8(get(&f.sig, raw)?).map_err(Error::other)?;
         let setup = get(&f.setup, raw)?;
         verify(&setup, &sig, &f.version)?;
-        let path = std::env::temp_dir().join("icynook-mise-a-jour.exe");
+        let path = std::env::temp_dir().join("icynook-update.exe");
         std::fs::write(&path, setup)?;
         Command::new(path).args(["/P", "/UPDATE", "/R"]).spawn().map(drop)
     };
     if let Err(e) = run() { return fail(app, e) }
-    // Encore là après une minute : l'installateur n'a pas abouti.
+    // Still here after a minute: the installer did not go through.
     std::thread::sleep(Duration::from_secs(60));
-    fail(app, Error::other("l'installation n'a pas abouti"));
+    fail(app, Error::other("the installation did not go through"));
 }
 
-/// Personne n'a touché au clavier ni à la souris depuis dix minutes, et rien n'est en plein écran.
+/// Nobody has touched the keyboard or the mouse for ten minutes, and nothing is full screen.
 fn idle(app: &AppHandle) -> bool {
     let mut i = LASTINPUTINFO { cbSize: 8, dwTime: 0 };
     let still = unsafe { GetLastInputInfo(&mut i) != 0 && GetTickCount().wrapping_sub(i.dwTime) > 600_000 };
@@ -131,35 +139,35 @@ fn idle(app: &AppHandle) -> bool {
 }
 
 pub fn watch(app: AppHandle) {
-    std::thread::sleep(Duration::from_secs(20)); // laisse le bureau s'installer
+    std::thread::sleep(Duration::from_secs(20)); // lets the desktop settle
     for turn in 0u32.. {
-        let mode = app.state::<Docks>().get().cfg.mises_a_jour;
-        // Toutes les six heures.
-        if turn % 72 == 0 && mode != MisesAJour::Jamais { check(&app) }
-        if mode == MisesAJour::Seules && (turn == 0 || idle(&app)) { install(&app) }
+        let mode = app.state::<Docks>().get().cfg.updates;
+        // Every six hours.
+        if turn % 72 == 0 && mode != Updates::Never { check(&app) }
+        if mode == Updates::Auto && (turn == 0 || idle(&app)) { install(&app) }
         std::thread::sleep(Duration::from_secs(300));
     }
 }
 
 #[tauri::command]
-pub fn maj(app: AppHandle, action: String) {
-    std::thread::spawn(move || if action == "installer" { install(&app) } else { check(&app) });
+pub fn update(app: AppHandle, action: String) {
+    std::thread::spawn(move || if action == "install" { install(&app) } else { check(&app) });
 }
 
 #[tauri::command]
-pub fn notes() -> &'static str { NOTES }
+pub fn release_notes() -> &'static str { if i18n::french() { NOTES_FR } else { NOTES } }
 
 pub fn check_rules() {
     assert!(newer("0.2.0", "0.1.9") && newer("v0.10.0", "0.9.9") && newer("1.0.0", "0.99.99"));
     for v in ["0.2.0", "0.1.9", "0.3", "0.3.0.1", "0.3.0-beta", "", "x.y.z"] { assert!(!newer(v, "0.2.0"), "{v}") }
-    let json = |sig: &str, host: &str| format!(r#"{{"tag_name":"v0.3.0","body":"- Son","assets":[{{"name":"Icynook_0.3.0_x64-setup.exe","url":"{host}/releases/assets/1"}},{{"name":"Icynook_0.3.0_x64-setup.exe{sig}","url":"{host}/releases/assets/2"}}]}}"#);
+    let json = |sig: &str, host: &str| format!(r#"{{"tag_name":"v0.3.0","body":"- Sound","assets":[{{"name":"Icynook_0.3.0_x64-setup.exe","url":"{host}/releases/assets/1"}},{{"name":"Icynook_0.3.0_x64-setup.exe{sig}","url":"{host}/releases/assets/2"}}]}}"#);
     let read = |j: String, now: &str| read_release(j.as_bytes(), now).unwrap();
-    assert_eq!(read(json(".minisig", REPO), "0.2.0").map(|f| (f.version, f.notes)), Some(("0.3.0".into(), "- Son".into())));
-    assert!(read(json(".minisig", "https://api.github.com/repos/Shleidja/Autre-nom"), "0.2.0").is_some());
+    assert_eq!(read(json(".minisig", REPO), "0.2.0").map(|f| (f.version, f.notes)), Some(("0.3.0".into(), "- Sound".into())));
+    assert!(read(json(".minisig", "https://api.github.com/repos/Shleidja/Other-name"), "0.2.0").is_some());
     assert_eq!(read(json(".minisig", REPO), "0.3.0"), None);
     assert_eq!(read(json(".txt", REPO), "0.2.0"), None);
-    assert_eq!(read(json(".minisig", "https://exemple.fr"), "0.2.0"), None);
-    assert!(PublicKey::from_base64(KEY).is_ok() && verify(b"faux", "faux", "0.3.0").is_err());
+    assert_eq!(read(json(".minisig", "https://example.com"), "0.2.0"), None);
+    assert!(PublicKey::from_base64(KEY).is_ok() && verify(b"fake", "fake", "0.3.0").is_err());
     let me = env!("CARGO_PKG_VERSION");
-    assert!(NOTES.contains(&format!("\n## {me} ")), "la version {me} n'a pas de notes");
+    assert!(NOTES.contains(&format!("\n## {me} ")), "version {me} has no notes");
 }

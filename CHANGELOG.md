@@ -1,20 +1,34 @@
-# Nouveautés
+# Changelog
 
-## 0.2.1 — 27 décembre 2026
+## 0.2.2 — 27 December 2026
 
-- Correction : les mises à jour sont trouvées même si le dépôt GitHub change de nom.
+- **Softer magnification**: the hovered icon grows by 25%, its neighbours barely. You choose the strength and the number of neighbours.
+- **Folders of your choice** in the dock, between File Explorer and the Recycle Bin, from anywhere on the computer.
+- **The dock can hide**: it slides off the screen and windows take its place. It comes back when the mouse gets close.
+- **Top bar** as floating groups or from edge to edge, with joined or detached menus.
+- Sizes to the pixel: dock, icons, spacing, corners, bar, text.
+- Glass, transparent or solid background, and a main colour of your choice.
+- Icy has its own settings page: 27 costumes, moods, your birthday.
+- Icynook speaks English and French.
+- Icy moves into the dock when the top bar is off.
+- The Windows taskbars flicker less when Icynook turns on.
+- The Settings icon of the dock and the "Go" menu are gone: everything is on Icy, at the top left.
 
-## 0.2.0 — 27 décembre 2026
+## 0.2.1 — 27 December 2026
 
-- L'application s'appelle maintenant **Icynook**, et Icy le flocon devient son logo. Son costume suit la date et son humeur suit l'heure.
-- Icynook cherche ses mises à jour et les installe en un clic. Tu peux aussi le laisser faire seul quand tu t'absentes, ou tout désactiver.
-- Chaque version a ses notes, dans Réglages > Mises à jour.
-- Les icônes du bureau gardent leur place quand le mode s'allume et s'éteint.
-- Tes réglages de Mode Mac sont repris, et l'ancienne application est retirée.
-- Le lancement au démarrage reste réglé, même si tu désinstalles l'ancienne version pendant une installation.
+- Fix: updates are found even if the GitHub repository is renamed.
 
-## 0.1.0 — 27 décembre 2026
+## 0.2.0 — 27 December 2026
 
-- Un dock et une barre du haut en verre sur chaque écran, liés ou séparés.
-- Loupe, tailles, position, thème sombre et ambiances réglables.
-- `Ctrl + Alt + Maj + M` rend le bureau Windows, même si l'application ne répond plus.
+- The application is now called **Icynook**, and Icy the snowflake becomes its logo. Its costume follows the date and its mood follows the time of day.
+- Icynook looks for its updates and installs them in one click. It can also do it alone while you are away, or never.
+- Every version has its notes, in Settings > Updates.
+- Desktop icons keep their place when the mode turns on and off.
+- Your Mode Mac settings are taken over, and the old application is removed.
+- Start with Windows stays set, even if you uninstall the old version during an installation.
+
+## 0.1.0 — 27 December 2026
+
+- A glass dock and top bar on each screen, linked or separate.
+- Adjustable magnification, sizes, position, dark theme and presets.
+- `Ctrl + Alt + Shift + M` gives the Windows desktop back, even if the application no longer responds.

@@ -1,4 +1,4 @@
-//! Les icônes du bureau : lire leur place et la leur rendre, avec l'API officielle de l'Explorateur.
+//! The desktop icons: read their places and give them back, with Explorer's official API.
 use crate::{apps, dock::Docks, shell};
 use std::{collections::BTreeMap, mem, sync::{atomic::{AtomicU64, Ordering}, mpsc, Mutex, MutexGuard}, time::{Duration, Instant}};
 use tauri::{AppHandle, Manager};
@@ -15,7 +15,7 @@ use windows::{
     },
 };
 
-/// Nom complet de chaque élément, et sa place en pixels.
+/// Full name of each item, and its place in pixels.
 type Places = BTreeMap<String, (i32, i32)>;
 
 fn view() -> Result<IFolderView> {
@@ -29,7 +29,7 @@ fn view() -> Result<IFolderView> {
     }
 }
 
-/// Appelle `each` avec chaque icône du bureau.
+/// Calls `each` with every desktop icon.
 fn walk(v: &IFolderView, mut each: impl FnMut(String, *const ITEMIDLIST)) -> Result<()> {
     unsafe {
         let folder: IShellFolder = v.GetFolder()?;
@@ -46,7 +46,7 @@ fn walk(v: &IFolderView, mut each: impl FnMut(String, *const ITEMIDLIST)) -> Res
     Ok(())
 }
 
-/// Une erreur si Windows range lui-même les icônes : leur place ne nous appartient pas.
+/// An error if Windows arranges the icons itself: their place is not ours to decide.
 fn read() -> Result<Places> {
     let v = view()?;
     if auto(&v) { return Err(windows::core::Error::from(E_FAIL)) }
@@ -55,13 +55,13 @@ fn read() -> Result<Places> {
     Ok(out)
 }
 
-pub fn report() -> Result<String> { Ok(serde_json::json!({ "case": cell(), "icones": read()? }).to_string()) }
+pub fn report() -> Result<String> { Ok(serde_json::json!({ "cell": cell(), "icons": read()? }).to_string()) }
 
-/// GetAutoArrange répond S_FALSE quand c'est éteint, ce que `Result` ne distingue pas.
+/// GetAutoArrange answers S_FALSE when off, which `Result` does not tell apart.
 fn auto(v: &IFolderView) -> bool { unsafe { (Interface::vtable(v).GetAutoArrange)(Interface::as_raw(v)).0 == 0 } }
 
-/// Remet des icônes à leur place, seulement si elle est libre : sur une case occupée,
-/// Windows insère l'icône et pousse toutes les suivantes. Répond combien ont bougé.
+/// Puts icons back in place, only where the cell is free: on an occupied cell,
+/// Windows inserts the icon and pushes all the following ones. Returns how many moved.
 fn put(wanted: &Places) -> Result<usize> {
     let (v, mut now, cell) = (view()?, read()?, cell());
     let mut n = 0;
@@ -73,13 +73,13 @@ fn put(wanted: &Places) -> Result<usize> {
     Ok(n)
 }
 
-/// L'icône n'est pas déjà là, et aucune autre n'occupe la case.
+/// The icon is not already there, and no other one occupies the cell.
 fn free(name: &str, p: (i32, i32), now: &Places, cell: (i32, i32)) -> bool {
     now.get(name).is_some_and(|q| *q != p) && !now.iter().any(|(n, q)| n != name && (q.0 - p.0).abs() < cell.0 / 2 && (q.1 - p.1).abs() < cell.1 / 2)
 }
 
 type Rect = (i32, i32, i32, i32);
-/// Un écran et sa zone libre, dans les coordonnées des icônes : gauche, haut, droite, bas.
+/// A screen and its work area, in icon coordinates: left, top, right, bottom.
 type Areas = Vec<(Rect, Rect)>;
 
 fn areas() -> Areas {
@@ -87,7 +87,7 @@ fn areas() -> Areas {
         let mut i = MONITORINFO { cbSize: mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
         unsafe {
             if GetMonitorInfoW(m, &mut i).as_bool() {
-                // Les icônes comptent depuis le coin de tous les écrans réunis.
+                // Icons count from the corner of all the screens put together.
                 let (x, y) = (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN));
                 let r = |r: RECT| (r.left - x, r.top - y, r.right - x, r.bottom - y);
                 (*(l.0 as *mut Areas)).push((r(i.rcMonitor), r(i.rcWork)));
@@ -104,8 +104,8 @@ fn area_of(all: &Areas, (x, y): (i32, i32)) -> Option<(Rect, Rect)> {
     all.iter().find(|(m, _)| x >= m.0 && x < m.2 && y >= m.1 && y < m.3).copied()
 }
 
-/// La même colonne et la même rangée, quand la zone libre a changé. Windows écarte aussi
-/// plus ou moins les cases pour remplir la hauteur.
+/// The same column and row, once the work area has changed. Windows also spaces
+/// the cells more or less to fill the height.
 fn moved(places: &Places, (before, cell): (&Areas, (i32, i32)), (after, wide): (&Areas, (i32, i32))) -> Places {
     places.iter().filter_map(|(n, &(x, y))| {
         let (screen, old) = area_of(before, (x, y))?;
@@ -115,29 +115,33 @@ fn moved(places: &Places, (before, cell): (&Areas, (i32, i32)), (after, wide): (
     }).collect()
 }
 
-/// Cette case sort-elle de la zone libre ? Windows en repousserait l'icône à chaque actualisation.
-/// Un quart de case est toléré, comme il le fait lui-même.
+/// Does this cell stick out of the work area? Windows would push its icon away at every refresh.
+/// A quarter of a cell is tolerated, as Windows does.
 fn outside(p: (i32, i32), cell: (i32, i32), all: &Areas) -> bool {
     area_of(all, p).is_some_and(|(_, w)| p.0 + cell.0 > w.2 + cell.0 / 4 || p.1 + cell.1 > w.3 + cell.1 / 4)
 }
 
-/// Peut-on l'y laisser ? Pas hors de l'écran, ni sous un dock où on ne pourrait plus cliquer.
+/// Can the icon stay there? Not off screen (the label rarely fills the cell), nor under a dock where it could not be clicked.
 fn usable(p: (i32, i32), cell: (i32, i32), all: &Areas, docks: &[Rect]) -> bool {
-    area_of(all, p).is_some_and(|(m, _)| p.0 + cell.0 <= m.2 && p.1 + cell.1 <= m.3)
+    area_of(all, p).is_some_and(|(m, _)| p.0 + cell.0 <= m.2 && p.1 + cell.1 * 3 / 4 <= m.3)
         && !docks.iter().any(|d| p.0 < d.2 && p.0 + cell.0 > d.0 && p.1 < d.3 && p.1 + cell.1 > d.1)
 }
 
+type Home = (Places, Areas, (i32, i32));
+
 #[derive(Default)]
 struct Keeper {
-    /// Places d'avant le changement en cours de la zone libre.
+    /// Places from before the current change of the work area.
     before: Option<(Places, Areas, (i32, i32), Instant)>,
     last: Places,
-    /// Icônes gardées hors de la zone libre.
+    /// Places under Windows, before the mode came on. An icon the dock pushed away finds its own again.
+    home: Option<Home>,
+    /// Icons held outside the work area.
     kept: Places,
 }
 
-static KEEPER: Mutex<Keeper> = Mutex::new(Keeper { before: None, last: Places::new(), kept: Places::new() });
-/// Fin du dernier glisser à la souris, en millisecondes depuis `clock`.
+static KEEPER: Mutex<Keeper> = Mutex::new(Keeper { before: None, last: Places::new(), home: None, kept: Places::new() });
+/// End of the last mouse drag, in milliseconds since `clock`.
 static DRAGGED: AtomicU64 = AtomicU64::new(0);
 
 fn keeper() -> MutexGuard<'static, Keeper> { KEEPER.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -147,15 +151,15 @@ fn clock() -> u64 {
     START.get_or_init(Instant::now).elapsed().as_millis() as u64 + 60_000
 }
 
-/// Lit sans jamais bloquer plus d'une seconde : l'Explorateur peut être figé.
-/// Toujours sur un fil à part : COM n'y est pas réglé comme sur celui des fenêtres.
+/// Reads without ever blocking for more than a second: Explorer may be frozen.
+/// Always on its own thread: COM is not set up there as on the window thread.
 fn read_soon() -> Option<(Places, (i32, i32))> {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || { let _ = tx.send(read().map(|p| (p, cell()))); });
     rx.recv_timeout(Duration::from_secs(1)).ok()?.ok()
 }
 
-/// À l'ouverture de session, laisse à l'Explorateur le temps de poser ses icônes.
+/// At sign-in, gives Explorer time to lay out its icons.
 pub fn wait_icons() {
     for _ in 0..12 {
         if !read_soon().is_some_and(|p| p.0.is_empty()) { return }
@@ -163,18 +167,33 @@ pub fn wait_icons() {
     }
 }
 
-/// À appeler juste avant de changer la zone libre d'un écran.
+/// Call right before changing the work area of a screen.
 pub fn note() {
     let pending = { let mut k = keeper(); if let Some(b) = &mut k.before { b.3 = Instant::now(); } k.before.is_some() };
     if pending { return }
     if let Some((p, cell)) = read_soon().filter(|p| !p.0.is_empty()) { keeper().before = Some((p, areas(), cell, Instant::now())); }
 }
 
-/// Windows repousse les icônes un peu après le changement : on insiste, puis on note le résultat.
+/// Icons that are no longer where we last saw them were moved by the user: that is their new home.
+fn rehome(home: &mut Home, last: &Places, now: &Places, (all, cell): (&Areas, (i32, i32))) {
+    let new = now.iter().filter(|(n, p)| last.get(*n) != Some(p)).map(|(n, p)| (n.clone(), *p)).collect();
+    home.0.extend(moved(&new, (all, cell), (&home.1, home.2)));
+}
+
+/// Windows pushes icons a little after the change: insist, then record the result.
 fn settle(app: &AppHandle) {
     let mut wanted = Places::new();
+    let (places, old, pitch) = {
+        let mut guard = keeper();
+        let k = &mut *guard;
+        let Some((places, old, pitch, _)) = &k.before else { return };
+        match &mut k.home {
+            Some(h) => rehome(h, &k.last, places, (old, *pitch)),
+            None => k.home = Some((places.clone(), old.clone(), *pitch)),
+        }
+        k.home.clone().unwrap()
+    };
     for _ in 0..6 {
-        let Some((places, old, pitch)) = keeper().before.as_ref().map(|b| (b.0.clone(), b.1.clone(), b.2)) else { return };
         let (now, cell) = (areas(), cell());
         let docks: Vec<Rect> = if shell::is_active() { app.state::<Docks>().get().dock_zones() } else { vec![] };
         let (x, y) = unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN)) };
@@ -187,6 +206,7 @@ fn settle(app: &AppHandle) {
     let (now, cell) = (areas(), cell());
     let mut k = keeper();
     k.before = None;
+    if !shell::is_active() { k.home = None }
     k.last = read().unwrap_or_default();
     k.kept = wanted.into_iter().filter(|(_, p)| outside(*p, cell, &now)).collect();
 }
@@ -197,7 +217,7 @@ fn cell() -> (i32, i32) {
     if ok && p.x > 0 && p.y > 0 { (p.x, p.y) } else { (96, 104) }
 }
 
-/// Les icônes que Windows vient de repousser. Rien si c'est toi : un glisser, ou un tri qui en bouge d'autres.
+/// The icons Windows has just pushed. None if it was the user: a drag, or a sort that moves others.
 fn pushed(kept: &Places, last: &Places, now: &Places, dragged: bool) -> Option<Places> {
     let moved: Vec<&String> = now.iter().filter(|(n, p)| last.get(*n).is_some_and(|l| l != *p)).map(|(n, _)| n).collect();
     if dragged || moved.is_empty() || !moved.iter().all(|n| kept.contains_key(*n)) { return None }
@@ -214,14 +234,19 @@ pub fn watch(app: AppHandle) {
         match since {
             Some(t) if t > Duration::from_millis(300) => settle(&app),
             Some(_) => {}
-            // ponytail: relecture toutes les deux secondes, seulement s'il y a des icônes à garder
+            // ponytail: reads again every two seconds, only when there are icons to hold
             None if turn % 8 == 0 && shell::is_active() && !keeper().kept.is_empty() => {
                 let Ok(now) = read() else { continue };
                 let mut k = keeper();
                 if k.before.is_some() { continue }
                 match pushed(&k.kept, &k.last, &now, clock() - DRAGGED.load(Ordering::Relaxed) < 4000) {
                     Some(back) => { let _ = put(&back); }
-                    None => { k.kept.retain(|n, p| now.get(n) == Some(p)); k.last = now; }
+                    None => {
+                        let k = &mut *k;
+                        if let Some(h) = &mut k.home { rehome(h, &k.last, &now, (&areas(), cell())) }
+                        k.kept.retain(|n, p| now.get(n) == Some(p));
+                        k.last = now;
+                    }
                 }
             }
             None => {}
@@ -229,7 +254,7 @@ pub fn watch(app: AppHandle) {
     }
 }
 
-/// Note les glisser : bouton gauche tenu en se déplaçant.
+/// Records drags: left button held while moving.
 fn watch_drag() {
     let mut from: Option<(i32, i32)> = None;
     loop {
@@ -249,17 +274,23 @@ pub fn check_rules() {
     let all = |l: &[(&str, (i32, i32))]| l.iter().map(|(n, p)| (n.to_string(), *p)).collect::<Places>();
     let (windows, icynook) = (vec![((0, 0, 1920, 1080), (0, 0, 1920, 1032))], vec![((0, 0, 1920, 1080), (0, 28, 1920, 996))]);
     let (tight, cell) = ((96, 100), (96, 104));
-    let start = all(&[("haut", (24, 2)), ("bas", (24, 902)), ("milieu", (600, 902))]);
+    let start = all(&[("top", (24, 2)), ("bottom", (24, 902)), ("middle", (600, 902))]);
     let on = moved(&start, (&windows, tight), (&icynook, cell));
-    assert_eq!(on, all(&[("haut", (24, 30)), ("bas", (24, 966)), ("milieu", (600, 966))]));
+    assert_eq!(on, all(&[("top", (24, 30)), ("bottom", (24, 966)), ("middle", (600, 966))]));
     assert_eq!(moved(&on, (&icynook, cell), (&windows, tight)), start);
     assert!(!outside((24, 902), tight, &windows) && outside((24, 966), cell, &icynook) && !outside((24, 862), cell, &icynook));
-    assert!(free("haut", (24, 134), &on, cell) && !free("haut", (24, 966), &on, cell) && !free("haut", (24, 30), &on, cell));
+    assert!(free("top", (24, 134), &on, cell) && !free("top", (24, 966), &on, cell) && !free("top", (24, 30), &on, cell));
     let dock = [(460, 1000, 1460, 1080)];
     assert!(usable((24, 966), cell, &icynook, &dock) && !usable((600, 966), cell, &icynook, &dock));
-    let (kept, back) = (all(&[("bas", (24, 966))]), all(&[("haut", (24, 30)), ("bas", (408, 862))]));
-    let last = all(&[("haut", (24, 30)), ("bas", (24, 966))]);
+    // The dock pushed "middle" away, then the user moved "top": both have the right home.
+    let mut home = (start.clone(), windows.clone(), tight);
+    let last = all(&[("top", (24, 30)), ("bottom", (24, 966)), ("middle", (696, 862))]);
+    let now = all(&[("top", (120, 134)), ("bottom", (24, 966)), ("middle", (696, 862))]);
+    rehome(&mut home, &last, &now, (&icynook, cell));
+    assert_eq!(home.0, all(&[("top", (120, 102)), ("bottom", (24, 902)), ("middle", (600, 902))]));
+    let (kept, back) = (all(&[("bottom", (24, 966))]), all(&[("top", (24, 30)), ("bottom", (408, 862))]));
+    let last = all(&[("top", (24, 30)), ("bottom", (24, 966))]);
     assert_eq!(pushed(&kept, &last, &back, false), Some(kept.clone()));
     assert_eq!(pushed(&kept, &last, &back, true), None);
-    assert_eq!(pushed(&kept, &last, &all(&[("haut", (120, 30)), ("bas", (408, 862))]), false), None);
+    assert_eq!(pushed(&kept, &last, &all(&[("top", (120, 30)), ("bottom", (408, 862))]), false), None);
 }

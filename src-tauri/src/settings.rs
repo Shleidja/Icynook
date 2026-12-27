@@ -100,7 +100,8 @@ pub fn push(app: &AppHandle) {
             let (mut v, kept) = (json!(s.cfg.dock(&x.id)), s.cfg.apps(&x.id));
             v["folders"] = json!(kept.folders);
             (v["explorer"], v["trash"]) = (kept.explorer.into(), kept.trash.into());
-            v["pins"] = kept.pins.iter().map(|p| p.exe.as_str()).collect();
+            // File Explorer has its own switch: a pin of it, as taken from the taskbar, is no second icon.
+            v["pins"] = kept.pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(|p| p.exe.as_str()).collect();
             (x.id.clone(), v)
         }).collect();
         let json = json!({

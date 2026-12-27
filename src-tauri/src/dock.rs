@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn, taskbar};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -68,6 +68,8 @@ pub struct Item {
     hides: bool,
     /// Notifications of this application not seen yet.
     badge: usize,
+    /// Something not read, with or without a number.
+    dot: bool,
     /// The line of the dock is just before this one.
     split: bool,
     /// Right-hand part: File Explorer, your folders and the Recycle Bin.
@@ -83,13 +85,13 @@ pub struct Item {
 impl Item {
     /// What stands on the right of the dock: always there, never counted.
     pub fn place(key: &str, name: String, kind: &'static str) -> Self {
-        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, hides: false, badge: 0, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
+        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
     }
 }
 
 impl From<&Pin> for Item {
     fn from(p: &Pin) -> Self {
-        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, hides: false, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
+        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
     }
 }
 
@@ -446,7 +448,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
             Some(i) => { i.count += 1; i.active |= w.hwnd == front; i.windows.push(w.hwnd) }
             None => {
                 let name = names.entry(key.clone()).or_insert_with(|| apps::name_of(&key)).clone();
-                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, hides: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
+                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, hides: false, badge: 0, dot: false, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
             }
         }
     }
@@ -534,11 +536,14 @@ fn placed(mut list: Vec<Item>, order: &[String]) -> Vec<Item> {
 }
 
 /// How many notifications an application has not shown yet, as Windows keeps them. In front, it has: its dot goes,
-/// even if Windows keeps the notification.
-fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], seen: &mut HashSet<u32>) {
+/// even if Windows keeps the notification. A badge of the taskbar stays as long as the application leaves it there.
+fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], marks: &[taskbar::Mark], seen: &mut HashSet<u32>) {
     for i in list.iter_mut().filter(|i| i.kind == "app") {
         let mine = waiting.iter().filter(|n| notices::from_app(n, &i.key, &i.name));
         if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = if on { mine.filter(|n| !seen.contains(&n.id)).count() } else { 0 } }
+        let mark = marks.iter().find(|m| on && m.of(&i.key, &i.name));
+        i.badge = i.badge.max(mark.map_or(0, |m| m.count));
+        i.dot = i.badge > 0 || mark.is_some();
     }
 }
 
@@ -605,7 +610,7 @@ pub fn refresh(app: &AppHandle) {
         let on = shell::is_active();
         for sc in &s.screens {
             let mut list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
-            badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.waiting, &mut s.seen);
+            badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.waiting, &s.status.marks, &mut s.seen);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); c.remove("arrangement"); c.remove("hide_over"); }
             let mut filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));

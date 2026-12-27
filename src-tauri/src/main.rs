@@ -18,6 +18,7 @@ mod previews;
 mod settings;
 mod shell;
 mod status;
+mod taskbar;
 mod tray;
 mod update;
 mod weather;

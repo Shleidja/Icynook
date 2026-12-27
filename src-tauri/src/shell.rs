@@ -64,7 +64,7 @@ pub fn wide(s: &str) -> Vec<u16> {
 }
 
 /// The main taskbar and the one of each secondary screen.
-fn taskbars() -> Vec<HWND> {
+pub fn taskbars() -> Vec<HWND> {
     let mut found = vec![];
     for class in ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"] {
         let class = wide(class);
@@ -401,6 +401,7 @@ pub fn check_rules() {
     crate::adopt::check_rules();
     crate::apps::check_rules();
     crate::notices::check_rules();
+    crate::taskbar::check_rules();
     crate::apps::check_copies().expect("the copies of the shortcuts");
     crate::previews::check_rules();
     tray::check_rules();

@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.13.1 — 27 décembre 2026
+
+- **La pastille de Discord** : le badge qu’une appli pose sur son bouton de la barre des tâches Windows se voit maintenant sur son icône du dock, en simple point quand Windows ne donne pas de nombre.
+
 ## 0.13.0 — 27 décembre 2026
 
 - **Plus rien n’assombrit la barre** : les menus et panneaux s’ouvrent à côté, et le verre garde son opacité.

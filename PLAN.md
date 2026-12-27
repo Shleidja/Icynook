@@ -1,5 +1,7 @@
 # Mode Mac pour Windows : plan
 
+Ce plan décrit la 0.1.0. La suite est dans [TODO.md](TODO.md).
+
 ## 1. Le résultat visé
 
 Une petite application Windows qui ajoute un dock et une barre de menus en verre sur chacun de tes deux écrans, et qui masque les barres des tâches. Un interrupteur ou un raccourci rend le bureau Windows d'origine.

@@ -1,57 +1,114 @@
-# La suite de Mode Mac
+# La suite : plan et liste
 
-La 0.1.0 est la base. On reste en 0.x jusqu'à ce que tout soit bien débogué ; la 1.0 sortira quand tu en seras contente.
+La 0.1.0 est la base. On reste en 0.x jusqu'à ce que tout soit bien débogué ; la 1.0 sortira quand tu en seras contente. Chaque version est utilisable seule et finit par une release.
 
-Chaque bug : ce que tu fais, ce qui se passe, sur quel écran, et si un jeu tournait.
+## Les règles
 
-## À corriger
+1. **Un bouton par chose, à un seul endroit.**
+2. **Tout se place et se dimensionne.** Position, taille, forme, couleur, visibilité.
+3. **Nos panneaux restent simples.** Chacun finit par un lien vers le réglage complet de Windows.
+4. **Tout bouge en douceur**, avec un réglage pour accélérer ou couper les animations.
+5. **Revenir à Windows reste toujours possible**, et Wallpaper Engine garde le fond d'écran.
 
-- [ ] **Dock affiché devant un jeu qui se charge.** Vu une fois sur l'écran 2, jamais reproduit depuis. Une cause probable est corrigée.
-- [ ] **Les barres Windows clignotent environ 3 secondes** à l'allumage.
-- [ ] **Le lancement au démarrage se perd** si on désinstalle l'ancienne version pendant une mise à jour. L'installateur propose ce choix par défaut.
-- [ ] **Fermer une application figée prend 21 secondes** lors d'une mise à jour ou d'une désinstallation.
+| Chose | Son seul endroit |
+|---|---|
+| Applications, réglages, veille, arrêt | Menu démarrer, bouton en haut à gauche |
+| Recherche | Barre du haut |
+| Son, réseau, luminosité, musique | Une icône chacun, dans la barre du haut |
+| Date, calendrier, notifications | L'heure, dans la barre du haut |
+| Applications gardées et ouvertes | Dock, à gauche du séparateur |
+| Explorateur, dossiers choisis, corbeille | Dock, à droite du séparateur |
 
-## À vérifier
+Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les réglages en double du menu en haut à gauche.
 
-- [ ] Installer la 0.1.0, puis passer une journée avec.
-- [ ] Redémarrer Windows avec « Lancer au démarrage ».
-- [ ] Débrancher puis rebrancher un écran : chaque dock doit retrouver ses réglages.
-- [ ] Redémarrer l'Explorateur pendant que le mode est allumé.
-- [ ] Un écran réglé à 125 % ou 150 %. Tout a été testé à 100 %.
+## Version 0.2 : le dock et l'apparence
 
-## Tes idées
+**Corrections**
 
-Rien pour l'instant.
-
-## Propositions à trier
-
-Rien n'est décidé : garde, change ou supprime.
+- [ ] Dock affiché devant un jeu qui se charge. Vu une fois, une cause probable est corrigée.
+- [ ] Clignotement des barres Windows à l'allumage, environ 3 secondes.
+- [ ] Lancement au démarrage perdu si on désinstalle l'ancienne version pendant une mise à jour.
+- [ ] Fermeture d'une application figée : 21 secondes, à raccourcir.
 
 **Dock**
 
-- [ ] Glisser une icône dans le dock pour la déplacer. Aujourd'hui, l'ordre se change dans les réglages.
-- [ ] Déposer une application ou un dossier sur le dock pour l'ajouter.
-- [ ] Aperçu des fenêtres au survol.
-- [ ] Icône qui rebondit pendant l'ouverture d'une application.
-- [ ] Pastille de notification, pour Discord par exemple. Faisabilité à vérifier.
+- [ ] Agrandissement plus doux : 125 % au lieu de 160 % sur l'icône survolée, et environ 106 % sur ses deux voisines. Les suivantes ne bougent plus.
+- [ ] Choisir combien de voisines grandissent, de 0 à 3.
+- [ ] Partie droite : Explorateur et Corbeille toujours là, et les dossiers de ton choix entre les deux.
+- [ ] Régler au pixel près : taille des icônes, espace, épaisseur du bord, arrondi.
+- [ ] Se cacher quand il ne sert pas : le dock descend, et les fenêtres agrandies récupèrent sa place. Il remonte à l'approche de la souris.
+- [ ] Régler le délai, la distance d'approche, et s'il remonte par-dessus la fenêtre ou si elle lui rend sa place.
 
 **Barre du haut**
 
-- [ ] Commandes de lecture pour Spotify et les autres lecteurs.
-- [ ] Réglage du volume directement dans la barre.
+- [ ] Régler sa hauteur, la taille du texte et celle des icônes.
+- [ ] Réglages accessibles seulement en haut à gauche.
 
-**Général**
+**Apparence**
 
-- [ ] Raccourci au choix, à la place de `Ctrl + Alt + Maj + M`.
-- [ ] Couleur du verre au choix, en plus du clair et du sombre.
+- [ ] Fond au choix : verre, totalement transparent ou plein.
+- [ ] Thème sombre appliqué partout.
+- [ ] Couleur principale au choix.
+
+**Identité**
+
+- [ ] Nouveau nom et nouveau logo, à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
+- [ ] Reprendre les réglages de la 0.1 au premier lancement.
+
+## Version 0.3 : le son et la musique
+
+- [ ] Barre en îlots de verre, ou sur toute la largeur.
+- [ ] Une seule fenêtre de panneau par écran, réutilisée par tous les panneaux, pour limiter la mémoire.
+- [ ] Panneau Son sur le modèle d'EarTrumpet : volume général, volume et coupure de chaque application, rangées par sortie audio.
+- [ ] Changer de sortie, et envoyer une application vers une autre sortie.
+- [ ] Musique en cours : pochette, titre, artiste, avancement, commandes. Spotify d'abord, les autres lecteurs suivent.
+- [ ] Placer la musique dans la barre, près du dock ou en widget sur le bureau.
+
+## Version 0.4 : le menu démarrer et la recherche
+
+- [ ] Menu démarrer : applications épinglées, liste complète, réglages, verrouiller, veille, redémarrer, éteindre.
+- [ ] Recherche d'applications, de fichiers et de réglages, avec un renvoi vers le Web.
+- [ ] Raccourci clavier pour la recherche.
+- [ ] Touche Windows qui ouvre notre menu : en option, éteinte par défaut.
+
+## Version 0.5 : réseau, écran, calendrier et notifications
+
+- [ ] Réseau : Ethernet, Wi-Fi, Bluetooth. Ce que le PC n'a pas n'apparaît pas.
+- [ ] Luminosité de chaque écran.
+- [ ] Calendrier du mois.
+- [ ] Notifications : liste, effacer une, tout effacer, ouvrir l'application.
+
+## Version 0.6 : tout placer, et passer en public
+
+- [ ] Choisir la place de chaque élément : gauche, centre, droite ou masqué.
 - [ ] Enregistrer ses propres ambiances.
-- [ ] Prévenir quand une nouvelle version est disponible. Demande un dépôt public.
+- [ ] Glisser les icônes du dock, y déposer une application ou un dossier.
+- [ ] Prévenir quand une nouvelle version est disponible.
+- [ ] Remplacer l'adresse e-mail dans l'historique des commits, étiquettes comprises.
+- [ ] Choisir une licence, ajouter des captures d'écran, relire `PLAN.md` qui décrit ta machine.
+- [ ] Décider si on signe l'installateur. C'est payant.
 
-## Avant de passer en public
+## Ce que Windows permet
 
-- [ ] Remplacer l'adresse e-mail dans l'historique des commits par l'adresse anonyme de GitHub, étiquette `v0.1.0` comprise.
-- [ ] Choisir une licence.
-- [ ] Ajouter des captures d'écran au mode d'emploi.
-- [ ] Relire `PLAN.md`, qui décrit ta machine et tes applications.
-- [ ] Vérifier le nom « Mode Mac » : « Mac » est une marque d'Apple.
-- [ ] Décider si on signe l'installateur, pour éviter l'avertissement de Windows. C'est payant.
+**Limites à connaître**
+
+- **Les bulles de Windows restent.** On peut refaire la liste des notifications, mais pas la petite bulle qui apparaît, ni l'indicateur des touches de volume.
+- **Les icônes près de l'horloge** n'ont pas d'accès officiel. La flèche continue de montrer celles de Windows.
+- **Envoyer une application vers une autre sortie audio** passe par une fonction non documentée de Windows. Une mise à jour peut la casser ; le volume par application n'est pas concerné.
+- **La touche Windows** demande d'écouter le clavier, ce que certains anti-triche peuvent mal prendre. D'où l'option éteinte par défaut.
+- **La mémoire** : 291 Mo aujourd'hui. On la mesure à chaque version.
+
+## À vérifier sur ton PC
+
+- [ ] Passer une journée avec la 0.1.0.
+- [ ] Redémarrer Windows avec « Lancer au démarrage ».
+- [ ] Débrancher puis rebrancher un écran.
+- [ ] Redémarrer l'Explorateur pendant que le mode est allumé.
+- [ ] Un écran réglé à 125 % ou 150 %.
+
+## Idées pour plus tard
+
+- Aperçu des fenêtres au survol du dock.
+- Icône qui rebondit pendant l'ouverture d'une application.
+- Pastille de notification sur les icônes du dock.
+- Raccourci de secours au choix.

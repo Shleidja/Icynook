@@ -6,6 +6,7 @@
 - **Elements, one screen at a time**: the drawing shows the chosen screen, with each element as it looks and its name. Each style is chosen from a picture.
 - **Make a screen like another one**, in one button, with an Undo.
 - **A click beside the bar no longer makes it vanish**: the glass stays behind the icons.
+- **A video in full screen hides the dock**: it stayed over it when the browser was maximised beforehand.
 
 ## 0.9.1 — 27 December 2026
 

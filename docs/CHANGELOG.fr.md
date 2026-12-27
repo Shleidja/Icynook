@@ -6,6 +6,7 @@
 - **Éléments, un écran à la fois** : le dessin montre l’écran choisi, avec chaque élément tel qu’il est et son nom. Chaque style se choisit sur une image.
 - **Faire un écran comme un autre**, en un bouton, avec Annuler.
 - **Un clic à côté de la barre ne la fait plus disparaître** : le verre reste derrière les icônes.
+- **Une vidéo en plein écran cache le dock** : il restait par-dessus quand le navigateur était agrandi avant.
 
 ## 0.9.1 — 27 décembre 2026
 

@@ -160,9 +160,15 @@ fn screen_of(h: HWND) -> (String, bool) {
         let _ = GetWindowRect(h, &mut r);
         let s = m.monitorInfo.rcMonitor;
         let covers = r.left <= s.left && r.top <= s.top && r.right >= s.right && r.bottom >= s.bottom;
-        // A merely maximised window is not full screen.
-        (text(&m.szDevice), covers && !IsZoomed(h).as_bool())
+        let style = WINDOW_STYLE(GetWindowLongPtrW(h, GWL_STYLE) as u32);
+        (text(&m.szDevice), covers && full_screen(IsZoomed(h).as_bool(), style))
     }
+}
+
+/// A merely maximised window is not full screen, even when it covers the screen. A browser showing a video
+/// in full screen may still say it is maximised, but it has dropped its title bar and its resizing frame.
+fn full_screen(maximized: bool, style: WINDOW_STYLE) -> bool {
+    !maximized || (!style.contains(WS_CAPTION) && !style.contains(WS_THICKFRAME))
 }
 
 /// Open windows, most recent first.
@@ -369,6 +375,10 @@ pub fn merged(windows: Vec<Pin>, mut mine: Vec<Pin>) -> Vec<Pin> {
 }
 
 pub fn check_rules() {
+    assert!(full_screen(false, WS_POPUP), "a game without a frame");
+    assert!(full_screen(true, WS_POPUP), "a maximised browser gone full screen");
+    assert!(!full_screen(true, WS_CAPTION | WS_THICKFRAME), "a maximised window");
+    assert!(!full_screen(true, WS_THICKFRAME), "a maximised window that draws its own title bar");
     let r = |left, top, right, bottom| RECT { left, top, right, bottom };
     let (left, right) = (r(0, 0, 1920, 1000), r(1920, 0, 3200, 700));
     assert_eq!(moved(r(2185, 50, 2985, 650), right, left), r(265, 50, 1065, 650));

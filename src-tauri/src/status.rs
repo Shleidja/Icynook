@@ -20,8 +20,11 @@ pub struct Status {
     pub music: Option<crate::music::Track>,
 }
 
+/// What is worth reading: the rest costs time for nothing, on screen nowhere.
+pub struct Needs { pub badges: bool, pub notices: bool, pub music: bool }
+
 /// COM must be ready on this thread.
-pub fn read() -> Status {
+pub fn read(needs: Needs) -> Status {
     let sound = || -> windows::core::Result<(u32, bool)> {
         unsafe {
             let all: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
@@ -29,5 +32,6 @@ pub fn read() -> Status {
             Ok(((v.GetMasterVolumeLevelScalar()? * 100.0).round() as u32, v.GetMute()?.as_bool()))
         }
     }();
-    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), net: crate::network::current(), notices: crate::notices::count(), marks: crate::taskbar::marks(), music: crate::music::read() }
+    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), net: crate::network::current(), notices: if needs.notices { crate::notices::count() } else { 0 },
+        marks: if needs.badges { crate::taskbar::marks() } else { vec![] }, music: needs.music.then(crate::music::read).flatten() }
 }

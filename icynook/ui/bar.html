@@ -39,6 +39,15 @@
   .search .found { padding: 0 12px 14px; border-top: 1px solid var(--line); max-height: calc(100vh - var(--h) - 130px); overflow-y: auto; scrollbar-width: none; } .search h3 { margin: 0; padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .panel.search .found button { width: 100%; height: 46px; padding: 0 12px; gap: 12px; justify-content: start; font-size: 14px; } .found button[aria-selected=true] { background: var(--hover); }
   .found img, .found i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; } .found i { border-radius: 8px; background: var(--accent); color: var(--on-accent); } .found i.wait { background: var(--well); } .found b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: left; } .found small { max-width: 45%; overflow: hidden; text-overflow: ellipsis; direction: rtl; color: var(--muted); }
+  #date.news::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--rim); }
+  /* Network, screens, notifications and calendar. */
+  .panel.date { width: 372px; } .panel h2 { margin: 0; font-size: 15px; font-weight: 600; flex: 1; }
+  .panel .line > svg { flex: none; } .panel .line > b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .panel .line small { color: var(--muted); font-size: 13px; }
+  .panel input[type=checkbox] { appearance: none; flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: #767a8a; transition: background .2s; } .panel input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .2s; }
+  .panel input[type=checkbox]:checked { background: var(--accent); } .panel input[type=checkbox]:checked::after { left: 21px; }
+  .notes { max-height: 300px; overflow-y: auto; scrollbar-width: none; } .panel .note { display: flex; align-items: center; } .panel .note .open { flex: 1; min-width: 0; height: auto; padding: 8px 0 8px 4px; gap: 12px; justify-content: start; text-align: left; font-weight: 400; } .note img, .note i { flex: none; width: 34px; height: 34px; } .note div { min-width: 0; } .note b, .note span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .note b { font-weight: 600; } .note span { color: var(--muted); }
+  .panel .square { width: 34px; padding: 0; } .panel .rule { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; border-radius: 10px; } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .days .today { background: var(--accent); color: var(--on-accent); font-weight: 600; }
   /* Panels: sound and music. */
   .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
   .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
@@ -70,9 +79,10 @@
     <button id="tray"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <button id="search" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
     <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span></span></button>
-    <button id="net"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="net" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="display" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg></button>
     <button id="sound" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
-    <button id="date"></button>
+    <button id="date" aria-expanded="false"></button>
   </div>
 </header>
 <menu hidden></menu>
@@ -204,7 +214,57 @@
     setTimeout(() => { input.focus(); if (input.value) input.oninput(); });
     return [el('label', {}, drawing('M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20'), input), found];
   };
-  const LIVE = ['sound', 'music'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
+  const link = (textContent, target) => el('button', { className: 'link', textContent, onclick: () => go(target) });
+  const CABLE = 'M4 6h16v10H4zM8 16v3h8v-3M9 6v3M12 6v3M15 6v3', WIFI = 'M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4 4 0 0 1 6 0M12 19.500v0', BLUETOOTH = 'M7 8l10 8-5 4V4l5 4-10 8';
+  PANELS.net = ({ links, wifi, bluetooth, devices }) => {
+    const line = (d, name, ...end) => el('div', { className: 'line' }, drawing(d), el('b', { textContent: name, title: name }), ...end), small = (textContent) => el('small', { textContent });
+    const radio = (kind, d, name, on) => { const c = el('input', { type: 'checkbox', role: 'switch', checked: on, ariaLabel: name }); c.onchange = () => again(invoke('set_radio', { kind, on: c.checked })); return line(d, name, c); };
+    return [...links.map((l) => line(l.wifi ? WIFI : CABLE, l.name, small(l.internet ? t('Connected') : t('No Internet access')))), ...(links.length ? [] : [line(CABLE, t('No connection'))]),
+      ...(wifi === null ? [] : [radio('wifi', WIFI, 'Wi-Fi', wifi), ...(wifi ? [link(t('Choose a Wi-Fi network'), 'ms-availablenetworks:')] : [])]),
+      ...(bluetooth === null ? [] : [radio('bluetooth', BLUETOOTH, 'Bluetooth', bluetooth), ...devices.map((d) => line(BLUETOOTH, d, small(t('Connected'))))]),
+      link(t('Windows network settings'), 'ms-settings:network')];
+  };
+
+  /** Sends the brightness of each screen, one request at a time: screens answer slowly. */
+  const lights = new Map();
+  async function dim(id, value) {
+    const waiting = lights.has(id); lights.set(id, value);
+    if (waiting) return;
+    while (lights.get(id) !== null) { const v = lights.get(id); lights.set(id, null); await invoke('set_brightness', { id, value: v }).catch(console.error); }
+    lights.delete(id);
+  }
+  PANELS.display = (list) => [el('h2', { textContent: t('Brightness') }), ...list.map((l) => {
+    const value = el('output', { textContent: l.value }), range = el('input', { type: 'range', min: 0, max: 100, value: l.value, ariaLabel: t('Brightness of {0}', l.name) });
+    range.oninput = () => { value.textContent = range.value; dim(l.id, Number(range.value)); };
+    return el('div', { className: 'line' }, el('span', { textContent: l.name }), range, value);
+  }), link(t('Windows display settings'), 'ms-settings:display')];
+
+  let month = 0; // months away from this one, in the open calendar
+  function calendar() {
+    const box = el('div'), now = new Date(), info = new Intl.Locale(locale()), start = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay ?? 1;
+    const move = (by, label, d) => el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => { month += by; draw(); } }, drawing(d));
+    const draw = () => {
+      const first = new Date(now.getFullYear(), now.getMonth() + month, 1), title = first.toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+      const day = (i) => new Date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() - start + 7) % 7 + i);
+      box.replaceChildren(el('div', { className: 'line' }, el('h2', { textContent: title[0].toUpperCase() + title.slice(1) }), move(-1, t('Previous month'), 'M14 6l-6 6 6 6'), move(1, t('Next month'), 'M10 6l6 6-6 6')),
+        el('div', { className: 'days' }, ...[0, 1, 2, 3, 4, 5, 6].map((i) => el('span', { className: 'name', textContent: day(i).toLocaleDateString(locale(), { weekday: 'narrow' }) })),
+          ...Array.from({ length: 42 }, (_, i) => { const d = day(i); return el('span', { textContent: d.getDate(), className: d.toDateString() === now.toDateString() ? 'today' : d.getMonth() !== first.getMonth() ? 'other' : '' }); })));
+    };
+    draw();
+    return box;
+  }
+  PANELS.date = ({ allowed, notices, weather }) => {
+    const cross = 'M6 6l12 12M18 6L6 18', clear = (id) => again(invoke('clear_notices', { id }));
+    return [el('div', { className: 'line' }, el('h2', { textContent: t('Notifications') }), ...(notices.length ? [el('button', { textContent: t('Clear all'), onclick: () => clear() })] : [])),
+      el('div', { className: 'notes' }, ...notices.map((n) => { const label = t('Clear the notification of {0}', n.app);
+        return el('div', { className: 'note' }, el('button', { className: 'open', title: [n.title, n.text].join('\n'), onclick: () => { clear(n.id); launch(n.key); } }, lazyIcon(n.key), el('div', {}, el('b', { textContent: n.title || n.app }), el('span', { textContent: n.text || n.app }))), el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => clear(n.id) }, drawing(cross))); })),
+      ...(allowed ? notices.length ? [] : [el('small', { textContent: t('Nothing new') })] : [link(t('Let Icynook read the notifications'), 'ms-settings:privacy-notifications')]),
+      el('hr', { className: 'rule' }), calendar(),
+      ...(weather ? [el('hr', { className: 'rule' }), el('div', { className: 'line' }, el('b', { textContent: weather.city }), el('small', { textContent: `${weather.degrees} °C` }))] : [])];
+  };
+  // Brightness: the button only shows when a screen accepts it.
+  invoke('display').then((l) => { $('#display').hidden = !l.length; layout(); }, () => {});
+  const LIVE = ['sound', 'music', 'net', 'date'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
   /** The button a menu or panel hangs from. The start menu hangs from Icy. */
   const button = (id) => $('#' + (id === 'start' ? 'logo' : id));
   /** Called by the application: a shortcut, the dock or a menu asks for a panel. */
@@ -236,9 +296,10 @@
 
   async function open(id) {
     asked = id;
-    const data = PANELS[id] && await invoke(TYPED.includes(id) ? 'start' : id).catch(() => ({ sound: [], music: null })[id] ?? { apps: [], pinned: [] });
+    const data = PANELS[id] && await invoke(TYPED.includes(id) ? 'start' : id).catch(() => ({ sound: [], display: [], music: null, net: { links: [], wifi: null, bluetooth: null, devices: [] }, date: { allowed: true, notices: [], weather: null } })[id] ?? { apps: [], pinned: [] });
     if (asked !== id) return;
     const fresh = !opened;
+    month = 0;
     if (opened) button(opened).ariaExpanded = false;
     clearTimeout(feeding);
     if (TYPED.includes(id)) invoke('keyboard', { on: true }).catch(console.error); else if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
@@ -257,14 +318,12 @@
     if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
     button(opened).ariaExpanded = false; opened = null; menu.hidden = true; layout();
   }
-  for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music']) {
+  for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'net', 'display', 'date']) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
     // An open menu follows the mouse from one button to the next.
     $('#' + id).onmouseenter = () => { if (opened && opened !== id && !TYPED.includes(opened) && id !== 'search') open(id); };
   }
   $('#tray').onclick = () => act('tray');
-  $('#net').onclick = () => act('quick-settings');
-  $('#date').onclick = () => act('notifications');
   $('#sound').addEventListener('wheel', (e) => {
     if (s.status.volume === null) return;
     s.status.volume = Math.max(0, Math.min(100, s.status.volume - 2 * Math.sign(e.deltaY)));
@@ -286,6 +345,7 @@
     $('#window').hidden = !s.app; $('#window').textContent = t('Window');
     $('#tray').ariaLabel = $('#tray').title = t('Notification icons'); $('#date').title = t('Notifications and calendar');
     const find = $('#search'), home = { left: all[0], center: $('#middle'), right: all[2] }[c.search];
+    $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#date').classList.toggle('news', s.status.notices > 0);
     find.hidden = !home; find.ariaLabel = find.title = $('#search span').textContent = t('Search');
     if (home && find.parentNode !== home) home[c.search === 'left' ? 'append' : 'prepend'](find);
     const { volume, muted, internet, music } = s.status;

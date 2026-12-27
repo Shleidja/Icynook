@@ -118,10 +118,14 @@ pub struct Icy {
     pub events: String,
     /// YYYY-MM-DD, or empty. Never leaves this computer.
     pub birthday: String,
+    /// For the weather. Empty: no weather, and nothing is asked on the Internet.
+    pub city: String,
+    pub latitude: f64,
+    pub longitude: f64,
 }
 
 impl Default for Icy {
-    fn default() -> Self { Self { costume: "auto".into(), mood: "auto".into(), events: "all".into(), birthday: String::new() } }
+    fn default() -> Self { Self { costume: "auto".into(), mood: "auto".into(), events: "all".into(), birthday: String::new(), city: String::new(), latitude: 0.0, longitude: 0.0 } }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -312,7 +312,9 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
 
 /// What every page knows about the looks.
 pub fn look(c: &Config) -> serde_json::Value {
-    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "language": i18n::choose(c.language), "icy": c.icy })
+    let mut icy = serde_json::json!(c.icy);
+    icy["weather"] = crate::weather::now().map_or("", |n| n.sky).into();
+    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "language": i18n::choose(c.language), "icy": icy })
 }
 
 /// The front-most window of a screen covers it: the dock goes away, even when clicking on the other screen.

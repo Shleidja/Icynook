@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 0.5.0 — 27 décembre 2026
+
+- **Panneau Réseau** : connexions, interrupteurs Wi-Fi et Bluetooth, appareils connectés. Ce que ton ordinateur n'a pas n'apparaît pas.
+- **Luminosité** de chaque écran, pour les écrans qui l'acceptent.
+- **Calendrier et notifications** sous l'heure : ouvrir, en effacer une ou tout effacer. Un point sur l'heure signale que quelque chose attend.
+- **Météo** : donne une ville dans les réglages d'Icy, et Icy suit le soleil, la pluie et la neige. Éteinte au départ.
+
 ## 0.4.0 — 27 décembre 2026
 
 - **Menu démarrer** : tes applications épinglées, la liste complète, les réglages, verrouiller, mettre en veille, redémarrer et éteindre. Il s'ouvre depuis Icy.

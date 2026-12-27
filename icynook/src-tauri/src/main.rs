@@ -6,15 +6,19 @@ mod audio;
 mod bar;
 mod config;
 mod desktop;
+mod display;
 mod dock;
 mod glass;
 mod i18n;
 mod launcher;
 mod music;
+mod network;
+mod notices;
 mod settings;
 mod shell;
 mod status;
 mod update;
+mod weather;
 
 use std::{
     io::{self, BufRead, BufReader, Write},
@@ -124,6 +128,7 @@ fn run() {
         .manage(dock::Docks::load())
         .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, bar::bar_action,
             audio::sound, audio::set_sound, audio::use_output, launcher::start, launcher::pin_start, launcher::find_files, launcher::open_link, launcher::power, launcher::keyboard,
+            network::net, network::set_radio, display::display, display::set_brightness, notices::date, notices::clear_notices, weather::set_city,
             music::music, music::cover, music::music_action,
             settings::set_options, settings::set_pins, settings::highlight, settings::set_folders, settings::add_folder, settings::set_icy,
             settings::toggle_mode, settings::set_startup, update::update, update::release_notes])
@@ -156,6 +161,8 @@ fn run() {
             let h6 = h.clone();
             std::thread::spawn(move || launcher::watch_keys(h6));
             std::thread::spawn(|| { apps::com(); let _ = launcher::all_apps(); });
+            let h7 = h.clone();
+            std::thread::spawn(move || weather::watch(h7));
             let h5 = h.clone();
             std::thread::spawn(move || desktop::watch(h5));
             let h4 = h.clone();

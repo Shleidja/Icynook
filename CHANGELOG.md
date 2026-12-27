@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — 27 December 2026
+
+- **Network panel**: connections, Wi-Fi and Bluetooth switches, connected devices. What your computer does not have does not show.
+- **Brightness** of each screen, for the screens that accept it.
+- **Calendar and notifications** under the clock: open, clear one or clear all. A dot on the clock says that something is waiting.
+- **Weather**: give a city in the Icy settings, and Icy follows the sun, the rain and the snow. Off by default.
+
 ## 0.4.0 — 27 December 2026
 
 - **Start menu**: your pinned applications, the whole list, settings, lock, sleep, restart and shut down. Open it from Icy.

@@ -298,5 +298,22 @@ LOCALES.fr = {
   "Game mode": "Mode jeu",
   "Accessibility": "Accessibilité",
   "Privacy and security": "Confidentialité et sécurité",
-  "Windows Update": "Windows Update"
+  "Windows Update": "Windows Update",
+  "City for the weather": "Ville pour la météo",
+  "Icy follows the sun, the rain and the snow. The city is sent to open-meteo.com, nothing else. Empty: no weather.": "Icy suit le soleil, la pluie et la neige. La ville est envoyée à open-meteo.com, rien d’autre. Vide : pas de météo.",
+  "City": "Ville",
+  "City not found": "Ville introuvable",
+  "Connected": "Connecté",
+  "No connection": "Aucune connexion",
+  "Choose a Wi-Fi network": "Choisir un réseau Wi-Fi",
+  "Windows network settings": "Paramètres réseau de Windows",
+  "Brightness": "Luminosité",
+  "Brightness of {0}": "Luminosité de {0}",
+  "Windows display settings": "Paramètres d’affichage de Windows",
+  "Previous month": "Mois précédent",
+  "Next month": "Mois suivant",
+  "Clear all": "Tout effacer",
+  "Clear the notification of {0}": "Effacer la notification de {0}",
+  "Nothing new": "Rien de nouveau",
+  "Let Icynook read the notifications": "Autoriser Icynook à lire les notifications"
 };

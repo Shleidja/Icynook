@@ -1,15 +1,13 @@
 //! The top bar: what its menus and icons do.
 use crate::{apps, dock, shell, warn};
 use tauri::{AppHandle, WebviewWindow};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_A, VK_LWIN, VK_N};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_LWIN;
 
 #[tauri::command]
 pub fn bar_action(app: AppHandle, win: WebviewWindow, action: String) -> Result<(), String> {
     match action.as_str() {
         "windows-start" => shell::press(&[VK_LWIN]),
         "start" | "search" => { crate::launcher::open(&app, &action); }
-        "quick-settings" => shell::press(&[VK_LWIN, VK_A]),
-        "notifications" => shell::press(&[VK_LWIN, VK_N]),
         "tray" => dock::peek(&app),
         "sound-settings" => { std::thread::spawn(|| if let Err(e) = apps::launch("ms-settings:sound") { warn(e) }); }
         "settings" => crate::settings::open(app, Some(win.label().into()), ""),

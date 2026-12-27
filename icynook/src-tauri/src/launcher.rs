@@ -148,7 +148,8 @@ pub fn open_link(target: String) -> std::result::Result<(), String> {
 }
 
 fn allowed(target: &str) -> bool {
-    target.strip_prefix("ms-settings:").is_some_and(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+    target == "ms-availablenetworks:"
+        || target.strip_prefix("ms-settings:").is_some_and(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
         || target.strip_prefix("https://www.google.com/search?q=").is_some_and(|q| q.chars().all(|c| c.is_ascii_alphanumeric() || "%-_.!~*'()".contains(c)))
 }
 

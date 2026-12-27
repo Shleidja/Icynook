@@ -94,11 +94,13 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 ## Version 0.5 : réseau, écran, calendrier et notifications
 
-- [ ] Réseau : Ethernet, Wi-Fi, Bluetooth. Ce que le PC n'a pas n'apparaît pas.
-- [ ] Luminosité de chaque écran.
-- [ ] Calendrier du mois.
-- [ ] Icy suit la météo : soleil, pluie, neige, canicule. Éteint au départ, car il faut donner une ville et interroger un service en ligne.
-- [ ] Notifications : liste, effacer une, tout effacer, ouvrir l'application.
+- [x] Réseau : Ethernet, Wi-Fi, Bluetooth. Ce que le PC n'a pas n'apparaît pas.
+- [x] Luminosité de chaque écran.
+- [x] Calendrier du mois.
+- [x] Icy suit la météo : soleil, pluie, neige, canicule. Éteint au départ, car il faut donner une ville et interroger un service en ligne.
+- [x] Notifications : liste, effacer une, tout effacer, ouvrir l'application.
+
+- [ ] Essayer les interrupteurs Wi-Fi et Bluetooth, et la luminosité sur un portable.
 
 ## Version 0.6 : tout placer, et passer en public
 

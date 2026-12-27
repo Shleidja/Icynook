@@ -86,7 +86,7 @@ const snowflake = (costume, face, weather) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(${day ? k.tilt || 0 : 0} 60 60)">${k.back()}${dot(60, 60, 28, '#f1f8ff', `stroke="${k.edge || BLUE}" stroke-width="4"`)}${dot(43, 68, 3.8, PINK)}${dot(77, 68, 3.8, PINK)}${look}${k.front ? k.front() : ''}${sun && !day ? `<g transform="translate(0 ${k.shades ? -33 : -20})">${shades()}</g>` : ''}</g>${w && !hot && weather !== 'heat' ? w.d() : ''}</svg>`;
 };
 /** Icy right now, with the user's settings. */
-const icyNow = (icy, now = new Date(), weather = '') => {
+const icyNow = (icy, now = new Date(), weather = icy.weather ?? '') => {
   const costume = COSTUMES[icy.costume] ? icy.costume : costumeFor(now, icy.events, icy.birthday);
   return snowflake(costume, FACES[icy.mood] ? icy.mood : faceFor(now.getHours(), costume), weather);
 };

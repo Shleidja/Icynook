@@ -32,7 +32,7 @@ pub fn t(en: &str) -> String {
 pub fn check_rules() {
     let sources = [
         include_str!("../../ui/bar.html"), include_str!("../../ui/dock.html"), include_str!("../../ui/search.js"), include_str!("../../ui/settings.html"),
-        include_str!("main.rs"), include_str!("dock.rs"), include_str!("settings.rs"), include_str!("update.rs"), include_str!("shell.rs"),
+        include_str!("main.rs"), include_str!("weather.rs"), include_str!("dock.rs"), include_str!("settings.rs"), include_str!("update.rs"), include_str!("shell.rs"),
     ];
     assert!(FR.len() > 50, "ui/locales/fr.js is unreadable");
     let mut missing = vec![];

@@ -44,7 +44,7 @@ fn number(v: &str) -> Option<[u32; 3]> {
 fn newer(v: &str, than: &str) -> bool { number(v).zip(number(than)).is_some_and(|(a, b)| a > b) }
 
 /// curl ships with Windows. The token goes through standard input: it does not show in the process list.
-fn curl(url: &str, accept: &str, token: Option<&str>) -> Result<Vec<u8>> {
+pub fn curl(url: &str, accept: &str, token: Option<&str>) -> Result<Vec<u8>> {
     let exe = std::path::Path::new(&std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32\\curl.exe");
     let mut c = Command::new(exe)
         .args(["-qsSfL", "--proto", "=https", "--connect-timeout", "15", "--max-time", "600", "--max-filesize", "100000000", "-H", accept, "-K", "-", url])

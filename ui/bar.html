@@ -648,7 +648,12 @@
     const sheet = $('#sheet'), rim = one && panes.length && !(drawn && joined);
     sheet.hidden = !rim; sheet.classList.toggle('outlined', beside && !!dock.outlined); if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${panes[0][3] - panes[0][1]}px;${side}:${panes[0][1] - drop}px;border-radius:${panes[0][4][0]}px`;
     // No rim across the magnified icons of the dock: a notch in its edge for each. Both pages start at the same left.
-    if (rim && beside && dock.over?.length && !dock.outlined) { const edge = down ? ['0 0', '0', '2px', '100% 0', '100% 100%', '0 100%'] : ['0 100%', '100%', 'calc(100% - 2px)', '100% 100%', '100% 0', '0 0'], [start, at, deep, ...rest] = edge; sheet.style.clipPath = `polygon(${[start, ...dock.over.flatMap(([l, r]) => [l - panes[0][0], r - panes[0][0]].flatMap((x, i) => i ? [`${x}px ${deep}`, `${x}px ${at}`] : [`${x}px ${at}`, `${x}px ${deep}`])), ...rest].join(', ')})`; }
+    // The polygon goes 4px past the box, not to cut the outline shown while this screen is set up.
+    if (rim && beside && dock.over?.length) {
+      const [edge, deep] = down ? ['-4px', '2px'] : ['calc(100% + 4px)', 'calc(100% - 2px)'], back = down ? 'calc(100% + 4px)' : '-4px';
+      const notches = dock.over.flatMap(([l, r]) => [`${l - panes[0][0]}px ${edge}`, `${l - panes[0][0]}px ${deep}`, `${r - panes[0][0]}px ${deep}`, `${r - panes[0][0]}px ${edge}`]);
+      sheet.style.clipPath = `polygon(${[`-4px ${edge}`, ...notches, `calc(100% + 4px) ${edge}`, `calc(100% + 4px) ${back}`, `-4px ${back}`].join(', ')})`;
+    }
     ears.forEach((e) => { e.hidden = true; });
     if (drawn) {
       const from = button(drawn), home = whole ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], round = r * (1 - flat), b = from.getBoundingClientRect();

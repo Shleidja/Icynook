@@ -527,6 +527,8 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
             else if i.windows.len() == 1 { apps::minimize(i.windows[0]) }
             else { apps::focus(*i.windows.last().unwrap()) }
         }
+        // Its own menu, with what it offers. Unknown to us: the icons of Windows, where it is a right click away.
+        ("app", "menu") => { apps::focus(near); if !crate::tray::menu(&i.key) { peek(&app) } }
         // From the notification icons: the window if there is one, otherwise starting it again brings it back.
         ("app", "show") => {
             let open = apps::windows().into_iter().find(|w| apps::stable_exe(&w.exe).eq_ignore_ascii_case(&i.key)).map(|w| w.hwnd);

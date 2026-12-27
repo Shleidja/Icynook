@@ -72,15 +72,20 @@ unsafe extern "system" fn on_message(h: *mut c_void, msg: u32, w: usize, l: isiz
 
 /// Our surfaces have no title bar nor border, but tauri keeps those styles on them, and puts them back at each change:
 /// Windows then sometimes draws a frame around the dock when it moves. Taken away for good, whoever asks for them.
+/// Without a style of its own a window still gets a title bar when it becomes active, hence WS_POPUP. As a tool window,
+/// it runs in the background for Windows: neither in Alt+Tab nor among the applications of Task Manager.
 pub fn frameless(h: *mut c_void) {
     const FRAME: u32 = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
     unsafe extern "system" fn on_style(h: *mut c_void, msg: u32, w: usize, l: isize, _: usize, _: usize) -> isize {
-        if msg == WM_STYLECHANGING && w as i32 == GWL_STYLE { unsafe { (*(l as *mut STYLESTRUCT)).styleNew &= !FRAME } }
+        if msg == WM_STYLECHANGING {
+            let new = unsafe { &mut (*(l as *mut STYLESTRUCT)).styleNew };
+            *new = if w as i32 == GWL_STYLE { *new & !FRAME | WS_POPUP } else { *new & !WS_EX_APPWINDOW | WS_EX_TOOLWINDOW };
+        }
         unsafe { DefSubclassProc(h, msg, w, l) }
     }
     unsafe {
         SetWindowSubclass(h, Some(on_style), 1, 0);
-        SetWindowLongPtrW(h, GWL_STYLE, GetWindowLongPtrW(h, GWL_STYLE));
+        for which in [GWL_STYLE, GWL_EXSTYLE] { SetWindowLongPtrW(h, which, GetWindowLongPtrW(h, which)); }
         SetWindowPos(h, ptr::null_mut(), 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 }

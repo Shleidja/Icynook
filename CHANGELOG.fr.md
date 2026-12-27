@@ -5,6 +5,10 @@
 - **Le gestionnaire des tâches revient** : un clic sur son icône le remontre quand il est réduit, et le réduit. C'est pareil pour toutes les applications qui tournent en administrateur.
 - **Un seul clic suffit** pour ramener une fenêtre qui vient d'être réduite. Le dock la réduisait parfois une deuxième fois.
 - **Un dossier s'ouvre une seule fois** : si Téléchargements, ou un autre dossier du dock, est déjà ouvert, son icône ramène cette fenêtre au lieu d'en ouvrir une autre. Ses fenêtres apparaissent sur sa propre icône, avec leurs aperçus. Pour une autre fenêtre : clic droit > Nouvelle fenêtre.
+- **En arrière-plan** : un clic droit sur une application du panneau de la date ouvre son propre menu, avec ses raccourcis et de quoi la quitter. Le bouton des icônes de Windows est monté à côté du titre.
+- **Plus de barre blanche** en travers de l'écran. Windows dessinait une barre de titre sur nos fenêtres invisibles.
+- **Musique** : la place du titre et de l'artiste suit leur longueur.
+- **Discret** : le dock n'apparaît plus dans Alt+Tab.
 - **Sur le bon écran** : l'Explorateur s'ouvre sur l'écran du dock où tu cliques.
 
 ## 0.7.2 — 27 décembre 2026

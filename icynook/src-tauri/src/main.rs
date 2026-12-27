@@ -18,6 +18,7 @@ mod previews;
 mod settings;
 mod shell;
 mod status;
+mod tray;
 mod update;
 mod weather;
 mod wifi;
@@ -166,6 +167,7 @@ fn run() {
             let h6 = h.clone();
             std::thread::spawn(move || launcher::watch_keys(h6));
             std::thread::spawn(|| { apps::com(); let _ = launcher::all_apps(); });
+            std::thread::spawn(tray::listen);
             let h7 = h.clone();
             std::thread::spawn(move || weather::watch(h7));
             let h5 = h.clone();

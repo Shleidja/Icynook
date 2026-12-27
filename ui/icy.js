@@ -77,16 +77,19 @@ const costumeFor = (d, events = 'all', birthday = '') => {
   return n >= 1221 || n < 320 ? 'winter' : n < 621 ? 'spring' : n < 922 ? 'summer' : 'autumn';
 };
 const faceFor = (hour, costume) => hour < 6 || hour >= 23 ? 'asleep' : hour < 9 ? 'waking' : hour >= 18 ? 'tired' : COSTUMES[costume].joy ? 'happy' : 'day';
-/** The SVG of Icy. Costume and face are independent; `weather` is optional. */
-const snowflake = (costume, face, weather) => {
-  const k = COSTUMES[costume], w = WEATHER[weather], day = face === 'day' || face === 'happy', hot = weather === 'heat' && day, sun = (k.shades || weather === 'sunny') && !k.calm;
+/** What Icy can be instead of blue. A costume with colours of its own keeps them. */
+const COLOURS = { blue: ['Blue', BLUE], sky: ['Light blue', '#8fd6fa'], violet: ['Violet', '#9a70dd'], pink: ['Pink', '#ec7cab'], red: ['Red', '#df4f58'], white: ['White', '#ffffff'] };
+/** The SVG of Icy. Costume and face are independent; `weather` and `colour` are optional. */
+const snowflake = (costume, face, weather, colour) => {
+  const c = (COLOURS[colour] ?? COLOURS.blue)[1], k = COSTUMES[costume], w = WEATHER[weather], day = face === 'day' || face === 'happy', hot = weather === 'heat' && day, sun = (k.shades || weather === 'sunny') && !k.calm;
   const mouth = face === 'happy' ? fill('M53 70 H67 Q66 79 60 79 Q54 79 53 70 Z', NIGHT) : line('M53 73 Q60 80 67 73', NIGHT);
   // Sunglasses: on the nose during the day, pushed up otherwise.
   const look = k.calm ? serene() : sun && day ? shades() + mouth : hot ? eyes() + w.d() : FACES[face].d();
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(${day ? k.tilt || 0 : 0} 60 60)">${k.back()}${dot(60, 60, 28, '#f1f8ff', `stroke="${k.edge || BLUE}" stroke-width="4"`)}${dot(43, 68, 3.8, PINK)}${dot(77, 68, 3.8, PINK)}${look}${k.front ? k.front() : ''}${sun && !day ? `<g transform="translate(0 ${k.shades ? -33 : -20})">${shades()}</g>` : ''}</g>${w && !hot && weather !== 'heat' ? w.d() : ''}</svg>`;
+  // White needs an outline: the glass is often white too.
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"${colour === 'white' ? ' style="filter:drop-shadow(0 0 1px rgba(28,43,74,.75))"' : ''}><g transform="rotate(${day ? k.tilt || 0 : 0} 60 60)">${k.back().replaceAll(BLUE, c)}${dot(60, 60, 28, '#f1f8ff', `stroke="${k.edge || c}" stroke-width="4"`)}${dot(43, 68, 3.8, PINK)}${dot(77, 68, 3.8, PINK)}${look}${k.front ? k.front() : ''}${sun && !day ? `<g transform="translate(0 ${k.shades ? -33 : -20})">${shades()}</g>` : ''}</g>${w && !hot && weather !== 'heat' ? w.d() : ''}</svg>`;
 };
 /** Icy right now, with the user's settings. */
 const icyNow = (icy, now = new Date(), weather = icy.weather ?? '') => {
   const costume = COSTUMES[icy.costume] ? icy.costume : costumeFor(now, icy.events, icy.birthday);
-  return snowflake(costume, FACES[icy.mood] ? icy.mood : faceFor(now.getHours(), costume), weather);
+  return snowflake(costume, FACES[icy.mood] ? icy.mood : faceFor(now.getHours(), costume), weather, icy.colour);
 };

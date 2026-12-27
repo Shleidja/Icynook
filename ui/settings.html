@@ -24,26 +24,51 @@
   .value { flex: none; }
   input[role=switch] { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--off); transition: background .2s; }
   input[role=switch]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .26s cubic-bezier(.3,1.3,.5,1), width .15s; } input[role=switch]:active::after { width: 23px; } input[role=switch]:checked:active::after { left: 18px; }
-  input[role=switch]:checked { background: var(--accent); } input[role=switch]:checked::after { left: 21px; }
+  input[role=switch]:checked { background: var(--accent); box-shadow: inset 0 0 0 1px var(--mark); } input[role=switch]:checked::after { left: 21px; background: var(--on-accent); }
   .mine { display: flex; flex-wrap: wrap; gap: 8px; } .mine:not(:empty) { padding: 0 0 12px; } .mine span { display: flex; border-radius: 9px; background: var(--well); overflow: hidden; } .mine button { height: 32px; padding: 0 12px; } .mine button + button { padding: 0 10px 0 4px; color: var(--muted); } .mine button:hover { background: var(--hover); }
-  .slider { flex: none; display: flex; align-items: center; gap: 10px; } .slider input[type=range] { width: 170px; height: 24px; margin: 0; accent-color: var(--accent); }
+  .slider { flex: none; display: flex; align-items: center; gap: 10px; } .slider input[type=range] { width: 170px; height: 24px; margin: 0; accent-color: var(--mark); }
   .slider input[type=number] { width: 58px; } .slider span { width: 22px; font-size: 13px; color: var(--muted); }
-  input[type=number], input[type=date], input.text { box-sizing: border-box; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
+  input[type=number], input.text { box-sizing: border-box; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
+  .place { flex: none; display: flex; align-items: center; gap: 10px; }
   .choice { position: relative; flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
   .choice button { position: relative; height: 30px; padding: 0 12px; border-radius: 8px; font-weight: 500; font-size: 13px; color: var(--muted); }
   .row.mixed b::after, .tiles.mixed::after { content: attr(data-mixed); display: inline-block; white-space: nowrap; margin-left: 10px; padding: 2px 8px; border-radius: 6px; background: var(--well); font-weight: 400; font-size: 12px; color: var(--muted); } .tiles.mixed::after { grid-column: 1 / -1; margin: 0; justify-self: start; }
   input[type=checkbox]:indeterminate::after { left: 12px !important; }
+  /* Lines that unfold, and results of the search. */
+  button.row { width: 100%; text-align: left; border-radius: 0; } button.row:hover { background: none; } button.row:hover b { color: var(--mark); } .fold svg { flex: none; width: 20px; height: 20px; color: var(--muted); transition: rotate .22s; } .fold[aria-expanded=true] svg { rotate: 180deg; }
+  .inside { interpolate-size: allow-keywords; height: auto; overflow: clip; overflow-clip-margin: 6px; padding-left: 18px; transition: height .28s cubic-bezier(.3,.8,.3,1), opacity .2s, display .28s allow-discrete; } .inside[hidden] { height: 0; opacity: 0; } @starting-style { .settled > .inside { height: 0; opacity: 0; } }
+  .found { animation: found 1.8s !important; border-radius: 8px; } @keyframes found { 0%, 60% { background: var(--hover); box-shadow: 0 0 0 6px var(--hover); } }
+  .inside .tiles { grid-template-columns: repeat(auto-fill, 124px); }
+  nav .find { flex: none; width: 100%; height: 36px; margin-bottom: 8px; padding: 0 10px; border-radius: 10px; }
+  .part { margin-top: 22px; padding-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; } .part h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .month { display: grid; gap: 4px; padding: 4px 0 16px; } .month button { height: 32px; border-radius: 8px; font-size: 13px; } .month button:hover { background: var(--hover); } .month button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .months { grid-template-columns: repeat(6, 1fr); padding-bottom: 6px; } .month.dates { grid-template-columns: repeat(11, 1fr); font-variant-numeric: tabular-nums; }
+  .portrait { display: grid; place-items: center; padding: 4px 0 14px; } .portrait svg { width: 108px; height: 108px; }
+  .grid .more { color: var(--muted); } .grid .more svg { box-sizing: border-box; width: 44px; height: 44px; padding: 10px; border-radius: 12px; border: 1.5px dashed var(--off); }
+  .quiet { background: var(--well) !important; color: var(--text) !important; } .says { margin: 0 0 14px; line-height: 20px; color: var(--muted); }
+  /* The welcome: the same rows, alone in the window. */
+  .welcome nav { display: none; } .welcome main { padding: 44px max(40px, calc(50% - 310px)) 20px; display: flex; flex-direction: column; } .welcome h1 { font-size: 26px; line-height: 34px; } .welcome #content { flex: 1; display: flex; flex-direction: column; } .welcome .tiles { grid-template-columns: repeat(3, 1fr); }
+  footer { margin-top: auto; padding: 16px 0 4px; display: flex; align-items: center; gap: 8px; } footer .steps { margin-right: auto; font-size: 13px; color: var(--muted); }
   .choice button[aria-pressed=true] { color: var(--text); } .choice button:hover { color: var(--text); }
-  .colors { flex: none; display: flex; align-items: center; gap: 8px; } .colors button, .colors input { width: 28px; height: 28px; border-radius: 50%; } .colors button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
-  .colors input { appearance: none; border-radius: 8px !important; border: 0; padding: 0; background: none; margin-left: 6px; } .colors input::-webkit-color-swatch-wrapper { padding: 0; } .colors input::-webkit-color-swatch { border-radius: 8px; border: 1px solid var(--text); }
+  .colors { flex: none; display: flex; align-items: center; gap: 8px; } .colors button { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); } .colors button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
+  .colors .other { margin-left: 6px; background: conic-gradient(#e5484d, #f5a623, #46a758, #2f9fd0, #6e56cf, #d94f8a, #e5484d); }
+  .picker[hidden] { display: none; } .picker { padding: 4px 0 16px; border: 0; align-items: stretch; } .picker > div:last-child { flex: 1; display: flex; flex-direction: column; justify-content: space-between; } .picker .text { width: 110px; font-variant-numeric: tabular-nums; }
+  .shade { position: relative; flex: none !important; width: 260px; height: 130px; border-radius: 12px; touch-action: none; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--hue) 100% 50%)); } .shade i { position: absolute; left: var(--x); top: var(--y); width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--now); box-shadow: 0 0 0 2px #fff, 0 1px 5px 2px rgba(0,0,0,.45); }
+  .hue { appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red) center / 100% 12px no-repeat; border-radius: 6px; } .hue::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
   .grid { padding: 4px 0 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
   .grid button { min-width: 0; padding: 8px 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
-  .grid button:hover { background: var(--well); } .grid button[aria-pressed=true] { background: var(--well); box-shadow: inset 0 0 0 2px var(--accent); } .kept button[aria-pressed=true] { box-shadow: none; } .kept button[aria-pressed=false] canvas { opacity: .4; }
-  .grid button.target { box-shadow: inset 3px 0 0 var(--accent) !important; }
+  .grid button:hover { background: var(--well); } .grid button[aria-pressed=true] { background: var(--well); box-shadow: inset 0 0 0 2px var(--mark); } .kept button[aria-pressed=true] { box-shadow: none; } .kept button[aria-pressed=false] canvas { opacity: .4; }
+  .grid button.target { box-shadow: inset 3px 0 0 var(--mark) !important; }
   .grid canvas { width: 44px; height: 44px; } .grid svg { width: 60px; height: 60px; } .grid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A small screen: one click puts the dock along any of its edges. */
+  .spots { position: relative; flex: none; width: 272px; height: 153px; margin: 8px 0; border-radius: 12px; background: #7b92ba; box-shadow: inset 0 0 0 1px var(--line); } .dark .spots { background: #4a5a80; }
+  .spots button { position: absolute; display: grid; place-items: center; width: 68px; height: 26px; translate: -50% -50%; border-radius: 8px; } .spots .side { width: 26px; height: 38px; }
+  .spots button::before { content: ""; width: 52px; height: 9px; border-radius: 5px; background: rgba(244,246,251,.4); transition: background .15s, scale .2s; } .spots .side::before { width: 9px; height: 30px; }
+  .spots button:hover::before { background: rgba(244,246,251,.75); } .spots button[aria-pressed=true]::before { background: #fff; scale: 1.15; box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(8,10,24,.4); }
+  .range { margin: 16px 0 10px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Pictures of the layouts and of the presets. */
   .tiles { padding: 4px 0 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
-  .tiles button { padding: 8px 8px 10px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; } .tiles button:hover { background: var(--well); } .tiles button[aria-pressed=true] { background: var(--well); box-shadow: inset 0 0 0 2px var(--accent); }
+  .tiles button { padding: 8px 8px 10px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; } .tiles button:hover { background: var(--well); } .tiles button[aria-pressed=true] { background: var(--well); box-shadow: inset 0 0 0 2px var(--mark); }
   .tiles svg { display: block; width: 100%; border-radius: 8px; background: #7b92ba; } .dark .tiles svg { background: #4a5a80; } .tiles path { fill: #f4f6fb; transition: translate .3s cubic-bezier(.3,1.3,.5,1); } .tiles .hill { fill: #33446b; } .tiles button:hover path:not(.hill) { translate: 0 var(--hop, -3px); }
   /* The language list: a genuine list, with its flags. */
   select, ::picker(select) { appearance: base-select; } select { flex: none; width: 230px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); color: var(--text); font: inherit; font-weight: 500; align-items: center; transition: background .15s; } select:hover { background: var(--hover); }
@@ -65,19 +90,20 @@
 <script src="locales/fr.js"></script>
 <script src="icons.js"></script>
 <script src="icy.js"></script>
+<script src="search.js"></script>
 <script>
   const content = $('#content'), nav = $('nav'), alertBox = $('[role=alert]');
   const run = (name, args) => invoke(name, args).then(() => { alertBox.textContent = ''; }, (e) => { alertBox.textContent = t('Setting refused: {0}', e); follow_(); }); // back to the values that still apply
   const images = new Map();
   const PRESETS = {
-    centred: { size: 52, zoom: 125, neighbours: 1, position: 'bottom', opacity: 45, auto_hide: false, bar: true, edge: 'one', search: 'left' },
-    full: { size: 52, zoom: 125, neighbours: 1, position: 'bottom', opacity: 45, auto_hide: false, bar: true, edge: 'top', search: 'right' },
-    discreet: { size: 40, zoom: 100, neighbours: 0, position: 'left', opacity: 45, auto_hide: false, bar: true, edge: 'top', search: 'right' },
-    gaming: { size: 44, zoom: 115, neighbours: 0, position: 'bottom', opacity: 30, auto_hide: true, bar: false },
+    discreet: { size: 40, zoom: 100, neighbours: 0, position: 'left', align: 'center', opacity: 45, auto_hide: false, bar: true, edge: 'top', search: 'right' },
+    gaming: { size: 44, zoom: 115, neighbours: 0, position: 'bottom', align: 'center', opacity: 30, auto_hide: true, bar: false },
   };
-  const ACCENTS = ['#2f62b5', '#b0405a', '#2f6f55', '#7a4fa8', '#9a5418'];
+  const ACCENTS = [['#2f62b5', () => t('Blue')], ['#6bbcf2', () => t('Light blue')], ['#7b4fc9', () => t('Violet')], ['#d94f8a', () => t('Pink')], ['#26408f', () => t('Blue of the flag')], ['#ffffff', () => t('White')], ['#d8343f', () => t('Red')]];
   let took = null; // what the last import from Windows did
   let s = null, tab = 'layout', screen_ = null, shape = '', followers = [];
+  let finder = null, index = null, indexing = false, wanted = null, step = 0; // the search field, all the rows it knows, the row to show, the step of the welcome
+  const unfolded = new Set(), dropped = new Set(); // lines unfolded, and what was just removed from a dock: both until the window or the section changes
 
   // Settings go to one screen, or to all of them. Read for all, a value may not be the same everywhere.
   let reading = null;
@@ -98,10 +124,10 @@
     if (!mark.placed) mark.style.transition = 'none';
     mark.style.opacity = to ? 1 : 0;
     if (to) { mark.style.translate = `${to.offsetLeft}px ${to.offsetTop}px`; mark.style.width = to.offsetWidth + 'px'; mark.style.height = to.offsetHeight + 'px'; }
-    if (!mark.placed) { mark.offsetWidth; mark.style.transition = ''; mark.placed = !!to; }
+    if (!mark.placed) { mark.offsetWidth; mark.style.transition = ''; mark.placed = !!to?.offsetWidth; }
   }
   /** Shows a row only while it has an effect. */
-  const when = (test, n) => { follow(() => { n.hidden = !each(test).some(Boolean); }); return n; };
+  const when = (test, n, why) => { n.why = why; follow(() => { n.hidden = !each(test).some(Boolean); }); return n; }; // `why`: what the search says of it meanwhile
   function row(title, help = '', field = '') {
     const small = el('small');
     follow(() => { small.textContent = typeof help === 'function' ? help() : help; small.hidden = !small.textContent; });
@@ -121,6 +147,7 @@
   }
   // Pieces of glass on a small screen: left, top, width, and height when it is a vertical dock.
   const drawn = (pieces) => `<svg viewBox="0 0 128 72" aria-hidden="true"><path class="hill" d="M0 72V50L30 26l22 20 26-28 50 40v14z"/>${pieces.map(([x, y, w, h = 9]) => { const r = Math.min(w, h) / 2; return `<path style="--hop:${h > 9 ? 0 : y < 30 ? 3 : -3}px" d="M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z"/>`; }).join('')}</svg>`;
+  const drawing = (d) => { const n = el('i'); n.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; return n.firstChild; };
   const TOP = [[5, 5, 26, 7], [94, 5, 29, 7]], DOCK = [38, 58, 52];
   function tiles(label, options, read, write) {
     return varies(el('div', { className: 'tiles', role: 'group', ariaLabel: label }, ...options.map(([v, name, pieces]) => {
@@ -155,28 +182,49 @@
     follow(() => { if (waiting || range.matches(':active')) return; range.value = dock()[key]; if (document.activeElement !== exact) number(); });
     return varies(row(title, help, el('div', { className: 'slider' }, range, exact, el('span', { textContent: unit }))), () => dock()[key]);
   }
+  /** The twelve places of the dock, on a drawing of the screen. */
+  function spots() {
+    const SIDES = { top: t('Top'), bottom: t('Bottom'), left: t('Left'), right: t('Right') }, side = (p) => p === 'left' || p === 'right';
+    const name = (p, a) => `${SIDES[p]}, ${(a === 'center' ? t('Centre') : SIDES[side(p) ? { start: 'top', end: 'bottom' }[a] : { start: 'left', end: 'right' }[a]]).toLowerCase()}`;
+    const box = el('div', { className: 'spots', role: 'group', ariaLabel: t('Position of the dock') }, ...Object.keys(SIDES).flatMap((p) => ['start', 'center', 'end'].map((a, i) => {
+      const along = [[19, 50, 81], [27, 50, 73]][+side(p)][i], b = el('button', { className: side(p) ? 'side' : '', title: name(p, a), ariaLabel: name(p, a), onclick: () => setDock({ position: p, align: a }) });
+      b.style.left = side(p) ? (p === 'left' ? 6 : 94) + '%' : along + '%'; b.style.top = side(p) ? along + '%' : (p === 'top' ? 10 : 90) + '%';
+      follow(() => { b.ariaPressed = !mixed(at) && dock().position === p && dock().align === a; });
+      return b;
+    })));
+    const at = () => [dock().position, dock().align];
+    return varies(row(t('Position of the dock'), () => mixed(at) ? t('Click a place on the drawing') : `${name(...at())}. ${t('Click a place on the drawing')}`, box), at);
+  }
   const info = (title, help, text) => row(title, help, el('span', { className: 'value', textContent: text }));
 
-  /** What the dock keeps, in its order, then the rest. `kind`: app or folder. */
-  function keepGrid(kind, field, command, arg) {
+  /** Icons are only asked for once they show: the start menu has hundreds. */
+  const looked = new IntersectionObserver((list) => list.forEach(({ isIntersecting, target: b }) => {
+    if (!isIntersecting) return;
+    looked.unobserve(b); const key = b.dataset.key;
+    if (!images.has(key)) images.set(key, invoke('icon', { key }).then(prepareIcon));
+    images.get(key).then(({ image }) => b.querySelector('canvas').getContext('2d').drawImage(image, 0, 0), () => images.delete(key));
+  }));
+  /** What the dock keeps, in its order, then the rest. `kind`: app or folder. `other`: a list that is not the one of a dock. */
+  function keepGrid(kind, field, command, arg, other) {
     const g = el('div', { className: 'grid kept' });
     let seen = '', held = null;
+    const tile = (key, name, d, onclick, open) => { const b = el('button', { className: 'more', title: name, onclick, ariaExpanded: open ?? null }, drawing(d), el('span', { textContent: name })); b.dataset.key = key; return b; };
     // On every screen, each dock keeps the rest of its own list.
-    const keep = async (change) => { for (const id of s.same_apps ? [main()] : ids()) await run(command, { screen: id, [arg]: change(s.docks[id][field]) }); };
+    const keep = other?.keep ?? (async (change) => { for (const id of same_()) await run(command, { screen: id, [arg]: change(s.docks[id][field]) }); });
     const move = (key, to) => keep((list) => { if (!list.includes(key)) return list; const l = list.filter((c) => c !== key); l.splice(Math.max(0, to), 0, key); return l; });
     follow(() => {
-      const kept = dock()[field], by = new Map(s.candidates.filter((c) => c.kind === kind).map((c) => [c.key, c]));
-      const others = [...by.values()].filter((c) => !kept.includes(c.key)).sort((a, b) => a.name.localeCompare(b.name, language));
-      const sign = JSON.stringify([kept, others.map((c) => c.key)]);
+      if (indexing || other && !other.kept()) return;
+      const kept = other ? other.kept() : dock()[field], by = new Map((other ? other.all() : s.candidates.filter((c) => c.kind === kind)).map((c) => [c.key, c]));
+      const open = unfolded.has(kind), others = [...by.values()].filter((c) => !kept.includes(c.key) && (open || dropped.has(c.key))).sort((a, b) => a.name.localeCompare(b.name, language));
+      const sign = JSON.stringify([kept, others.map((c) => c.key), open]);
       if (sign === seen) return;
       seen = sign;
       const focus = document.activeElement?.dataset?.key;
       g.replaceChildren(...[...kept.map((c) => by.get(c)).filter(Boolean), ...others].map((it) => {
         const on = kept.includes(it.key), rank = kept.indexOf(it.key), v = el('canvas', { width: ICON, height: ICON });
-        const b = el('button', { title: it.name, ariaPressed: on, draggable: on, onclick: () => keep((list) => on ? list.filter((c) => c !== it.key) : list.includes(it.key) ? list : [...list, it.key]) }, v, el('span', { textContent: it.name }));
+        const b = el('button', { title: it.name, ariaPressed: on, draggable: on, onclick: () => { if (on) dropped.add(it.key); keep((list) => on ? list.filter((c) => c !== it.key) : list.includes(it.key) ? list : [...list, it.key]); } }, v, el('span', { textContent: it.name }));
         b.dataset.key = it.key;
-        if (!images.has(it.key)) images.set(it.key, invoke('icon', { key: it.key }).then(prepareIcon));
-        images.get(it.key).then(({ image }) => v.getContext('2d').drawImage(image, 0, 0), () => images.delete(it.key));
+        looked.observe(b);
         if (on) {
           b.ondragstart = (e) => { held = it.key; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.name); };
           b.ondragover = (e) => { if (held && held !== it.key) { e.preventDefault(); b.classList.add('target'); } };
@@ -186,23 +234,70 @@
           b.onkeydown = (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (e.altKey && by) { e.preventDefault(); if (rank + by >= 0 && rank + by < kept.length) move(it.key, rank + by); } };
         }
         return b;
-      }));
+      }), ...(open && kind === 'folder' ? [tile('folder+', t('Other folder…'), 'M4 7.500a2 2 0 0 1 2-2h3.500l2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 11v5M9.500 13.500h5', () => run('add_folder', { screens: same_() }))] : []),
+      tile(kind + '?', open ? t('Less') : t('Add…'), open ? 'M7 14.500l5-5 5 5' : 'M12 6v12M6 12h12', () => { if (!unfolded.delete(kind)) unfolded.add(kind); follow_(); }, open));
       if (focus) [...g.children].find((b) => b.dataset.key === focus)?.focus();
     });
     return g;
   }
 
+  let refresh = null; // the start menu may change its pins while this window is behind
+  addEventListener('focus', () => refresh?.());
+
+  /** The applications at the front of the start menu. The command of the menu itself gives them, with all the other ones. */
+  function startGrid() {
+    let now = null;
+    let turn = 0; // an answer asked for before the last change is late
+    const read = () => { const asked = turn; return invoke('start').then((n) => { if (asked === turn) { now = n; follow_(); } }, (e) => { alertBox.textContent = e; }); };
+    if (!indexing) { read(); refresh = read; }
+    return keepGrid('start', '', '', '', {
+      kept: () => now?.pinned.map((p) => p.key),
+      // The same application may be known by its file and by its place in the start menu.
+      all: () => [...now.pinned, ...now.apps.filter((a) => !now.pinned.some((p) => p.key === a.key || p.name === a.name))],
+      keep: (change) => {
+        const by = new Map([...now.apps, ...now.pinned].map((p) => [p.key, p])), keys = change(now.pinned.map((p) => p.key));
+        now = { ...now, pinned: keys.map((k) => by.get(k)).filter(Boolean) }; turn++; follow_();
+        return run('set_start', { keys }).then(read);
+      },
+    });
+  }
+
+  /** The day of the birthday. Icy celebrates it every year: no year to look for. */
+  function birthday() {
+    const now = () => s.look.icy.birthday, day = (m, d) => `2000-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, written = (m, d, how) => new Date(2000, m - 1, d).toLocaleDateString(language, how);
+    let month = 0, seen = '';
+    const months = el('div', { className: 'month months', role: 'group', ariaLabel: t('Month') }), dates = el('div', { className: 'month dates', role: 'group', ariaLabel: t('Day') });
+    months.append(...Array.from({ length: 12 }, (_, i) => { const b = el('button', { textContent: written(i + 1, 1, { month: 'short' }), title: written(i + 1, 1, { month: 'long' }), onclick: () => { month = i + 1; follow_(); } }); follow(() => { b.ariaPressed = month === i + 1; }); return b; }));
+    const none = el('button', { className: 'button quiet', textContent: t('Remove the date'), onclick: () => setIcy({ birthday: '' }) }), last = row('', '', none);
+    follow(() => {
+      if (now() !== seen) { seen = now(); month = Number(seen.slice(5, 7)) || month; }
+      month ||= new Date().getMonth() + 1; last.hidden = !now();
+      const sign = month + now();
+      if (dates.sign === sign) return;
+      const focus = dates.contains(document.activeElement) ? document.activeElement.textContent : '';
+      dates.sign = sign;
+      dates.replaceChildren(...Array.from({ length: new Date(2000, month, 0).getDate() }, (_, i) => { const at = day(month, i + 1); return el('button', { textContent: i + 1, title: written(month, i + 1, { day: 'numeric', month: 'long' }), ariaPressed: now().slice(5) === at.slice(5), onclick: () => setIcy({ birthday: at }) }); }));
+      if (focus) dates.children[focus - 1]?.focus();
+    });
+    return fold('birthday', t('Your birthday'), () => now() ? written(Number(now().slice(5, 7)), Number(now().slice(8, 10)), { day: 'numeric', month: 'long' }) : t('Stays on this computer'), months, dates, last);
+  }
+
+  /** The colour of Icy, among a few. */
+  const icyColour = () => row(t('Colour of Icy'), t('A costume with its own colours keeps them'), el('div', { className: 'colors', role: 'group' }, ...Object.entries(COLOURS).map(([id, [name, c]]) => {
+    const b = el('button', { title: t(name), ariaLabel: t(name), onclick: () => setIcy({ colour: id }) }); b.style.background = c;
+    follow(() => { b.ariaPressed = (COLOURS[s.look.icy.colour] ? s.look.icy.colour : 'blue') === id; });
+    return b;
+  })));
+
   /** Costumes or moods, drawn. `table` comes from icy.js. */
-  function pictures(title, automatic, key, table, draw) {
-    const g = el('div', { className: 'grid' }, ...['auto', ...Object.keys(table)].map((id) => {
+  function pictures(key, title, automatic, table, draw) {
+    const now = () => s.look.icy[key];
+    const g = el('div', { className: 'grid' }, ...(indexing ? [] : ['auto', ...Object.keys(table)]).map((id) => {
       const name = id === 'auto' ? automatic : t(table[id].name), b = el('button', { title: name + (table[id]?.when ? `, ${t(table[id].when)}` : ''), onclick: () => setIcy({ [key]: id }) });
-      b.innerHTML = id === 'auto' ? icyNow({ ...s.look.icy, [key]: 'auto' }) : draw(id);
-      b.append(el('span', { textContent: name }));
-      follow(() => { b.ariaPressed = s.look.icy[key] === id; });
+      follow(() => { const i = id === 'auto' ? icyNow({ ...s.look.icy, [key]: 'auto' }) : draw(id); if (b.last !== i) { b.innerHTML = b.last = i; b.append(el('span', { textContent: name })); } b.ariaPressed = now() === id; });
       return b;
     }));
-    const now = () => s.look.icy[key];
-    return [row(title, () => now() === 'auto' ? automatic : [t(table[now()].name), table[now()].when && t(table[now()].when)].filter(Boolean).join(', ')), g];
+    return fold(key, title, () => now() === 'auto' ? automatic : !table[now()] ? '' : [t(table[now()].name), table[now()].when && t(table[now()].when)].filter(Boolean).join(', '), g);
   }
 
   /** Release notes: "## " headings, "- " lines, **bold** and `code`. Nothing else is interpreted. */
@@ -219,158 +314,305 @@
   /** The user's own presets: the look and the settings of a dock, without its applications. */
   function presets() {
     const box = el('div', { className: 'mine' }), name = el('input', { type: 'text', className: 'text', maxLength: 40, placeholder: t('Name'), ariaLabel: t('Name') });
-    const save = () => { const { pins, folders, ...mine } = dock(); return run('save_preset', { name: name.value, preset: { dock: mine, look: { theme: s.look.theme, material: s.look.material, accent: s.look.accent } } }).then(() => { if (!alertBox.textContent) name.value = ''; }); };
+    const save = () => { const { pins, folders, explorer, trash, ...mine } = dock(); return run('save_preset', { name: name.value, preset: { dock: mine, look: { theme: s.look.theme, material: s.look.material, accent: s.look.accent, symbols: s.look.symbols } } }).then(() => { if (!alertBox.textContent) name.value = ''; }); };
     name.onkeydown = (e) => { if (e.key === 'Enter') save(); };
     follow(() => box.replaceChildren(...Object.entries(s.presets).map(([n, p]) => el('span', {}, el('button', { textContent: n, onclick: () => setDock(p.dock).then(() => set(p.look)) }), el('button', { textContent: '×', title: t('Delete {0}', n), ariaLabel: t('Delete {0}', n), onclick: () => run('delete_preset', { name: n }) })))));
     return [row(t('Your presets'), t('Keeps the settings and the look of this dock, not its applications'), el('div', { className: 'slider' }, name, el('button', { className: 'button', textContent: t('Save'), onclick: save }))), box];
   }
 
+  const layouts = () => tiles(t('Layout'), [['one', t('One piece'), [[16, 58, 96]]], ['near', t('Three pieces'), [[14, 58, 16], [34, 58, 58], [96, 58, 20]]], ['bottom', t('At both ends'), [[5, 58, 16], DOCK, [103, 58, 20]]], ['top', t('Top bar'), [...TOP, DOCK]], ['none', t('Dock alone'), [DOCK]]],
+    () => dock().bar ? dock().edge : 'none', (v) => setDock(v === 'none' ? { bar: false } : { bar: true, edge: v }));
+
+  /** Rows that few people need, behind one line. */
+  function fold(id, title, help, ...rows) {
+    const head = row(title, help, drawing('M6 9.500l6 6 6-6')), inside = el('div', { className: 'inside' }, ...rows), b = el('button', { className: 'row fold', onclick: () => { if (!unfolded.delete(id)) unfolded.add(id); inside.hidden = !unfolded.has(id); follow_(); } }, ...head.childNodes);
+    inside.dataset.fold = b.dataset.fold = id; inside.hidden = !unfolded.has(id); // at once: the marks inside are placed by what they measure
+    follow(() => { b.hidden = rows.every((n) => n.hidden); inside.hidden = b.hidden || !unfolded.has(id); b.ariaExpanded = !inside.hidden; });
+    b.why = rows.find((n) => n.why)?.why;
+    const both = document.createDocumentFragment(); both.append(b, inside); return both;
+  }
+
+  function takeOver() {
+    return row(t('Pinned in Windows'), () => took ?? t('Takes over the applications of the Windows taskbar, in the same order. Yours stay after them.'), el('button', { className: 'button', textContent: t('Take over'), onclick: async () => {
+      let n = 0;
+      try { for (const screen of same_()) n = await invoke('take_pins', { screen }); alertBox.textContent = ''; } catch (e) { alertBox.textContent = t('Setting refused: {0}', e); return; }
+      took = n ? t('Taken over: {0}', n) : t('No application pinned in the taskbar was found'); follow_(); setTimeout(() => { took = null; follow_(); }, 6000);
+    } }));
+  }
+
+  /** The main colours, then any other one: a square for its strength, a line for its hue, or its code. */
+  function colours() {
+    const hex = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+    const mix = (h, d, v) => hex([5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return v - v * d * Math.max(0, Math.min(k, 4 - k, 1)); }));
+    const split = (code) => { const c = rgb(code).map((v) => v / 255), v = Math.max(...c), d = v - Math.min(...c), [r, g, b] = c; return [d ? 60 * (v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4) : null, v ? d / v : 0, v]; };
+    let [h, d, v] = [220, .7, .7], sent = '', waiting = 0;
+    const more = el('button', { className: 'other', title: t('Other colour'), ariaLabel: t('Other colour'), onclick: () => { if (!unfolded.delete('colour')) unfolded.add('colour'); follow_(); } });
+    const square = el('div', { className: 'shade', tabIndex: 0, role: 'slider', ariaLabel: t('Strength of the colour'), ariaValueMin: 0, ariaValueMax: 100 }, el('i')), hue = el('input', { type: 'range', className: 'hue', min: 0, max: 359, ariaLabel: t('Hue') });
+    const code = el('input', { type: 'text', className: 'text', maxLength: 7, spellcheck: false, ariaLabel: t('Code of the colour') });
+    const paint = () => { square.style.setProperty('--hue', h); square.style.setProperty('--x', d * 100 + '%'); square.style.setProperty('--y', (1 - v) * 100 + '%'); square.style.setProperty('--now', mix(h, d, v)); square.ariaValueNow = Math.round(d * 100); square.ariaValueText = mix(h, d, v); hue.value = h; if (document.activeElement !== code) code.value = mix(h, d, v); };
+    const change = (...to) => { [h, d, v] = to; sent = mix(h, d, v); paint(); clearTimeout(waiting); waiting = setTimeout(() => { waiting = 0; set({ accent: sent }); }, 90); };
+    const at = (e) => { const r = square.getBoundingClientRect(), part = (x, l) => Math.max(0, Math.min(1, x / l)); change(h, part(e.clientX - r.left, r.width), 1 - part(e.clientY - r.top, r.height)); };
+    square.onpointerdown = (e) => { square.setPointerCapture(e.pointerId); at(e); }; square.onpointermove = (e) => { if (square.hasPointerCapture(e.pointerId)) at(e); };
+    square.onkeydown = (e) => { const [x, y] = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, .02], ArrowDown: [0, -.02] }[e.key] ?? []; if (x === undefined) return; e.preventDefault(); const in_ = (n) => Math.max(0, Math.min(1, n)); change(h, in_(d + x), in_(v + y)); };
+    hue.oninput = () => change(Number(hue.value), d, v);
+    code.oninput = () => { const c = '#' + code.value.trim().replace(/^#/, '').toLowerCase(); if (/^#[0-9a-f]{6}$/.test(c)) { const [a, b, e] = split(c); [h, d, v] = [a ?? h, b, e]; sent = c; paint(); set({ accent: c }); } };
+    code.onblur = () => { code.value = sent || s.look.accent; };
+    const box = el('div', { className: 'row picker' }, square, el('div', {}, hue, code));
+    follow(() => {
+      const own = !ACCENTS.some(([c]) => c === s.look.accent); more.ariaPressed = own; more.ariaExpanded = unfolded.has('colour'); box.hidden = !unfolded.has('colour');
+      if (!waiting && s.look.accent !== sent) { const [a, b, e] = split(s.look.accent); [h, d, v] = [a ?? h, b, e]; sent = s.look.accent; paint(); }
+    });
+    return [row(t('Main colour'), '', el('div', { className: 'colors', role: 'group' }, ...ACCENTS.map(([c, name]) => { const b = el('button', { title: name(), ariaLabel: name(), onclick: () => set({ accent: c }) }); b.style.background = c; follow(() => { b.ariaPressed = s.look.accent === c; }); return b; }), more)), box];
+  }
+
+  function updates() {
+    const b = el('button', { className: 'button', onclick: () => invoke('update', { action: s.update.available ? 'install' : 'check' }) });
+    const fresh = el('div'), past = el('div'); let seen = null;
+    const range = (from, to) => el('p', { className: 'range', textContent: `${from} → ${to}` });
+    const after = (v, than) => { const [a, b] = [v, than].map((x) => x.split('.').map(Number)), i = a.findIndex((n, i) => n !== b[i]); return i >= 0 && a[i] > b[i]; };
+    /** What came with the last update, from the version before it. The older ones a few at a time. */
+    const history = (text) => {
+      const all = text.split(/\r?\n(?=## )/).filter((x) => x.startsWith('## ')), from = s.came_from, updated = /^\d+\.\d+\.\d+$/.test(from) && after(s.version, from);
+      let n = Math.max(1, updated ? all.filter((x) => after(x.slice(3).split(' ')[0], from)).length : 1);
+      const list = el('div', {}, notes(all.slice(0, n).join('\n'))), older = el('button', { className: 'button quiet', textContent: t('Older versions'), onclick: () => { list.append(notes(all.slice(n, n += 3).join('\n'))); older.hidden = n >= all.length; } });
+      older.hidden = n >= all.length; past.replaceChildren(...(updated ? [range(from, s.version)] : []), list, older);
+    };
+    follow(() => {
+      const a = s.update.available; b.textContent = a ? t('Install') : t('Check now'); b.disabled = ['checking', 'downloading'].includes(s.update.state);
+      if (unfolded.has('notes') && !past.asked && !indexing) { past.asked = true; invoke('release_notes').then(history); }
+      if ((a?.version ?? '') === seen) return;
+      seen = a?.version ?? ''; fresh.replaceChildren(...(a ? [range(s.version, seen), notes(a.notes)] : []));
+    });
+    const states = { checking: t('Checking…'), latest: t('You have the latest version'), downloading: t('Downloading… Icynook will close, then come back') };
+    const l = row(t('Updates'), () => { const v = s.update.available ? t('Version {0} is ready', s.update.available.version) : t('Version {0}', s.version), more = s.update.state === 'error' ? t('Failed: {0}', s.update.error) : states[s.update.state]; return more ? `${v}. ${more}` : v; }, b);
+    return [l, fresh,
+      choice(t('Installation'), () => ({ ask: t('A pink dot shows on Icy'), auto: t('At startup, or after ten minutes away from the computer'), never: t('Icynook does not look for anything by itself') })[s.updates],
+        [['ask', t('When I want')], ['auto', t('Automatic')], ['never', t('Never')]], () => s.updates, (updates) => set({ updates })),
+      fold('notes', t('What changed'), t('Since your last update, then the older versions'), past)];
+  }
+
   const same = (preset) => Object.entries(preset).every(([k, v]) => dock()[k] === v);
-  // Tab: [title, set per screen, rows].
+  const same_ = () => s.same_apps ? [main()] : ids();
+  // Section: [title, set per screen (null: a part of it), rows]. The welcome is not in the list on the left.
   const TABS = {
     layout: [() => t('Layout'), true, () => {
-      const low = () => dock().bar && dock().edge !== 'top', top = () => dock().bar && dock().edge === 'top', any = () => dock().bar;
-      const WHERE = [['search', t('Search')], ['music', t('Music')], ['net', t('Network')], ['display', t('Brightness')], ['sound', t('Sound')], ['date', t('Date and notifications')]];
-      // Beside the dock there are two groups, not three: the names follow.
-      const places = (key, name, names, has, read) => when(has, choice(name, key === 'music' ? t('Shows up when something is playing') : '', [...names, ...(key === 'search' || key === 'music' ? [['dock', t('Dock')], ['desktop', t('Desktop')]] : []), ['hidden', t('Hidden')]], read, (v) => setDock({ [key]: v })));
-      const more = (key, name) => when(() => !any(), toggle(key === 'search' ? t('Search in the dock') : t('Music in the dock'), '', () => dock()[key] === 'dock', (on) => setDock({ [key]: on ? 'dock' : 'hidden' })));
       return [
-        tiles(t('Layout'), [['one', t('One piece'), [[16, 58, 96]]], ['near', t('Three pieces'), [[14, 58, 16], [34, 58, 58], [96, 58, 20]]], ['bottom', t('At both ends'), [[5, 58, 16], DOCK, [103, 58, 20]]], ['top', t('Top bar'), [...TOP, DOCK]], ['none', t('Dock alone'), [DOCK]]],
-          () => dock().bar ? dock().edge : 'none', (v) => setDock(v === 'none' ? { bar: false } : { bar: true, edge: v })),
-        when(top, choice(t('Shape'), () => dock().floating ? t('Each group floats in its place') : t('One bar from edge to edge'), [[true, t('Floating')], [false, t('Full bar')]], () => dock().floating, (floating) => setDock({ floating }))),
-        when(top, slider(t('Height'), 'bar_height', 24, 56, 'px')),
-        when(top, toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name }))),
-        el('h2', { textContent: t('Where each element goes') }),
-        ...WHERE.flatMap(([key, name]) => [
-          places(key, name, [['left', t('With Icy')], ['right', t('With the clock')]], low, () => dock()[key] === 'center' ? 'right' : dock()[key]),
-          places(key, name, [['left', t('Left')], ['center', t('Centre')], ['right', t('Right')]], top, () => dock()[key]),
-          ...(key === 'search' || key === 'music' ? [more(key, name)] : []),
-          ...(key === 'music' ? [when(() => any() && ['left', 'center', 'right'].includes(dock().music), toggle(t('Title and artist'), t('Next to the symbol, when there is room'), () => dock().music_text, (music_text) => setDock({ music_text })))] : [])]),
-        when(any, choice(t('Menus'), () => dock().joined ? t('The menu extends the glass') : t('The menu opens next to it'), [[true, t('Joined')], [false, t('Detached')]], () => dock().joined, (joined) => setDock({ joined }))),
-        when(any, slider(t('Text size'), 'bar_font', 10, 20, 'px')),
-        when(any, slider(t('Symbol size'), 'bar_icons', 12, 28, 'px'))];
+        layouts(),
+        spots(),
+        when(() => !dock().auto_hide && s.look.material !== 'clear', toggle(t('Glass up to a maximised window'), t('When a window fills the screen, the glass goes from edge to edge: no strip of wallpaper around the dock'), () => dock().flush, (flush) => setDock({ flush })), t('Not with a dock that hides, nor with the transparent background')),
+        fold('presets', t('Presets'), t('Several settings at once, yours included'),
+          tiles(t('Presets'), [['discreet', t('Discreet'), [...TOP, [5, 18, 7, 44]]], ['gaming', t('Gaming'), [[46, 66, 36]]]], () => Object.keys(PRESETS).find((k) => same(PRESETS[k])), (k) => setDock(PRESETS[k])),
+          ...presets())];
     }],
-    presets: [() => t('Presets'), true, () => [
-      tiles(t('Presets'), [['centred', t('Centred'), [[16, 58, 96]]], ['full', t('Full'), [...TOP, DOCK]], ['discreet', t('Discreet'), [...TOP, [5, 18, 7, 44]]], ['gaming', t('Gaming'), [[46, 66, 36]]]], () => Object.keys(PRESETS).find((k) => same(PRESETS[k])), (k) => setDock(PRESETS[k])),
-      ...presets()]],
-    dock: [() => t('Dock'), true, () => [
-      choice(t('Position'), '', [['left', t('Left')], ['bottom', t('Bottom')], ['right', t('Right')]], () => dock().position, (position) => setDock({ position })),
-      slider(t('Icon size'), 'size', 24, 96, 'px'),
-      slider(t('Hover magnification'), 'zoom', 100, 200, '%'),
-      when(() => dock().zoom > 100, slider(t('Magnified neighbours'), 'neighbours', 0, 3, '', t('On each side of the hovered icon'))),
-      slider(t('Space between icons'), 'gap', 0, 32, 'px'),
-      slider(t('Border thickness'), 'padding', 0, 32, 'px'),
-      slider(t('Dock corner radius'), 'radius', 0, 64, 'px'),
-      choice(t('Icon shape'), '', [['soft', t('Soft')], ['round', t('Round')], ['square', t('Square')]], () => dock().shape, (v) => setDock({ shape: v })),
-      choice(t('Behind the icons'), t('For the ones that do not fill their shape'), [['white', t('White')], ['dark', t('Dark')], ['accent', t('Main colour')], ['none', t('Nothing')]], () => dock().tile, (tile) => setDock({ tile })),
-      choice(t('Window previews'), t('When hovering an icon'), [['always', t('Always')], ['several', t('Several windows')], ['never', t('Never')]], () => dock().previews, (previews) => setDock({ previews }))]],
+    bar: [() => t('Bar'), true, () => {
+      const low = () => dock().bar && dock().edge !== 'top', top = () => dock().bar && dock().edge === 'top', any = () => dock().bar;
+      const WHERE = [['search', t('Search')], ['music', t('Music')], ['net', t('Network')], ['display', t('Brightness')], ['sound', t('Sound')], ['date', t('Date and notifications')], ['background', t('Background applications')]];
+      // Beside the dock there are two groups, not three: the names follow. Screens that differ are set up one at a time.
+      const only = (test, other, n) => { follow(() => { const all = each(test); n.hidden = !all.some(Boolean) || each(other).some(Boolean); n.why = each(any).some(Boolean) ? t('The screens have different layouts') : t('Not with the dock alone'); }); return n; };
+      const places = (key, name, names, has, other, read) => only(has, other, choice(name, { music: t('Shows up when something is playing'), background: t('Their icons. A right click opens the menu of the application') }[key], [...(key === 'background' ? [['panel', t('Under the date')]] : []), ...names, ...(key === 'search' || key === 'music' ? [['dock', t('Dock')], ['desktop', t('Desktop')]] : []), ['hidden', t('Hidden')]], read, (v) => setDock({ [key]: v })));
+      const more = (key, name) => when(() => !any(), toggle(key === 'search' ? t('Search in the dock') : t('Music in the dock'), '', () => dock()[key] === 'dock', (on) => setDock({ [key]: on ? 'dock' : 'hidden' })));
+      const differ = row(t('The screens have different layouts'), t('Choose one of them above to place its elements'));
+      follow(() => { differ.hidden = !(each(low).some(Boolean) && each(top).some(Boolean)); });
+      const topOnly = t('Only with the bar at the top');
+      return [
+        when(() => !any(), row(t('Dock alone'), t('This layout has no bar. Another one gives the search, the network, the sound and the clock a place'), el('button', { className: 'button quiet', textContent: t('See the layouts'), onclick: () => goTo('layout') })), t('Not with a bar')),
+        differ, ...WHERE.flatMap(([key, name]) => [
+          places(key, name, [['left', t('With Icy')], ['right', t('With the clock')]], low, top, () => dock()[key] === 'center' ? 'right' : dock()[key]),
+          places(key, name, [['left', t('Left')], ['center', t('Centre')], ['right', t('Right')]], top, low, () => dock()[key]),
+          ...(key === 'search' || key === 'music' ? [more(key, name)] : []),
+          ...(key === 'music' ? [when(() => any() && ['left', 'center', 'right'].includes(dock().music), toggle(t('Title and artist'), t('Next to the symbol, when there is room'), () => dock().music_text, (music_text) => setDock({ music_text })), t('Only when the music is in the bar'))] : [])]),
+        ...[choice(t('Menus'), () => dock().joined ? t('The menu extends the glass') : t('The menu opens next to it'), [[true, t('Joined')], [false, t('Detached')]], () => dock().joined, (joined) => setDock({ joined })),
+          slider(t('Text size'), 'bar_font', 10, 20, 'px'), slider(t('Symbol size'), 'bar_icons', 12, 28, 'px')].map((n) => when(any, n, t('Not with the dock alone'))),
+        fold('top', t('Top bar'), t('Shape, height, name of the application'),
+          when(top, choice(t('Shape'), () => dock().floating ? t('Each group floats in its place') : t('One bar from edge to edge'), [[true, t('Floating')], [false, t('Full bar')]], () => dock().floating, (floating) => setDock({ floating })), topOnly),
+          when(top, slider(t('Height'), 'bar_height', 24, 56, 'px'), topOnly),
+          when(top, toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name })), topOnly))];
+    }],
+    dock: [() => t('Dock'), true, () => {
+      const hides = () => dock().auto_hide, why = t('Only when the dock hides');
+      return [
+        slider(t('Icon size'), 'size', 24, 96, 'px'),
+        slider(t('Hover magnification'), 'zoom', 100, 200, '%'),
+        choice(t('Icon shape'), '', [['soft', t('Soft')], ['round', t('Round')], ['square', t('Square')]], () => dock().shape, (v) => setDock({ shape: v })),
+        choice(t('Window previews'), t('When hovering an icon'), [['always', t('Always')], ['several', t('Several windows')], ['never', t('Never')]], () => dock().previews, (previews) => setDock({ previews })),
+        toggle(t('Hide the dock when not in use'), t('It slides away, and maximised windows take its place'), hides, (auto_hide) => setDock({ auto_hide })),
+        when(hides, slider(t('Delay before hiding'), 'hide_delay', 0, 5000, 'ms'), why),
+        when(hides, slider(t('Approach distance'), 'reach', 2, 200, 'px', t('It comes back when the mouse is this close to the edge')), why),
+        when(hides, choice(t('When it comes back'), '', [[true, t('Over the window')], [false, t('The window makes room')]], () => dock().overlay, (overlay) => setDock({ overlay })), why),
+        fold('fine', t('Fine settings'), t('Spaces, corners, colour behind the icons'),
+          when(() => dock().zoom > 100, slider(t('Magnified neighbours'), 'neighbours', 0, 3, '', t('On each side of the hovered icon')), t('Only with the hover magnification')),
+          slider(t('Space between icons'), 'gap', 0, 32, 'px'),
+          slider(t('Border thickness'), 'padding', 0, 32, 'px'),
+          slider(t('Dock corner radius'), 'radius', 0, 64, 'px'),
+          choice(t('Behind the icons'), t('For the ones that do not fill their shape'), [['white', t('White')], ['dark', t('Dark')], ['accent', t('Main colour')], ['none', t('Nothing')]], () => dock().tile, (tile) => setDock({ tile })))];
+    }],
     apps: [() => t('Apps and folders'), true, () => [
       ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []),
-      row(t('Kept in the dock'), t('Click to add or remove, drag to reorder (keyboard: Alt and arrow keys). A missing application shows up here as soon as you open it.')),
+      varies(row(t('Applications'), t('Drag to reorder (keyboard: Alt and arrow keys), click to remove')), () => dock().pins),
       keepGrid('app', 'pins', 'set_pins', 'keys'),
-      row(t('Pinned in Windows'), () => took ?? t('Takes over the applications of the Windows taskbar, in the same order. Yours stay after them.'), el('button', { className: 'button', textContent: t('Take over'), onclick: async () => {
-        let n = 0;
-        try { for (const screen of s.same_apps ? [main()] : ids()) n = await invoke('take_pins', { screen }); alertBox.textContent = ''; } catch (e) { alertBox.textContent = t('Setting refused: {0}', e); return; }
-        took = n ? t('Taken over: {0}', n) : t('No application pinned in the taskbar was found'); follow_(); setTimeout(() => { took = null; follow_(); }, 6000);
-      } })),
-      row(t('Folders'), t('Between File Explorer and the Recycle Bin, which are always there'), el('button', { className: 'button', textContent: t('Other folder…'), onclick: () => run('add_folder', { screens: s.same_apps ? [main()] : ids() }) })),
-      keepGrid('folder', 'folders', 'set_folders', 'list')]],
-    look: [() => t('Appearance'), false, () => {
-      const custom = el('input', { type: 'color', title: t('Other colour'), ariaLabel: t('Other colour'), onchange: () => set({ accent: custom.value }) });
-      follow(() => { custom.value = s.look.accent; });
-      const opacity = slider(t('Glass opacity'), 'opacity', 10, 90, '%', () => s.screens.length < 2 ? '' : s.screens.find((x) => x.id === screen_)?.name ?? t('For every screen'));
-      when(() => s.look.material === 'glass', opacity);
-      return [
-        choice(t('Theme'), '', [['light', t('Light')], ['dark', t('Dark')]], () => s.look.theme, (theme) => set({ theme })),
-        choice(t('Background'), t('Dock, bar and menus'), [['glass', t('Glass')], ['clear', t('Transparent')], ['solid', t('Solid')]], () => s.look.material, (material) => set({ material })),
-        opacity,
-        row(t('Main colour'), '', el('div', { className: 'colors', role: 'group' }, ...ACCENTS.map((c) => { const b = el('button', { title: c, ariaLabel: c, onclick: () => set({ accent: c }) }); b.style.background = c; follow(() => { b.ariaPressed = s.look.accent === c; }); return b; }), custom)),
-        toggle(t('Desktop icons'), t('Hidden, they come back with Windows'), () => s.desktop_icons, (desktop_icons) => set({ desktop_icons })),
-        info(t('Wallpaper'), t('Icynook never touches it'), t('Unchanged'))];
-    }],
-    icy: [() => 'Icy', false, () => {
-      const birthday = el('input', { type: 'date', onchange: () => setIcy({ birthday: birthday.value }) });
-      const city = el('input', { type: 'text', className: 'text', maxLength: 80, placeholder: t('City'), onchange: () => run('set_city', { city: city.value }) });
-      follow(() => { if (document.activeElement !== city) city.value = s.look.icy.city; });
-      follow(() => { if (document.activeElement !== birthday) birthday.value = s.look.icy.birthday; });
-      return [
-        choice(t('Automatic costumes'), '', [['all', t('Seasons and events')], ['seasons', t('Seasons')], ['none', t('None')]], () => s.look.icy.events, (events) => setIcy({ events })),
-        row(t('City for the weather'), t('Icy follows the sun, the rain and the snow. The city is sent to open-meteo.com, nothing else. Empty: no weather.'), city),
-        row(t('Your birthday'), t('Stays on this computer'), birthday),
-        ...pictures(t('Mood'), t('Follows the time of day'), 'mood', FACES, (id) => snowflake('everyday', id)),
-        ...pictures(t('Costume'), t('Follows the date'), 'costume', COSTUMES, (id) => snowflake(id, 'day'))];
-    }],
-    screens: [() => t('Screens'), false, () => [
-      ...s.screens.map((x) => toggle(t('Dock on {0}', x.name), x.main ? `${x.detail}, ${t('main screen')}` : x.detail, () => s.docks[x.id].dock, (dock) => run('set_options', { screen: x.id, values: { dock } }))),
-      choice(t('Open applications'), t('The ones each dock shows'), [[false, t('On its screen')], [true, t('All')]], () => s.all_windows, (all_windows) => set({ all_windows }))]],
-    hide: [() => t('Hiding'), true, () => [
-      toggle(t('Hide the dock when not in use'), t('It slides away, and maximised windows take its place'), () => dock().auto_hide, (auto_hide) => setDock({ auto_hide })),
-      when(() => dock().auto_hide, slider(t('Delay before hiding'), 'hide_delay', 0, 5000, 'ms')),
-      when(() => dock().auto_hide, slider(t('Approach distance'), 'reach', 2, 200, 'px', t('It comes back when the mouse is this close to the edge'))),
-      when(() => dock().auto_hide, choice(t('When it comes back'), '', [[true, t('Over the window')], [false, t('The window makes room')]], () => dock().overlay, (overlay) => setDock({ overlay })))]],
-    general: [() => t('General'), false, () => [
-      toggle('Icynook', t('Turned off, Windows comes back as it was: taskbars, desktop icons and wallpaper'), () => s.mode, () => run('toggle_mode')),
-      toggle(t('Start with Windows'), '', () => s.startup, (on) => run('set_startup', { on })),
-      languages(),
-      choice(t('Search shortcut'), '', [['alt', t('Alt+Space')], ['ctrl', t('Ctrl+Space')], ['none', t('None')]], () => s.search_key, (search_key) => set({ search_key })),
+      takeOver(),
+      varies(row(t('Folders'), t('At the end of the dock. Drag to reorder, click to remove')), () => dock().folders),
+      keepGrid('folder', 'folders', 'set_folders', 'list'),
+      toggle(t('File Explorer'), t('Without its icon, it still shows while one of its windows is open'), () => dock().explorer, (explorer) => setDock({ explorer })),
+      toggle(t('Recycle Bin'), '', () => dock().trash, (trash) => setDock({ trash })),
+      ...(s.screens.length > 1 ? [choice(t('Open applications'), t('The ones each dock shows'), [[false, t('On its screen')], [true, t('All')]], () => s.all_windows, (all_windows) => set({ all_windows }))] : [])]],
+    start: [() => t('Start menu'), false, () => [
+      row(t('Start menu of Icynook'), t('Click Icy, then Start menu. Typing in it searches'), el('button', { className: 'button', textContent: t('Open it'), onclick: () => run('bar_action', { action: 'start' }) })),
       toggle(t('Windows key opens the Icynook start menu'), t('Off, it opens the one of Windows'), () => s.windows_key, (windows_key) => set({ windows_key })),
-      info(t('Emergency shortcut'), t('Works even if the dock no longer responds'), t('Ctrl+Alt+Shift+M'))]],
-    updates: [() => t('Updates'), false, () => {
-      const b = el('button', { className: 'button', onclick: () => invoke('update', { action: s.update.available ? 'install' : 'check' }) });
-      const fresh = el('div'); let seen = null;
-      follow(() => {
-        const a = s.update.available; b.textContent = a ? t('Install') : t('Check now'); b.disabled = ['checking', 'downloading'].includes(s.update.state);
-        if ((a?.version ?? '') === seen) return;
-        seen = a?.version ?? ''; fresh.replaceChildren(...(a ? [notes(`## ${t('In {0}', seen)}\n${a.notes}`)] : []));
-      });
-      const past = el('div'); invoke('release_notes').then((x) => past.replaceChildren(notes(x)));
-      const states = { checking: t('Checking…'), latest: t('You have the latest version'), downloading: t('Downloading… Icynook will close, then come back') };
-      const l = row('Icynook', () => s.update.state === 'error' ? t('Failed: {0}', s.update.error) : states[s.update.state] ?? '', b), title = l.querySelector('b');
-      follow(() => { title.textContent = s.update.available ? t('Version {0} is ready', s.update.available.version) : t('Version {0}', s.version); });
-      return [l, fresh,
-        choice(t('Installation'), () => ({ ask: t('A pink dot shows on Icy'), auto: t('At startup, or after ten minutes away from the computer'), never: t('Icynook does not look for anything by itself') })[s.updates],
-          [['ask', t('When I want')], ['auto', t('Automatic')], ['never', t('Never')]], () => s.updates, (updates) => set({ updates })), past];
+      choice(t('Opens on'), '', [[false, t('Pinned')], [true, t('All')]], () => s.start_all, (start_all) => set({ start_all })),
+      row(t('Pinned in the start menu'), t('Drag to reorder (keyboard: Alt and arrow keys), click to remove')),
+      startGrid(),
+      choice(t('Search shortcut'), t('Applications, files, settings and the Web'), [['alt', t('Alt+Space')], ['ctrl', t('Ctrl+Space')], ['none', t('None')]], () => s.search_key, (search_key) => set({ search_key }))]],
+    look: [() => t('Appearance'), null, () => [
+      choice(t('Theme'), '', [['light', t('Light')], ['dark', t('Dark')]], () => s.look.theme, (theme) => set({ theme })),
+      choice(t('Background'), t('Dock, bar and menus'), [['glass', t('Glass')], ['clear', t('Transparent')], ['solid', t('Solid')]], () => s.look.material, (material) => set({ material })),
+      ...colours(),
+      choice(t('Colour of the symbols'), t('Those of the dock and of the bar'), [['auto', t('Automatic')], ['white', t('White')], ['dark', t('Black')], ['accent', t('Main colour')]], () => s.look.symbols, (symbols) => set({ symbols })),
+      choice(t('Animations'), '', [['smooth', t('Smooth')], ['fast', t('Fast')], ['none', t('Turned off')]], () => s.look.motion, (motion) => set({ motion })),
+      toggle(t('Desktop icons'), t('Hidden, they come back with Windows'), () => s.desktop_icons, (desktop_icons) => set({ desktop_icons })),
+      ...(s.screens.length > 1 ? [el('div', { className: 'part' }, el('h2', { textContent: t('Screen by screen') }), chooser())] : []),
+      when(() => s.look.material === 'glass', slider(t('Glass opacity'), 'opacity', 10, 90, '%'), t('Only with the glass background'))]],
+    icy: [() => 'Icy', false, () => {
+      const country = countryFlag();
+      const city = el('input', { type: 'text', className: 'text', maxLength: 80, placeholder: t('City'), ariaLabel: t('City'), onchange: () => run('set_city', { city: city.value }) });
+      follow(() => { if (document.activeElement !== city) city.value = s.look.icy.city; countryFlag(s.look.icy.country, country); });
+      const portrait = el('div', { className: 'portrait' }); follow(() => { const i = icyNow(s.look.icy); if (portrait.last !== i) portrait.innerHTML = portrait.last = i; });
+      return [
+        portrait, icyColour(),
+        pictures('mood', t('Mood'), t('Follows the time of day'), FACES, (id) => snowflake('everyday', id, '', s.look.icy.colour)),
+        pictures('costume', t('Costume'), t('Follows the date'), COSTUMES, (id) => snowflake(id, 'day', '', s.look.icy.colour)),
+        choice(t('Automatic costumes'), '', [['all', t('Seasons and events')], ['seasons', t('Seasons')], ['none', t('None')]], () => s.look.icy.events, (events) => setIcy({ events })),
+        row(t('City for the weather'), t('Icy follows the sun, the rain and the snow. The city is sent to open-meteo.com, nothing else. Empty: no weather.'), el('div', { className: 'place' }, country, city)),
+        birthday()];
+    }],
+    general: [() => t('General'), false, () => {
+      const several = s.screens.length > 1;
+      return [
+        toggle('Icynook', t('Turned off, Windows comes back as it was: taskbars, desktop icons and wallpaper'), () => s.mode, () => run('toggle_mode')),
+        toggle(t('Start with Windows'), '', () => s.startup, (on) => run('set_startup', { on })),
+        languages(),
+        ...updates(),
+        info(t('Emergency shortcut'), t('Brings Windows back, even if the dock no longer responds'), t('Ctrl+Alt+Shift+M')),
+        fold('screens', t('Screens'), several ? t('Which ones have a dock') : t('With or without the dock'),
+          ...s.screens.map((x) => toggle(t('Dock on {0}', x.name), x.main ? `${x.detail}, ${t('main screen')}` : x.detail, () => s.docks[x.id].dock, (dock) => run('set_options', { screen: x.id, values: { dock } })))),
+        row(t('Welcome'), t('The three steps of the first day'), el('button', { className: 'button quiet', textContent: t('Show again'), onclick: () => { step = 0; if (several) screen_ = '*'; goTo('welcome'); } }))];
+    }],
+    welcome: [() => [t('How should it look?'), t('Your applications'), t('Your colours')][step], false, () => {
+      if (!s.welcomed) set({ welcomed: true }); // shown once, even if the window is closed halfway
+      const go = (n) => { if (n > 2) goTo('layout'); else { step = n; build(); content.querySelector('footer .button:last-child').focus(); } }, last = step === 2;
+      const says = [t('Everything can be changed later in the settings.'), t('These come from your Windows taskbar. Click one to remove it, drag to reorder.'), t('Icynook is ready. You can find these steps again in the settings, under General.')][step];
+      const rows = [
+        () => [layouts()],
+        () => [keepGrid('app', 'pins', 'set_pins', 'keys')],
+        () => [choice(t('Theme'), '', [['light', t('Light')], ['dark', t('Dark')]], () => s.look.theme, (theme) => set({ theme })), ...colours()]][step]();
+      return [el('p', { className: 'says', textContent: says }), ...rows,
+        el('footer', {}, el('span', { className: 'steps', textContent: t('Step {0} of 3', step + 1) }), ...(step ? [el('button', { className: 'button quiet', textContent: t('Back'), onclick: () => go(step - 1) })] : []),
+          ...(last ? [] : [el('button', { className: 'button quiet', textContent: t('Skip'), onclick: () => go(3) })]), el('button', { className: 'button', textContent: last ? t('Done') : t('Next'), onclick: () => go(step + 1) }))];
     }],
   };
+  // The application asks for these by an older name.
+  const ALIASES = { updates: ['general', 'notes'] };
 
-  /** The sections on the left. Built once, so that their mark slides. */
+  /** The sections on the left, under the search. Built once, so that their mark slides. */
   function sections() {
     if (nav.shape === shape) return;
     nav.shape = shape; nav.ariaLabel = t('Sections');
-    const face = el('div', { className: 'mascot' });
+    const face = el('div', { className: 'mascot' }), typing = finder && document.activeElement === finder;
     nav.follow = () => { const i = icyNow(s.look.icy); if (i !== face.last) { face.innerHTML = face.last = i; face.append('Icynook'); } };
-    nav.replaceChildren(nav.mark ??= el('i', { className: 'mark' }), face, ...Object.entries(TABS).map(([id, [name]]) => { const b = el('button', { textContent: name(), onclick: () => goTo(id) }); b.dataset.id = id; return b; }));
+    finder = el('input', { type: 'search', className: 'text find', placeholder: t('Search'), ariaLabel: t('Search in the settings'), value: finder?.value ?? '', onfocus: () => { index = null; }, oninput: () => { build(); $('main').scrollTop = 0; } });
+    finder.onkeydown = (e) => {
+      if (e.key === 'Escape' && finder.value) { finder.value = ''; build(); }
+      else if (e.key === 'Enter') content.querySelector('.result')?.click();
+      else if (e.key === 'ArrowDown') { e.preventDefault(); content.querySelector('.result')?.focus(); }
+    };
+    nav.replaceChildren(nav.mark ??= el('i', { className: 'mark' }), face, finder, ...Object.entries(TABS).filter(([id]) => id !== 'welcome').map(([id, [name]]) => { const b = el('button', { textContent: name(), onclick: () => goTo(id) }); b.dataset.id = id; return b; }));
+    if (typing) finder.focus();
   }
+
+  // Other words people look for, by the English title.
+  const ALSO = { 'Position of the dock': 'top bottom left right centre align haut bas gauche droite centré aligner bord edge', 'Background applications': 'tray icons notification area système zone de notification', 'Start menu of Icynook': 'démarrer windows key touche', 'Opens on': 'start menu démarrer', 'Pinned in the start menu': 'épinglées démarrer', 'Recycle Bin': 'trash corbeille', 'File Explorer': 'explorateur fichiers', 'Glass up to a maximised window': 'full width fullscreen bande plein largeur agrandie wallpaper', 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'Layout': 'bar position barre', 'Icon size': 'bigger smaller grand petit taille', Screens: 'monitor moniteur', Language: 'langue english français' };
+  /** Every row of every section, read from the rows themselves. */
+  function everything() {
+    const kept = followers, all = new Map(), english = new Map(Object.entries(LOCALES[language] ?? {}).map(([en, own]) => [own, en]));
+    indexing = true;
+    for (const [id, [title, , rows]] of Object.entries(TABS)) {
+      if (id === 'welcome') continue;
+      followers = [];
+      const box = el('div', {}, ...rows());
+      followers.forEach((f) => f());
+      for (const n of box.querySelectorAll('.row, .tiles')) {
+        const name = n.querySelector('b')?.textContent ?? n.ariaLabel, key = id + name, help = n.querySelector('small')?.textContent ?? '', values = [...n.querySelectorAll('.choice button, button:not(.button)')].map((b) => b.textContent).filter(Boolean);
+        if (all.has(key) && !(all.get(key).hidden && !n.hidden)) continue;
+        const en = english.get(name) ?? name;
+        all.set(key, { name, id, section: title(), help, hidden: n.hidden, why: n.why, fold: n.closest('.inside')?.dataset.fold, words: [name, help, title(), en, ALSO[en] ?? '', ...values, ...values.map((v) => english.get(v) ?? '')].join(' ') });
+      }
+    }
+    indexing = false; followers = kept;
+    return [...all.values()].filter((x) => !x.hidden || x.why);
+  }
+  function results() {
+    const found = rank(index ??= everything(), finder.value, 12, (x) => x.words);
+    const step_ = (e) => { const to = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[e.key]; if (to) { e.preventDefault(); (e.target[to] ?? (e.key === 'ArrowUp' ? finder : e.target)).focus(); } };
+    return found.length ? found.map((x) => el('button', { className: 'row result', onkeydown: step_, onclick: () => goTo(x.id, x) }, el('div', {}, el('b', { textContent: x.name }), el('small', { textContent: x.hidden ? x.why : x.help })), el('span', { className: 'value', textContent: x.section })))
+      : [el('p', { className: 'says', textContent: t('Nothing found') })];
+  }
+
   function build() {
-    const [title, perDock, rows] = TABS[tab];
-    followers = [];
-    content.className = ''; clearTimeout(build.timer); build.timer = setTimeout(() => { content.className = 'settled'; }, 500); // from there, rows unfold
-    content.replaceChildren(...rows());
-    [...content.children].filter((n) => !n.hidden).forEach((n, i) => n.style.setProperty('--i', i));
-    const several = s.screens.length > 1 && !(tab === 'apps' && s.same_apps), every = [{ id: '*', name: t('All screens') }, ...s.screens], group = (perDock || tab === 'look') && several && el('div', { className: 'choice', role: 'group', ariaLabel: t('Screen to set up') }, el('i', { className: 'mark' }), ...every.map((x) =>
-      el('button', { textContent: x.name, onclick: () => { screen_ = x.id; follow_(); shown(); } })));
-    // Changing screen only changes the values.
-    if (group) follow(() => { every.forEach((x, i) => { group.children[i + 1].ariaPressed = x.id === screen_; }); slideTo(group.firstChild, group.children[1 + every.findIndex((x) => x.id === screen_)]); });
-    $('header').replaceChildren(el('h1', { textContent: title() }), group || (perDock && s.screens.length > 1 ? el('span', { textContent: t('For every screen') }) : ''));
     sections();
-    for (const b of nav.querySelectorAll('button')) b.ariaCurrent = b.dataset.id === tab ? 'page' : null;
+    const finding = !!finder.value.trim() && tab !== 'welcome', [title, perDock, rows] = TABS[tab];
+    followers = []; dropped.clear();
+    document.body.classList.toggle('welcome', tab === 'welcome');
+    content.className = ''; clearTimeout(build.timer); build.timer = setTimeout(() => { content.className = 'settled'; }, 500); // from there, rows unfold
+    content.replaceChildren(...(finding ? results() : rows()));
+    [...content.children].filter((n) => !n.hidden).forEach((n, i) => n.style.setProperty('--i', i));
+    const group = !finding && perDock && !(tab === 'apps' && s.same_apps) && chooser();
+    $('header').replaceChildren(el('h1', { textContent: finding ? t('Search') : title() }), group || (!finding && perDock && s.screens.length > 1 ? el('span', { textContent: t('For every screen') }) : ''));
+    for (const b of nav.querySelectorAll('button')) b.ariaCurrent = b.dataset.id === tab && !finding ? 'page' : null;
     slideTo(nav.mark, nav.querySelector('[aria-current=page]'));
     follow_(); shown();
   }
-  const follow_ = () => { nav.follow(); followers.forEach((f) => f()); };
-  const shown = () => invoke('highlight', { screens: TABS[tab][1] ? ids() : [] });
+  /** The screen, or all of them, that the settings around it go to. */
+  function chooser() {
+    if (s.screens.length < 2) return null;
+    const every = [{ id: '*', name: t('All screens') }, ...s.screens];
+    const group = el('div', { className: 'choice', role: 'group', ariaLabel: t('Screen to set up') }, el('i', { className: 'mark' }), ...every.map((x) => el('button', { textContent: x.name, onclick: () => { screen_ = x.id; follow_(); shown(); } })));
+    // Changing screen only changes the values.
+    follow(() => { every.forEach((x, i) => { group.children[i + 1].ariaPressed = x.id === screen_; }); slideTo(group.firstChild, group.children[1 + every.findIndex((x) => x.id === screen_)]); });
+    return group;
+  }
+  const follow_ = () => { nav.follow?.(); followers.forEach((f) => f()); };
+  const shown = () => invoke('highlight', { screens: TABS[tab][1] === false ? [] : ids() });
 
-  window.goTo = (id) => { if (!TABS[id]) return; tab = id; alertBox.textContent = ''; if (s) build(); $('main').scrollTop = 0; };
+  /** Opens a section, and shows one of its rows if asked. */
+  window.goTo = (id, row) => {
+    const [real, part] = ALIASES[id] ?? [id];
+    if (!TABS[real]) return;
+    tab = real; alertBox.textContent = ''; if (finder) finder.value = '';
+    if (part) unfolded.add(part);
+    if (row?.fold) unfolded.add(row.fold);
+    wanted = part ? { fold: part } : row;
+    if (s) { build(); reveal(); }
+  };
+  function reveal() {
+    $('main').scrollTop = 0;
+    const n = wanted && [...content.querySelectorAll('.row, .tiles')].find((n) => !n.hidden && (wanted.name ? (n.querySelector('b')?.textContent ?? n.ariaLabel) === wanted.name : n.dataset.fold === wanted.fold));
+    const start = wanted?.name ? 'center' : 'start'; wanted = null;
+    if (!n) return;
+    n.scrollIntoView({ block: start }); n.classList.add('found'); setTimeout(() => n.classList.remove('found'), 1800);
+    (n.matches('button') ? n : n.querySelector('input, select, button'))?.focus({ preventScroll: true });
+  }
+  addEventListener('keydown', (e) => { if (e.ctrlKey && e.key.toLowerCase() === 'f' && tab !== 'welcome') { e.preventDefault(); finder?.focus(); finder?.select(); } });
   goTo(location.hash.slice(1));
 
   /** Called by the application on every change. */
   window.setState = (n) => {
+    const first = !s;
     s = n; applyLook(s.look);
     s.screens.sort((a, b) => a.name.localeCompare(b.name));
     if (s.screens.length < 2) screen_ = main(); else if (!s.docks[screen_]) screen_ = '*';
     // Rows only change with the screens, their applications or the language.
     const now = JSON.stringify([s.same_apps, s.screens, language]);
-    if (now !== shape) { shape = now; build(); } else follow_();
+    if (now !== shape) { shape = now; index = null; build(); if (first) reveal(); } else follow_();
   };
   invoke('ready');
 </script>

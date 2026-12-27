@@ -81,6 +81,16 @@ fn read_release(json: &[u8], now: &str) -> Result<Option<Found>> {
     Ok(Some(Found { version, notes: notes_for(&v["body"].as_str().unwrap_or("").replace("\r\n", "\n"), i18n::french()).into(), setup, sig }))
 }
 
+/// The notes of every version after `now`, up to this one, the latest first. Nothing if they cannot be read.
+fn since(json: &[u8], now: &str, last: &str, french: bool) -> Option<String> {
+    let v: Value = serde_json::from_slice(json).ok()?;
+    let mut all: Vec<(&str, String)> = v.as_array()?.iter().filter(|r| r["draft"] != true && r["prerelease"] != true)
+        .map(|r| (r["tag_name"].as_str().unwrap_or("").trim_start_matches('v'), r["body"].as_str().unwrap_or("").replace("\r\n", "\n")))
+        .filter(|(n, _)| newer(n, now) && !newer(n, last)).collect();
+    all.sort_by_key(|(n, _)| std::cmp::Reverse(number(n)));
+    all.first().is_some_and(|(n, _)| *n == last).then(|| all.iter().map(|(n, body)| format!("## {n}\n\n{}\n", notes_for(body, french))).collect::<Vec<_>>().join("\n"))
+}
+
 /// The signature also covers the file name: an old version cannot pass itself off as a new one.
 fn verify(setup: &[u8], sig: &str, version: &str) -> Result<()> {
     let bad = |_| Error::other("signature refused: nothing was installed");
@@ -112,7 +122,12 @@ fn check(app: &AppHandle) {
     if !begin(app, "checking") { return }
     let now = app.package_info().version.to_string();
     match get(&format!("{REPO}/releases/latest"), "Accept: application/vnd.github+json").and_then(|b| read_release(&b, &now)) {
-        Ok(f) => set(app, |m| { m.state = if f.is_some() { "" } else { "latest" }; m.available = f }),
+        Ok(Some(mut f)) => {
+            let all = get(&format!("{REPO}/releases?per_page=50"), "Accept: application/vnd.github+json").ok();
+            f.notes = all.and_then(|b| since(&b, &now, &f.version, i18n::french())).unwrap_or_else(|| format!("## {}\n\n{}", f.version, f.notes));
+            set(app, |m| { m.state = ""; m.available = Some(f) })
+        }
+        Ok(None) => set(app, |m| { m.state = "latest"; m.available = None }),
         Err(e) => fail(app, e),
     }
 }
@@ -172,6 +187,10 @@ pub fn check_rules() {
     assert_eq!(read(json(".minisig", REPO), "0.3.0"), None);
     assert_eq!(read(json(".txt", REPO), "0.2.0"), None);
     assert_eq!(read(json(".minisig", "https://example.com"), "0.2.0"), None);
+    let all = serde_json::json!([{ "tag_name": "v0.9.0", "body": "- Nine" }, { "tag_name": "v0.10.0", "body": format!("- Ten\n{FRENCH}\n- Dix") }, { "tag_name": "v0.8.0", "body": "- Eight" },
+        { "tag_name": "v0.11.0", "draft": true }, { "tag_name": "v0.12.0", "body": "- Later" }]).to_string();
+    assert_eq!(since(all.as_bytes(), "0.8.0", "0.10.0", true).as_deref(), Some("## 0.10.0\n\n- Dix\n\n## 0.9.0\n\n- Nine\n"));
+    assert_eq!((since(all.as_bytes(), "0.8.0", "0.13.0", false), since(b"{}", "0.8.0", "0.9.0", false)), (None, None));
     assert!(PublicKey::from_base64(KEY).is_ok() && verify(b"fake", "fake", "0.3.0").is_err());
     let me = env!("CARGO_PKG_VERSION");
     assert!(NOTES.contains(&format!("\n## {me} ")), "version {me} has no notes");

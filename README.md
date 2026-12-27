@@ -15,7 +15,7 @@ A glass dock for Windows 11, with everything the taskbar used to hold, on every 
 
 Download `Icynook_x.y.z_x64-setup.exe` from the [latest version](https://github.com/Shleidja/Icynook/releases/latest) and run it. It installs for your account only, without administrator rights. Windows may show a warning, because the installer has no paid signature.
 
-**Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > Updates installs them in one click, or lets them install by themselves.
+**Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > General installs them in one click, or lets them install by themselves.
 
 The notes of each version are in [docs/CHANGELOG.md](docs/CHANGELOG.md), and in French in [docs/CHANGELOG.fr.md](docs/CHANGELOG.fr.md).
 
@@ -41,7 +41,7 @@ If the taskbar did not come back:
 | `launcher.rs` | Start menu, search, shortcuts, power |
 | `audio.rs`, `music.rs`, `network.rs`, `display.rs`, `notices.rs`, `weather.rs` | One file per panel |
 | `update.rs` | Looks for updates, checks their signature, installs them |
-| `ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake |
+| `ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake, `flags/` holds the flags |
 | `scripts/` | Builds and publishes the installer, checks the pull requests |
 | `docs/` | The notes of each version |
 
@@ -57,4 +57,4 @@ What comes next is in the [issues](https://github.com/Shleidja/Icynook/issues), 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The flags of `ui/flags/` come from [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) 1.6.20, also under the [MIT license](ui/flags/LICENSE).

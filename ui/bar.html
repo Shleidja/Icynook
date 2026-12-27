@@ -8,6 +8,10 @@
   header { position: fixed; inset: var(--m) var(--m) auto; height: var(--h); display: flex; justify-content: space-between; color: var(--ink); }
   .dark header { --ink: #fff; }
   .clear header { --ink: #fff; text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.8); } header button { text-shadow: inherit; } .clear header svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  [data-symbols=white] header { --ink: #fff; } [data-symbols=dark] header { --ink: #14161f; } [data-symbols=accent] header { --ink: var(--on-light); } [data-symbols=accent]:is(.dark, .clear) header { --ink: var(--on-dark); }
+  /* White on light glass, or black on dark: an edge keeps them readable. */
+  .light[data-symbols=white]:not(.clear) header { text-shadow: 0 0 3px rgba(20,22,31,.85), 0 0 1px rgba(20,22,31,.9); } .light[data-symbols=white]:not(.clear) header svg { filter: drop-shadow(0 0 1px rgba(20,22,31,.9)); }
+  :is(.dark, .clear)[data-symbols=dark] header { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 2px #fff; } :is(.dark, .clear)[data-symbols=dark] header svg { filter: drop-shadow(0 0 1.5px #fff); }
   .island { display: flex; align-items: center; gap: 2px; padding: 3px; box-sizing: border-box; height: var(--h); border-radius: var(--r); }
   .floating .island { box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear .floating .island { box-shadow: none; }
   /* While a joined menu is open, the island and the menu are one shape: no rim between them. */
@@ -30,11 +34,13 @@
   /* Beside the dock: along the bottom edge, as high as the dock. */
   .low header { inset: auto var(--m) var(--m); } .low .island { padding: 3px 8px; } .low header button { height: calc(var(--h) - 16px); } .low header button::before { inset: -3px 0 calc(-3px - var(--m)); }
   .low #logo svg { width: calc(var(--h) - 20px); height: calc(var(--h) - 20px); } #date span { display: grid; text-align: right; line-height: 1.35; } #date b { font-size: 1.15em; }
+  .low.up header { inset: var(--m) var(--m) auto; } .low.up header button::before { inset: calc(-3px - var(--m)) 0 -3px; }
+  .floating.flat .island, .flat #sheet { box-shadow: none; }
   /* Close to the dock: the empty middle group keeps its room. In one piece, a thin line on each side of it. */
-  .glued header { justify-content: center; } .glued #right { margin: 0; } .glued #middle { display: block; flex: none; position: static; translate: none; padding: 0; box-shadow: none; visibility: hidden; }
+  .glued header { justify-content: center; } .glued.beside header { justify-content: var(--at); } .glued #right { margin: 0; } .glued #middle { display: block; flex: none; position: static; translate: none; padding: 0; box-shadow: none; visibility: hidden; }
   .one .island { box-shadow: none; position: relative; }
   .one.beside .island:not(#middle)::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 1px; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(20,22,31,.35), 0 0 2px rgba(0,0,0,.35); } .one .island:first-of-type::after { right: 0; } .one #right::after { left: 0; }
-  #sheet.outlined { outline: 3px solid var(--accent); }
+  #sheet.outlined { outline: 3px solid var(--mark); }
   #sheet { position: fixed; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear #sheet { box-shadow: none; }
   /* A button that comes or goes takes its width with it, and the rest follows. */
   header button { interpolate-size: allow-keywords; transition: width .25s, padding .25s, opacity .2s, background .15s, display .25s allow-discrete; } header button[hidden] { width: 0; padding: 0; opacity: 0; } @starting-style { header button { width: 0; padding: 0; opacity: 0; } }
@@ -47,7 +53,7 @@
   /* The start menu and the search. */
   .panel.start { width: 584px; padding: 20px 0 0; overflow: hidden; } .panel.search { width: 640px; padding: 0; overflow: hidden; } .panel.search.under { width: 520px; } .under .found { border: 0; padding: 4px 8px 10px; }
   .start .head, .start footer { position: static; height: auto; display: flex; align-items: center; justify-content: space-between; color: inherit; }
-  .start .head { padding: 0 24px 12px; } .start h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
+  .start .head { padding: 0 20px 12px 24px; gap: 10px; } .start h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
   .panel .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); } .panel .tabs button { height: 30px; border-radius: 7px; } .panel .tabs [aria-pressed=true] { background: var(--selected); }
   .start .apps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 4px 16px 16px; height: 288px; align-content: start; overflow-y: auto; scrollbar-width: thin; }
   .start .apps > div { position: relative; } .start .apps .app { width: 100%; height: 92px; padding: 0 4px; border-radius: 12px; flex-direction: column; font-size: 12px; font-weight: 400; } .apps .app img, .apps .app i { width: 44px; height: 44px; } .apps .app span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -59,16 +65,22 @@
   .found img, .found i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; } .found i { border-radius: 8px; background: var(--accent); color: var(--on-accent); } .found i.wait { background: var(--well); } .found b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: left; } .found small { max-width: 45%; overflow: hidden; text-overflow: ellipsis; direction: rtl; color: var(--muted); }
   #date.news::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--rim); }
   /* Network, screens, notifications and calendar. */
-  .panel.date { width: 372px; } .panel h2 { margin: 0; font-size: 15px; font-weight: 600; flex: 1; }
+  .panel.date { width: 372px; } .panel.background { width: 288px; } .panel.background .tray { margin: 0 -4px; } .panel h2 { margin: 0; font-size: 15px; font-weight: 600; flex: 1; }
   .panel .line > svg { flex: none; } .panel .line > b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .panel .line small { color: var(--muted); font-size: 13px; }
   .panel input[type=checkbox] { appearance: none; flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: #767a8a; transition: background .2s; } .panel input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .2s; }
   .panel input[type=checkbox]:checked { background: var(--accent); } .panel input[type=checkbox]:checked::after { left: 21px; }
   .notes { max-height: 300px; overflow-y: auto; scrollbar-width: none; } .panel .note { display: flex; align-items: center; } .panel .note .open { flex: 1; min-width: 0; height: auto; padding: 8px 0 8px 4px; gap: 12px; justify-content: start; text-align: left; font-weight: 400; } .note img, .note i { flex: none; width: 34px; height: 34px; } .note div { min-width: 0; } .note b, .note span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .note b { font-weight: 600; } .note span { color: var(--muted); }
   .panel .square { width: 34px; padding: 0; } .panel .rule { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
-  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 10px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--accent); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3.5px var(--on-accent); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 10px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--mark); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--mark), inset 0 0 0 3.5px var(--on-accent); }
   .tray { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -4px 0; } .panel .tray button { width: 40px; height: 40px; padding: 0; border-radius: 12px; } .tray img, .tray i { width: 24px; height: 24px; }
   .panel .networks { max-height: 264px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; } .panel .networks > button { width: 100%; height: 42px; padding: 0 8px; gap: 12px; justify-content: start; font-weight: 400; } .networks b { flex: 1; text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .networks small { color: var(--muted); font-size: 13px; } .networks .lock { width: 14px; height: 14px; opacity: .7; } svg .weak { opacity: .35; }
   .networks form { display: flex; gap: 8px; padding: 2px 8px 10px 40px; flex-wrap: wrap; animation: settle .22s; } .networks form input { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--well); color: inherit; font: inherit; user-select: text; } .networks form small { width: 100%; }
+  /* The weather: one line, then the next hours and days. */
+  .panel .weather { width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; height: 44px; text-align: left; } .panel .weather small { font-variant-numeric: tabular-nums; } .panel .weather .chevron { width: 14px; height: 14px; opacity: .7; }
+  .panel svg.sky { flex: none; width: 22px; height: 22px; stroke-width: 1.8; } .sky .sun { stroke: #b86e00; } .sky .drop { stroke: #2b74c9; } .dark .sky .sun { stroke: #ffc34d; } .dark .sky .drop { stroke: #7ab8ff; }
+  .panel .now { display: flex; align-items: center; gap: 14px; padding: 6px 0 2px; } .now b { font-size: 32px; line-height: 40px; font-weight: 600; } .panel .now .sky { width: 44px; height: 44px; stroke-width: 1.4; } .now .sky:empty { display: none; } .now span { color: var(--muted); }
+  .hours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 0; padding: 12px 0 2px; font-variant-numeric: tabular-nums; } .hours div { display: grid; justify-items: center; align-content: start; white-space: nowrap; gap: 4px; font-size: 13px; } .hours b { font-weight: 600; } .hours small { font-size: 12px; color: var(--muted); } .panel .hours small svg { width: 10px; height: 10px; margin-right: 2px; stroke-width: 2.500; }
+  .panel .back { margin: 0 -4px 0 -8px; } .panel .line.next { min-height: 34px; font-variant-numeric: tabular-nums; } .panel .line.next b { font-weight: 500; } .panel .line.next span { width: 40px; text-align: right; } .panel .line.next .min { color: var(--muted); }
   /* Panels: sound and music. */
   .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
   .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
@@ -106,6 +118,7 @@
     <button id="search" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
     <div id="field" hidden><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><input spellcheck="false"></div>
     <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span><b></b><small></small></span></button>
+    <button id="background" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <button id="net" aria-expanded="false"><svg viewBox="0 0 24 24"></svg></button>
     <button id="display" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg></button>
     <button id="sound" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
@@ -121,14 +134,14 @@
 <script src="icy.js"></script>
 <script src="search.js"></script>
 <script>
-  const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
+  const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')];
   const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
   const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
   let s = null, opened = null, drawn = null, asked = null, shown = '', feeding = 0, grown = 1, tall = 0, rolling = false, timer = 0, last = ''; // of the drawn menu: how far it is open, and its height right now
 
   // An entry: [action, text, shortcut]. null separates two groups.
   const MENUS = {
-    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ...($('#date').hidden ? [['tray', t('Show notification icons')]] : []), null,
+    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ...($('#date').hidden && $('#background').hidden ? [['tray', t('Show notification icons')]] : []), null,
       ['windows', t('Back to Windows'), t('Ctrl+Alt+Shift+M')], ['quit', t('Quit Icynook')]],
     app: () => [['new', t('New window')], ['hide', t('Hide {0}', s.app)], null, ['close-all', s.windows > 1 ? t('Close the {0} windows', s.windows) : t('Close {0}', s.app)]],
     window: () => [['minimize', t('Minimise')], ['maximize', s.maximized ? t('Restore') : t('Maximise')], null, ['close', t('Close the window')]],
@@ -192,7 +205,7 @@
   const go = (target) => { close(); invoke('open_link', { target }).catch(console.error); };
   const GEAR = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100', GLOBE = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18';
 
-  PANELS.start = ({ apps, pinned }) => {
+  PANELS.start = ({ apps, pinned, all: every }) => {
     const grid = el('div', { className: 'apps' }), tabs = el('div', { className: 'tabs', role: 'group' });
     const show = (all) => {
       [...tabs.children].forEach((b, i) => { b.ariaPressed = !!i === all; });
@@ -204,10 +217,11 @@
       }));
     };
     tabs.append(...[t('Pinned'), t('All')].map((textContent, i) => el('button', { textContent, onclick: () => show(!!i) })));
-    show(!pinned.length);
+    show(every || !pinned.length);
     // Turning off asks twice: a misplaced click must not close everything.
     const key = (action, label, d, sure) => { const b = el('button', { title: label, ariaLabel: label, onclick: () => { if (sure && !b.classList.contains('sure')) { b.classList.add('sure'); b.append(sure); return; } close(); invoke('power', { action }).catch(console.error); } }, drawing(d)); return b; };
-    return [el('div', { className: 'head' }, el('h2', { textContent: t('Applications') }), tabs), grid,
+    const own = el('button', { className: 'square', title: t('Start menu settings'), ariaLabel: t('Start menu settings'), onclick: () => act('start-settings') }, drawing(GEAR));
+    return [el('div', { className: 'head' }, el('h2', { textContent: t('Applications') }), tabs, own), grid,
       el('footer', {}, el('div', {}, el('button', { textContent: t('Icynook settings'), onclick: () => act('settings') }), el('button', { textContent: t('Windows settings'), onclick: () => go('ms-settings:') })),
         el('div', {}, key('lock', t('Lock'), 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3'), key('sleep', t('Sleep'), 'M19 14.500A7.500 7.500 0 1 1 9.500 5a6 6 0 0 0 9.500 9.500z'),
           key('restart', t('Restart'), 'M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4', t('Restart?')), key('shutdown', t('Shut down'), 'M12 4v8M7 7a7 7 0 1 0 10 0', t('Shut down?'))))];
@@ -307,7 +321,7 @@
     return el('div', { className: 'line' }, el('span', { textContent: l.name }), range, value);
   }), link(t('Windows display settings'), 'ms-settings:display')];
 
-  let month = 0, picked = null; // months away from this one, and the day chosen, in the open calendar
+  let month = 0, picked = null, forecast = false; // months away from this one, and the day chosen, in the open calendar; the weather in detail instead
   function calendar() {
     const box = el('div'), now = new Date(), info = new Intl.Locale(locale()), start = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay ?? 1;
     const move = (by, label, d) => el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => { month += by; draw(); } }, drawing(d));
@@ -324,19 +338,73 @@
     draw();
     return box;
   }
+  // What the sky looks like: its name, the sun or the moon, the cloud, what falls from it.
+  const CLOUD = 'M7 18a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 17 18z', HIGH = 'M7 14.500a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 17 14.500z', BEHIND = 'M9 19a3.500 3.500 0 0 1-.300-7 4.800 4.800 0 0 1 9.200-.800A3.900 3.900 0 0 1 17.500 19z';
+  const SKIES = {
+    sun: () => [t('Sunny'), 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400'],
+    moon: () => [t('Clear night'), 'M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z'],
+    partly: () => [t('Partly cloudy'), 'M4.700 11.300a4 4 0 1 1 6.900-3.800M8 1.500v1M1.500 8h1M3.400 3.400l.700 .700M12.600 3.400l-.700 .700', BEHIND],
+    'partly-night': () => [t('Partly cloudy'), 'M4.300 13.200A5.500 5.500 0 0 1 7 3a4.500 4.500 0 0 0 4 4.800', BEHIND],
+    clouds: () => [t('Cloudy'), '', CLOUD],
+    rain: () => [t('Rain'), '', HIGH, 'M8 18l-1 3M12.500 18l-1 3M17 18l-1 3'],
+    snow: () => [t('Snow'), '', HIGH, 'M7.500 18.500v0M12 18.500v0M16.500 18.500v0M9.700 21.500v0M14.300 21.500v0'],
+    storm: () => [t('Storm'), 'M13 12l-3 5h4l-3 5', 'M8 14.500H7a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 17 14.500h-.500'],
+    fog: () => [t('Fog'), '', 'M3.300 12a4 4 0 0 1 3.200-5.500 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 21 12M3 16h14M7 20h14'],
+  };
+  /** The picture of the sky, with its name. An unknown one keeps its room, empty. */
+  function sky(icon) {
+    const [name, light, cloud, falling] = SKIES[icon]?.() ?? [], n = drawing('', 'sky');
+    n.innerHTML = name ? `<title>${name}</title><path class="sun" d="${light}"/><path d="${cloud ?? ''}"/><path class="drop" d="${falling ?? ''}"/>` : '';
+    if (name) { n.removeAttribute('aria-hidden'); n.role = 'img'; n.ariaLabel = name; }
+    return n;
+  }
+  /** Goes to the weather in detail, or back. The keyboard follows. */
+  function turnTo(detail) {
+    forecast = detail; menu.replaceChildren(...PANELS.date(JSON.parse(shown))); menu.scrollTop = detail ? 0 : menu.scrollHeight;
+    menu.classList.add('fresh'); clearTimeout(open.timer); open.timer = setTimeout(() => menu.classList.remove('fresh'), 300);
+    menu.querySelector(detail ? '.back' : '.weather')?.focus({ preventScroll: true }); layout();
+  }
+  const foretold = (weather) => !!weather && weather.hours.length + weather.days.length > 0;
+  function weatherLine(weather) {
+    const inside = [countryFlag(weather.country), el('b', { textContent: weather.city, title: weather.city }), sky(weather.icon), el('small', { textContent: `${weather.degrees} °C` })];
+    return foretold(weather) ? el('button', { className: 'line weather', title: t('Weather of the next hours and days'), onclick: () => turnTo(true) }, ...inside, drawing('M10 6l6 6-6 6', 'chevron')) : el('div', { className: 'line' }, ...inside);
+  }
+  function weatherDetail({ city, country, icon, degrees, hours, days }) {
+    const time = (h) => new Date(2000, 0, 1, h).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }).replace(/^0?(\d+):00(?=\s)/, '$1'), percent = (v) => (v / 100).toLocaleString(locale(), { style: 'percent' });
+    return [el('div', { className: 'line' }, el('button', { className: 'square back', title: t('Back'), ariaLabel: t('Back'), onclick: () => turnTo(false) }, drawing('M14 6l-6 6 6 6')), countryFlag(country), el('b', { textContent: city, title: city })),
+      el('div', { className: 'now' }, sky(icon), el('b', { textContent: `${degrees} °C` }), el('span', { textContent: SKIES[icon]?.()[0] ?? '' })),
+      ...(hours.length ? [el('hr', { className: 'rule' }), el('h3', { textContent: t('Next hours') }), el('div', { className: 'hours' }, ...hours.map((h) => el('div', {}, el('small', { textContent: time(h.hour) }), sky(h.icon), el('b', { textContent: `${h.degrees}°` }),
+        h.rain === null ? '' : el('small', { title: t('Chance of rain: {0}', percent(h.rain)) }, drawing('M12 3C8 9 6 12 6 15a6 6 0 0 0 12 0C18 12 16 9 12 3z'), percent(h.rain)))))] : []),
+      ...(days.length ? [el('hr', { className: 'rule' }), el('h3', { textContent: t('Next days') }), ...days.map((d) => { const name = new Date(d.date + 'T12:00').toLocaleDateString(locale(), { weekday: 'long' });
+        return el('div', { className: 'line next', title: t('From {0} to {1}', `${d.min} °C`, `${d.max} °C`) }, el('b', { textContent: name[0].toUpperCase() + name.slice(1) }), sky(d.icon), el('span', { className: 'min', textContent: `${d.min}°` }), el('span', { textContent: `${d.max}°` })); })] : []),
+      el('hr', { className: 'rule' }), el('small', { textContent: t('Weather from open-meteo.com') })];
+  }
+  /** The applications running in the background. A right click opens their own menu against the mouse: this panel stays until the mouse leaves it. */
+  function running(tray) {
+    const tell = (a, action) => invoke('act', { key: a.key, action }).catch(console.error), button = (a) => {
+      const b = el('button', { title: `${a.name}\n${t('Right click: its menu')}`, ariaLabel: a.name, onclick: () => { close(); tell(a, 'show'); } }, lazyIcon(a.key));
+      b.oncontextmenu = (e) => { e.preventDefault(); b.title = ''; tell(a, 'menu'); }; // its own tooltip would cover the menu
+      return b;
+    };
+    return [el('div', { className: 'line' }, el('h2', { textContent: t('Running in the background') }), el('button', { className: 'square', title: t('Show the icons of Windows'), ariaLabel: t('Show the icons of Windows'), onclick: () => act('tray') }, drawing('M6 15l6-6 6 6'))),
+      el('div', { className: 'tray', role: 'group', ariaLabel: t('Running in the background') }, ...tray.map(button)), ...(tray.length ? [] : [el('small', { textContent: t('Nothing for now') })])];
+  }
+  PANELS.background = ({ tray }) => running(tray);
   PANELS.date = ({ tray, allowed, notices, weather }) => {
+    if (forecast &&= foretold(weather)) return weatherDetail(weather);
     const cross = 'M6 6l12 12M18 6L6 18', clear = (id) => again(invoke('clear_notices', { id }));
-    return [el('div', { className: 'line' }, el('h2', { textContent: t('Running in the background') }), el('button', { className: 'square', title: t('Show the icons of Windows'), ariaLabel: t('Show the icons of Windows'), onclick: () => act('tray') }, drawing('M6 15l6-6 6 6'))), el('div', { className: 'tray', role: 'group', ariaLabel: t('Running in the background') }, ...tray.map((a) => { const tell = (action) => { close(); invoke('act', { key: a.key, action }).catch(console.error); }; return el('button', { title: `${a.name}\n${t('Right click: its menu')}`, ariaLabel: a.name, onclick: () => tell('show'), oncontextmenu: (e) => { e.preventDefault(); tell('menu'); } }, lazyIcon(a.key)); })), el('hr', { className: 'rule' }),
+    return [...(s.cfg.background === 'panel' ? [...running(tray), el('hr', { className: 'rule' })] : []),
       el('div', { className: 'line' }, el('h2', { textContent: t('Notifications') }), ...(notices.length ? [el('button', { textContent: t('Clear all'), onclick: () => clear() })] : [])),
       el('div', { className: 'notes' }, ...notices.map((n) => { const label = t('Clear the notification of {0}', n.app);
         return el('div', { className: 'note' }, el('button', { className: 'open', title: [n.title, n.text].join('\n'), onclick: () => { clear(n.id); launch(n.key); } }, lazyIcon(n.key), el('div', {}, el('b', { textContent: n.title || n.app }), el('span', { textContent: n.text || n.app }))), el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => clear(n.id) }, drawing(cross))); })),
       ...(allowed ? notices.length ? [] : [el('small', { textContent: t('Nothing new') })] : [link(t('Let Icynook read the notifications'), 'ms-settings:privacy-notifications')]),
       el('hr', { className: 'rule' }), calendar(),
-      ...(weather ? [el('hr', { className: 'rule' }), el('div', { className: 'line' }, el('b', { textContent: weather.city }), el('small', { textContent: `${weather.degrees} °C` }))] : [])];
+      ...(weather ? [el('hr', { className: 'rule' }), weatherLine(weather)] : [])];
   };
   // Brightness: the button only shows when a screen accepts it.
   invoke('display').then((l) => { dimmable = !!l.length; if (s) { arrange(); layout(); } }, () => {});
-  const LIVE = ['sound', 'music', 'net', 'date'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
+  const LIVE = ['sound', 'music', 'net', 'background', 'date'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
+  const ASKS = { search: 'start', background: 'date' }; // the command that fills a panel, when it is not its own name
   /** The button a menu or panel hangs from. The start menu hangs from Icy. */
   const button = (id) => $('#' + (id === 'start' ? 'logo' : id === 'search' && !$('#field').hidden ? 'field' : id));
   /** Whether this element has a place in the bar. */
@@ -346,7 +414,7 @@
   // Taking the keyboard blurs the page for an instant: only a lasting loss is a click elsewhere.
   addEventListener('blur', () => setTimeout(() => { if (typed(opened) && !document.hasFocus()) close(); }, 150));
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') { if (opened === 'date' && forecast) turnTo(false); else close(); }
     else if (opened === 'start' && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); PANELS.search.first = e.key; open('search'); } // typing searches
   });
   /** The same picture as long as the track is the same: no flicker. */
@@ -362,19 +430,19 @@
   async function feed(id) {
     clearTimeout(feeding);
     if (!LIVE.includes(id)) return;
-    const data = await invoke(id).catch(console.error), sign = JSON.stringify(data);
+    const data = await invoke(ASKS[id] ?? id).catch(console.error), sign = JSON.stringify(data);
     if (opened !== id || id === 'net' && (joining.typing || joining.busy)) return;
-    if (data !== undefined && sign !== shown && !menu.querySelector(':active')) { shown = sign; const top = menu.scrollTop; menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = top; layout(); }
+    if (data !== undefined && sign !== shown && !menu.querySelector(':active')) { shown = sign; const top = menu.scrollTop, held = ['.weather', '.back'].find((q) => menu.querySelector(q + ':focus')); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = top; if (held) menu.querySelector(held)?.focus({ preventScroll: true }); layout(); }
     clearTimeout(feeding); feeding = setTimeout(() => feed(id), 1000);
   }
 
   async function open(id) {
     asked = id;
-    const data = PANELS[id] && await invoke(TYPED.includes(id) ? 'start' : id).catch(() => ({ sound: [], display: [], music: null, net: { links: [], wifi: null, bluetooth: null, devices: [], networks: [] }, date: { tray: [], allowed: true, notices: [], weather: null } })[id] ?? { apps: [], pinned: [] });
+    const data = PANELS[id] && await invoke(ASKS[id] ?? id).catch(() => ({ sound: [], display: [], music: null, net: { links: [], wifi: null, bluetooth: null, devices: [], networks: [] }, date: { tray: [], allowed: true, notices: [], weather: null }, background: { tray: [] } })[id] ?? { apps: [], pinned: [] });
     if (asked !== id) return;
     const fresh = !drawn;
     if (joining.typing && !TYPED.includes(id)) invoke('keyboard', { on: false }).catch(console.error);
-    month = 0; picked = null; joining = {};
+    month = 0; picked = null; forecast = false; joining = {};
     if (opened) button(opened).ariaExpanded = false;
     clearTimeout(feeding);
     if (TYPED.includes(id)) invoke('keyboard', { on: true }).catch(console.error); else if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
@@ -411,7 +479,7 @@
     if (typed(opened)) setTimeout(() => { if (!typed(opened)) invoke('keyboard', { on: false }).catch(console.error); }, s.cfg.bar ? 0 : 250);
     button(opened).ariaExpanded = false; opened = null; arrange(); menu.classList.add('leaving'); unroll(); slide();
   }
-  for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'net', 'display', 'date']) {
+  for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'background', 'net', 'display', 'date']) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
     // An open menu follows the mouse from one button to the next.
     $('#' + id).onmouseenter = () => { if (opened && opened !== id && !typed(opened) && id !== 'search') open(id); };
@@ -429,13 +497,15 @@
   window.leave = () => { clearTimeout(timer); if (typed(opened) || joining.busy) return; timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
 
   // The dock of this screen: its size on every frame, and how far it slid away.
-  let dock = { width: 0, height: 0, away: 0 };
-  const tell = partner((d) => { const height = d.height !== dock.height; const width = d.width !== dock.width; dock = d; if (!s) return; if (width) arrange(); if (shape().beside) away = d.away; if (height) window.setState(s); else layout(); });
+  let dock = { width: 0, height: 0, away: 0, full: 0 }; // full: the room it needs not to shrink
+  const tell = partner((d) => { const height = d.height !== dock.height; const width = d.width !== dock.width || d.full !== dock.full; dock = d; if (!s) return; if (width) arrange(); if (shape().beside) away = d.away; if (height) window.setState(s); else layout(); });
   /** Size and place of the bar: at the top, or low, beside the dock and as high as it. Glued: close to the dock, or in one piece with it. */
   function shape() {
-    const c = s.cfg, low = c.bar && c.edge !== 'top', beside = low && c.dock && c.position === 'bottom', glued = low && c.edge !== 'bottom', one = low && c.edge === 'one';
+    const c = s.cfg, low = c.bar && c.edge !== 'top', beside = low && c.dock && ['bottom', 'top'].includes(c.position), up = beside && c.position === 'top', glued = low && c.edge !== 'bottom', one = low && c.edge === 'one';
     const h = !low ? c.bar_height : beside && dock.height || c.size + 2 * c.padding, floating = low || c.floating;
-    return { low, beside, glued, one, gap: one ? 0 : 8, h, floating, m: floating ? 8 : 0, r: !floating ? 0 : low ? Math.min(c.radius, h / 2) : h / 2.6 };
+    // Room kept along the edge of the screen. The glass fills it over a maximised window.
+    const thick = low ? c.size + 2 * c.padding + 16 : h + (floating ? 12 : 0);
+    return { low, up, down: low && !up, thick, beside, glued, one, gap: one ? 0 : 8, h, floating, m: floating ? 8 : 0, r: !floating ? 0 : low ? Math.min(c.radius, h / 2) : h / 2.6 };
   }
   /** As wide as the title and the artist need, by steps of 32 pixels. */
   function steps() {
@@ -446,7 +516,7 @@
     text.classList.toggle('alone', !$('#music small').textContent);
   }
   // Every element that has a place of its own, in this order inside a group.
-  const PLACED = ['search', 'music', 'net', 'display', 'sound', 'date'];
+  const PLACED = ['search', 'music', 'background', 'net', 'display', 'sound', 'date'];
   const balance = $('#balance');
   let dimmable = false, arranged = '';
   function arrange() {
@@ -457,11 +527,12 @@
     const wide = $('#search').offsetWidth, on = opened === 'search' && inBar('search');
     $('#field').hidden = !on; $('#search').hidden ||= on;
     // What the field adds on one side is added on the other, as far as the screen allows.
-    if (on && !arrange.on) { const free = innerWidth - 16 - (shape().beside ? dock.width : 0) - all[0].offsetWidth - all[2].offsetWidth - 300; balance.style.width = !shape().glued ? 0 : Math.max(0, Math.min(300 - wide, free)) + 'px'; balance.style.order = c.search === 'left' ? 1 : -1; } else if (!on) balance.style.width = 0;
+    if (on && !arrange.on) { const free = innerWidth - 16 - (shape().beside ? dock.width : 0) - all[0].offsetWidth - all[2].offsetWidth - 300; balance.style.width = !shape().glued || shape().beside && c.align !== 'center' ? 0 : Math.max(0, Math.min(300 - wide, free)) + 'px'; balance.style.order = c.search === 'left' ? 1 : -1; } else if (!on) balance.style.width = 0;
     arrange.on = on;
     // Title and artist, as long as everything fits on the screen.
-    const text = $('#music span'), others = all[0].offsetWidth + all[2].offsetWidth - text.offsetWidth;
-    text.hidden = !c.music_text || shape().glued && shape().beside && dock.width + others + 170 > innerWidth;
+    const text = $('#music span'), others = all[0].offsetWidth + all[2].offsetWidth - text.offsetWidth, { beside, glued } = shape();
+    const apart = beside && !glued, longest = apart && Math.max(...[all[0], all[2]].map((i) => i.offsetWidth + (i.contains(text) && !text.offsetWidth ? 140 : 0)));
+    text.hidden = !c.music_text || glued && beside && dock.width + others + 170 > innerWidth || apart && dock.full + 2 * (longest + 16) > innerWidth;
     for (const i of all) i.classList.toggle('empty', [...i.children].every((b) => b.hidden) && !(i.id === 'middle' && shape().glued));
   }
 
@@ -481,9 +552,24 @@
     requestAnimationFrame(step);
   }
 
+  // A window fills the screen: the glass goes from edge to edge, and touches it. How far it went, 0 to 1.
+  let flat = 0, spreading = false;
+  const filled = () => s.filled && s.cfg.flush && s.cfg.bar && !(shape().low && s.cfg.auto_hide) && shape().floating && s.look.material !== 'clear' ? 1 : 0, flowing = pace(.25);
+  function spread() {
+    if (spreading || flat === filled()) return;
+    spreading = true;
+    const step = (now) => {
+      const to = filled(), part = flowing(now); flat = still.matches || Math.abs(to - flat) < .01 ? to : flat + (to - flat) * part;
+      layout();
+      if (flat !== to) requestAnimationFrame(step); else spreading = false;
+    };
+    requestAnimationFrame(step);
+  }
+
   /** Called by the application on every change. */
   window.setState = (n) => {
-    s = n; applyLook(s.look);
+    s = n; applyLook(s.look); spread();
+    document.body.style.setProperty('--at', { start: 'flex-start', center: 'center', end: 'flex-end' }[s.cfg.align]);
     const c = s.cfg, style = document.body.style;
     const g = shape();
     for (const [k, v] of [['--h', g.h], ['--font', c.bar_font], ['--icon', c.bar_icons + (g.low ? 4 : 0)], ['--m', g.floating ? 8 : 0], ['--r', g.floating ? g.r : 10]]) style.setProperty(k, v + 'px');
@@ -492,7 +578,7 @@
     $('#app').hidden = g.low || !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
     $('#window').hidden = g.low || !s.app; $('#window').textContent = t('Window');
     $('#date').title = t('Notifications and calendar');
-    $('#search').ariaLabel = $('#search').title = $('#search span').textContent = t('Search'); $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#date').classList.toggle('news', s.status.notices > 0);
+    $('#search').ariaLabel = $('#search').title = $('#search span').textContent = t('Search'); $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#background').ariaLabel = $('#background').title = t('Running in the background'); $('#date').classList.toggle('news', s.status.notices > 0);
     const { volume, muted, net, music } = s.status;
     if (music) { $('#music').title = [music.title, music.artist].filter(Boolean).join(', '); $('#music b').textContent = music.title; $('#music small').textContent = music.artist; steps(); $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
     $('#net svg').innerHTML = connection(net);
@@ -507,41 +593,49 @@
   /** Places the open menu, then tells Windows where the glass goes and which zones take clicks. */
   function layout() {
     if (!s) return;
-    const { bar, opacity } = s.cfg, { low, beside, glued, one, gap, floating, h, m, r } = shape(), islands = all.filter((i) => !i.classList.contains('empty') && !(glued && i.id === 'middle')), W = innerWidth, bottom = m + h;
+    const { bar, opacity } = s.cfg, { low, up, down, thick, beside, glued, one, gap, floating, h, m, r } = shape(), islands = all.filter((i) => !i.classList.contains('empty') && !(glued && i.id === 'middle')), W = innerWidth, bottom = m + h;
     // Everything is worked out for a bar at the top. Low, the result is turned upside down.
-    const side = low ? 'bottom' : 'top', far = low ? '0' : '100%', close_ = low ? '100%' : '0', drop = away * (h + 2 * m);
-    $('header').style.transform = drop ? `translateY(${drop}px)` : '';
+    const side = down ? 'bottom' : 'top', far = down ? '0' : '100%', close_ = down ? '100%' : '0', drop = away * (h + 2 * m);
+    $('header').style.transform = drop ? `translateY(${down ? drop : -drop}px)` : '';
     $('#middle').style.width = !glued ? '' : (beside ? dock.width + 2 * gap : islands.length > 1 ? gap : 0) + 'px';
     const glass = paneOpacity(s.look, Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
     // Without a bar, or without its button, a panel floats in the upper middle of the screen.
     const alone = drawn && (!bar || button(drawn).hidden), joined = s.cfg.joined && !alone;
-    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
+    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${up ? 'up' : ''} ${flat ? 'flat' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
     const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
     const zones = panes.map(([l, , d, b]) => [l, 0, d, b]), wide = ([l, , d]) => d - l + (glued ? gap : 2 * m), side_ = (i) => { const n = islands.indexOf(i); return n < 0 ? 0 : wide(panes[n]); };
-    const edges = !beside ? [0, 0] : glued ? [[all[0], '-1'], [all[2], '1']].map(([i, side]) => side_(i) + (balance.style.order === side ? balance.getBoundingClientRect().width : 0)) : Array(2).fill(Math.ceil(Math.max(...panes.map(wide))));
+    const edges = !beside ? [0, 0] : glued ? [[all[0], '-1'], [all[2], '1']].map(([i, side]) => side_(i) + (balance.style.order === side ? balance.getBoundingClientRect().width : 0)) : ((sides) => { const most = Math.max(...sides); return s.cfg.align !== 'center' || dock.full + 2 * most > W ? sides : [most, most]; })([all[0], all[2]].map((i) => Math.ceil(side_(i)))); // in the middle of the screen, unless the dock would have to shrink
     // In one piece: a single pane under the groups and the dock between them.
     if (one && panes.length) panes.splice(0, 9, [Math.min(...panes.map((p) => p[0]), ...(beside ? [$('#middle').getBoundingClientRect().left] : [])), m, Math.max(...panes.map((p) => p[2]), ...(beside ? [$('#middle').getBoundingClientRect().right] : [])), bottom, [r, r, r, r], glass]);
-    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && (one || i.contains(button(opened)))));
+    // Towards the edges: one pane stretches, several fade into a single one. The menus then hang from it.
+    const floor = bottom + (thick - bottom) * flat, whole = one || flat === 1;
+    if (flat && panes.length) {
+      const strip = [0, 0, W, thick, [0, 0, 0, 0], glass];
+      if (one) { const p = panes[0]; for (let i = 0; i < 4; i++) p[i] += (strip[i] - p[i]) * flat; p[4] = p[4].map((c) => c * (1 - flat)); }
+      else if (flat === 1) panes.splice(0, 9, strip);
+      else { panes.forEach((p) => { p[5] *= 1 - flat; }); panes.push([...strip.slice(0, 5), glass * flat]); }
+    }
+    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && (whole || i.contains(button(opened)))));
     const sheet = $('#sheet'), rim = one && panes.length && !(drawn && joined);
-    sheet.hidden = !rim; sheet.classList.toggle('outlined', beside && !!dock.outlined); if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${h}px;bottom:${m - drop}px`;
+    sheet.hidden = !rim; sheet.classList.toggle('outlined', beside && !!dock.outlined); if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${panes[0][3] - panes[0][1]}px;${side}:${panes[0][1] - drop}px;border-radius:${panes[0][4][0]}px`;
     ears.forEach((e) => { e.hidden = true; });
     if (drawn) {
-      const from = button(drawn), home = one ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], b = from.getBoundingClientRect();
+      const from = button(drawn), home = whole ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], round = r * (1 - flat), b = from.getBoundingClientRect();
       // Above its button and within the glass. Wider than the glass, in the middle of it.
-      const ends = glued && panes.length ? [Math.min(...panes.map((p) => p[0])), Math.max(...panes.map((p) => p[2]))] : [m, W - m], within = (v, min, max) => max < min ? (min + max) / 2 : Math.max(min, Math.min(v, max));
+      const ends = (glued || flat === 1) && panes.length ? [Math.min(...panes.map((p) => p[0])), Math.max(...panes.map((p) => p[2]))] : [m, W - m], within = (v, min, max) => max < min ? (min + max) / 2 : Math.max(min, Math.min(v, max));
       const w = menu.offsetWidth, H = menu.offsetHeight;
-      let x = within(within((alone ? W : b.left + b.right) / 2 - w / 2, ends[0], ends[1] - w), m, W - m - w), top = bottom + 8;
+      let x = within(within((alone ? W : b.left + b.right) / 2 - w / 2, ends[0], ends[1] - w), m, W - m - w), top = floor + 8;
       // Too close to the end of the island for a clean joint: line up with it.
-      if (alone) { if (!low) { x = (W - w) / 2; top = 120; } }
-      else if (Math.abs(x - base[0]) < 2 * ROUND + r && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
+      if (alone) { if (!down) { x = (W - w) / 2; top = 120; } }
+      else if (Math.abs(x - base[0]) < 2 * ROUND + round && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + round) x = base[2] - w;
       if (!joined) {
         menu.style.cssText = `left:${x}px;${side}:${top}px;opacity:${grown}`;
         panes.push([x, top, x + w, top + H, [ROUND, ROUND, ROUND, ROUND], panel]);
-        if (opened) zones.push([x, alone ? top : bottom, x + w, top + H]);
+        if (opened) zones.push([x, alone ? top : floor, x + w, top + H]);
       } else {
         const high = tall, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
-        base[5] = glass + (panel - glass) * grown; base[4] = [r, r, r, r];
+        base[5] = glass + (panel - glass) * grown; base[4] = [round, round, round, round];
         if (high >= 1) [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, toward, high_, low_], i) => {
           const beyond = (edge - end) * toward; // > 0: the menu is wider than the island on this side
           if (beyond >= 0) base[4][low_] = 0;
@@ -549,22 +643,26 @@
           if (Math.abs(beyond) < 1) return;
           const at = beyond > 0 ? end : edge, below = beyond < 0; // the joint fills the inner corner
           ears[i].hidden = high < ROUND;
-          ears[i].style.cssText = `left:${toward < 0 ? at - ROUND : at}px;${side}:${below ? bottom : bottom - ROUND}px;mask:radial-gradient(circle at ${toward < 0 ? '0' : '100%'} ${below ? far : close_},transparent ${ROUND - .5}px,#000 ${ROUND}px)`;
+          ears[i].style.cssText = `left:${toward < 0 ? at - ROUND : at}px;${side}:${below ? floor : floor - ROUND}px;mask:radial-gradient(circle at ${toward < 0 ? '0' : '100%'} ${below ? far : close_},transparent ${ROUND - .5}px,#000 ${ROUND}px)`;
         });
-        menu.style.cssText = `left:${x}px;${side}:${bottom}px;clip-path:${low ? `inset(${Math.max(0, H - high)}px 0 0 0)` : `inset(0 0 ${Math.max(0, H - high)}px 0)`}`;
-        panes.push([x, bottom, x + w, bottom + high, corners, panel]);
-        if (opened) zones.push([x, bottom, x + w, bottom + H]);
+        menu.style.cssText = `left:${x}px;${side}:${floor}px;clip-path:${down ? `inset(${Math.max(0, H - high)}px 0 0 0)` : `inset(0 0 ${Math.max(0, H - high)}px 0)`}`;
+        panes.push([x, floor, x + w, floor + high, corners, panel]);
+        if (opened) zones.push([x, bottom, x + w, floor + H]);
       }
     }
     if (drawn && !rolling && tall !== height()) unroll();
-    tell({ left: edges[0], right: edges[1], hold: !!opened });
-    if (low) {
+    tell({ left: edges[0], right: edges[1], band: bar && !beside ? h + m : 0, strip: bar && !beside && (flat || !floating) ? thick : 0, low, flat: beside ? flat : 0, hold: !!opened });
+    if (low && !down) {
+      for (const p of [...panes, ...zones]) { p[1] = Math.max(0, p[1] - drop); p[3] = Math.max(0, p[3] - drop); }
+      if (away === 1) zones.length = 0;
+    }
+    if (down) {
       const turn = (p) => { const [l, t, d, b] = p; [p[1], p[3]] = [Math.min(innerHeight, innerHeight - b + drop), Math.min(innerHeight, innerHeight - t + drop)]; if (p[4]) p[4] = [p[4][3], p[4][2], p[4][1], p[4][0]]; };
       panes.forEach(turn); zones.forEach(turn);
       if (away === 1) zones.length = 0;
     }
     const q = devicePixelRatio, px = ([l, t, d, b]) => { const [x, y] = [Math.round(l * q), Math.round(t * q)]; return [x, y, Math.round(d * q) - x, Math.round(b * q) - y]; };
-    const a = { panes: panes.map((p) => ({ rect: px(p), corners: p[4].map((c) => c * q), opacity: p[5] })), zones: zones.map(px) }, key = JSON.stringify(a);
+    const a = { panes: panes.map((p) => ({ rect: px(p), corners: p[4].map((c) => c * q), opacity: p[5] })), zones: zones.map(px), raise: !!opened }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
   }
   window.reposition = () => { last = ''; layout(); };

@@ -55,7 +55,7 @@ fn read_apps() -> Result<Vec<Entry>> {
 }
 
 #[derive(Serialize)]
-pub struct Start { apps: Vec<Entry>, pinned: Vec<Entry> }
+pub struct Start { apps: Vec<Entry>, pinned: Vec<Entry>, all: bool }
 
 /// Applications of the start menu, and the ones kept at the front. The page may then open these, and only these.
 #[tauri::command]
@@ -66,7 +66,7 @@ pub async fn start(app: AppHandle, win: WebviewWindow) -> std::result::Result<St
     let mut s = docks.get();
     let pins = s.cfg.start.clone().unwrap_or_else(|| s.cfg.shared.pins.clone());
     s.offer(win.label(), apps.iter().map(|a| Item::place(&a.key, a.name.clone(), "app")).chain(pins.iter().map(Item::from)));
-    Ok(Start { apps, pinned: pins.into_iter().map(|p| Entry { key: p.exe, name: p.name, detail: String::new() }).collect() })
+    Ok(Start { apps, all: s.cfg.start_all, pinned: pins.into_iter().map(|p| Entry { key: p.exe, name: p.name, detail: String::new() }).collect() })
 }
 
 /// Keeps an application at the front of the start menu, or not any more.
@@ -79,6 +79,19 @@ pub fn pin_start(app: AppHandle, win: WebviewWindow, key: String) -> std::result
         pins.retain(|p| p.exe != key);
         if pins.len() == before { pins.push(Pin { name: item.name, launch: item.launch, exe: key }) }
         c.start = Some(pins);
+        Ok(())
+    })
+}
+
+/// The applications at the front of the start menu, in order, from those the page was given.
+#[tauri::command]
+pub fn set_start(app: AppHandle, win: WebviewWindow, keys: Vec<String>) -> std::result::Result<(), String> {
+    let found: Vec<_> = keys.into_iter().map(|key| (dock::find(&app, win.label(), &key), key)).collect();
+    dock::update(&app, |c| {
+        // One already there keeps the way it starts: a browser with its profile, for example.
+        let now = c.start.take().unwrap_or_else(|| c.shared.pins.clone());
+        c.start = Some(found.into_iter().filter_map(|(item, key)| now.iter().find(|p| p.exe == key).cloned()
+            .or_else(|| item.ok().map(|i| Pin { name: i.name, launch: i.launch, exe: key }))).collect());
         Ok(())
     })
 }

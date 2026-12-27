@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0 — 27 December 2026
+
+- **The dock on any edge**: left, right, bottom, and now the top. On each one, at the start, in the middle or at the end: click the place on a drawing of the screen, in Settings > Layout. In one piece with the bar, both go together.
+- **Glass up to a maximised window**: when a window fills the screen, the glass goes from edge to edge and touches it. No more strip of wallpaper around the dock. It can be turned off in Settings > Layout.
+- **Without File Explorer or the Recycle Bin**: right click > Remove from the dock, or Settings > Apps and folders, dock by dock. Without its icon, File Explorer still shows while one of its windows is open.
+- **Applications in the background, where you want them**: under the date as before, behind a button of their own in the bar, or hidden. Their own menu, on a right click, opens against the mouse: when one opens elsewhere, Icynook brings it back.
+- **Start menu settings**: a section for its pinned applications, their order, what it opens on, and the Windows key. The gear at the top of the menu leads there.
+- **Icy in your colour**: blue, light blue, violet, pink, red or white, in Settings > Icy. Light blue joins the main colours too.
+- **A birthday in two clicks**: the month, then the day, drawn like the rest of the settings.
+- **What changed, from your version**: an update shows the notes of every version you missed, 0.8.0 → 0.9.4 for example. The older ones come a few at a time.
+- **Clearer settings**: a section for each thing on the screen: Layout, Bar, Dock, Apps and folders, Start menu, Appearance, Icy, General. What you rarely need is behind a line that unfolds, and applications, folders and costumes only show the ones in use.
+- **Search in the settings**: type a word at the top, or press Ctrl+F. It takes you to the right line and unfolds it. If a setting has no effect right now, it says why.
+- **A welcome in three steps** on the first installation: the layout, the applications pinned in Windows, the colours. Skip it whenever you want, and find it again in Settings > General.
+- **Weather**: the date panel shows the flag of the country and a small icon of the sky. Click the line for the next hours, with the chance of rain, and the next days.
+- **Main colours**: blue, violet, pink, and the blue, white and red of the French flag. Our own colour picker for any other one.
+- **Colour of the symbols** of the dock and of the bar: automatic, white, black or the main colour.
+- **Animations**: smooth, fast or turned off.
+- **An icon hops** while its application opens.
+- **Small screens**: with the bar at both ends, the dock no longer shrinks to tiny icons. On the side, it no longer covers the bar.
+
 ## 0.7.4 — 27 December 2026
 
 - **Pinned in Windows, for every dock**: taking over Word no longer removes Excel. Applications installed in the same folder stay apart, and a window lights a single icon. The settings now say how many applications were taken over.

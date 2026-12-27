@@ -193,20 +193,28 @@ fn place_bar(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
     let px = |v: i32| (v as f64 * s.scale).round() as i32;
     let ((x, y, w, h), band) = (s.rect, px(BAR_BAND).min(s.rect.3));
     if !cfg.low() {
-        app.state::<Docks>().get().edges.remove(&s.bar);
+        let top = (ABE_TOP, (x, y, x + w, y + px(cfg.bar_band() as i32)));
+        let held = {
+            let docks = app.state::<Docks>();
+            let mut d = docks.get();
+            d.edges.remove(&s.bar);
+            if on && d.reserved.get(&s.bar) != Some(&top) { d.reserved.remove(&s.label) } else { None }
+        };
+        // The bar comes first: a dock at the top gives its room back, and takes the one under the bar just after.
+        if let Some(owner) = held.and_then(|_| glass::hwnd(&s.label)) { desktop::note(); shell::release(owner) }
         return settle(app, Surface {
             label: &s.bar, page: "bar.html", window: (x, y, w, band),
-            reserve: on.then_some((ABE_TOP, (x, y, x + w, y + px(cfg.bar_band() as i32)))),
+            reserve: on.then_some(top),
         });
     }
-    let near = px(cfg.reach as i32);
+    let (near, up) = (px(cfg.reach as i32), cfg.up());
     {
         let docks = app.state::<Docks>();
         let mut d = docks.get();
-        if cfg.auto_hide { d.edges.insert(s.bar.clone(), (x, y + h - near, w, near)); } else { d.edges.remove(&s.bar); }
+        if cfg.auto_hide { d.edges.insert(s.bar.clone(), (x, if up { y } else { y + h - near }, w, near)); } else { d.edges.remove(&s.bar); }
     }
     settle(app, Surface {
-        label: &s.bar, page: "bar.html", window: (x, y + h - band, w, band),
+        label: &s.bar, page: "bar.html", window: (x, if up { y } else { y + h - band }, w, band),
         // Beside the dock, the dock already keeps the room.
         reserve: (on && !cfg.together() && !cfg.auto_hide).then_some((ABE_BOTTOM, (x, y + h - px((cfg.size + 2 * cfg.padding) as i32 + 2 * MARGIN), x + w, y + h))),
     })
@@ -217,7 +225,10 @@ fn place_dock(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
     let px = |v: i32| (v as f64 * s.scale).round() as i32;
     let ((x, y, w, h), band) = (s.rect, px(BAND));
     let t = px((cfg.size + 2 * cfg.padding) as i32 + 2 * MARGIN);
+    // Under a bar at the top, not over it.
+    let under = if cfg.bar && !cfg.low() { px(cfg.bar_band() as i32) } else { 0 };
     let (window, reserve) = match cfg.position {
+        Position::Top => ((x, y + under, w, band), (ABE_TOP, (x, y + under, x + w, y + under + t))),
         Position::Bottom => ((x, y + h - band, w, band), (ABE_BOTTOM, (x, y + h - t, x + w, y + h))),
         Position::Left => ((x, y, band, h), (ABE_LEFT, (x, y, x + t, y + h))),
         Position::Right => ((x + w - band, y, band, h), (ABE_RIGHT, (x + w - t, y, x + w, y + h))),
@@ -228,6 +239,7 @@ fn place_dock(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
         let mut st = docks.get();
         if cfg.auto_hide && cfg.dock {
             st.edges.insert(s.label.clone(), match cfg.position {
+                Position::Top => (x, y + under, w, near),
                 Position::Bottom => (x, y + h - near, w, near),
                 Position::Left => (x, y, near, h),
                 Position::Right => (x + w - near, y, near, h),
@@ -381,28 +393,32 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     }
     others.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.key.cmp(&b.key)));
     list.append(&mut others);
+    let apps_end = list.len();
     if let Some(t) = track.filter(|_| cfg.dock(&screen.id).music == Place::Dock) {
         let name = if t.artist.is_empty() { t.title.clone() } else { format!("{}, {}", t.title, t.artist) };
         list.push(Item { active: t.playing, ..Item::place("music", name, "music") });
     }
     if cfg.dock(&screen.id).search == Place::Dock { list.push(Item::place("search", i18n::t("Search"), "search")) }
     // A folder of the dock keeps its own windows, File Explorer has the other ones.
+    let kept = cfg.apps(&screen.id);
     let place = |key: &str, name: String, kind| {
         let mine = folder(key);
         let windows: Vec<isize> = explorer.iter().map(|w| w.hwnd).filter(|h| mine.contains(h)).collect();
         Item { count: windows.len(), active: windows.contains(&front), windows, ..Item::place(key, name, kind) }
     };
     let mut right: Vec<Item> = vec![];
-    for d in &cfg.apps(&screen.id).folders {
+    for d in &kept.folders {
         let name = names.entry(d.clone()).or_insert_with(|| apps::folder_name(d)).clone();
         right.push(place(d, name, "folder"));
     }
-    right.push(place(TRASH, i18n::t("Recycle Bin"), "trash"));
+    if kept.trash { right.push(place(TRASH, i18n::t("Recycle Bin"), "trash")) }
     let explorer: Vec<&apps::Win> = explorer.iter().filter(|w| !right.iter().any(|i| i.windows.contains(&w.hwnd))).copied().collect();
-    list.push(Item {
+    let files = Item {
         count: explorer.len(), active: explorer.iter().any(|w| w.hwnd == front), windows: explorer.iter().map(|w| w.hwnd).collect(),
         ..Item::place(EXPLORER, i18n::t("File Explorer"), "app")
-    });
+    };
+    // Not kept, it is an open application like any other.
+    if kept.explorer { list.push(files) } else if files.count > 0 { list.insert(apps_end, Item { pinned: false, right: false, ..files }) }
     list.append(&mut right);
     // Without the top bar, Icy lives in the dock: the settings must stay within reach.
     if !cfg.dock(&screen.id).bar { list.insert(0, Item { right: false, ..Item::place("icy", "Icynook".into(), "icy") }) }
@@ -413,7 +429,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
 pub fn look(c: &Config) -> serde_json::Value {
     let mut icy = serde_json::json!(c.icy);
     icy["weather"] = crate::weather::now().map_or("", |n| n.sky).into();
-    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "language": i18n::choose(c.language), "icy": icy })
+    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "symbols": c.symbols, "motion": c.motion, "language": i18n::choose(c.language), "icy": icy })
 }
 
 /// The front-most window of a screen covers it: the dock goes away, even when clicking on the other screen.
@@ -457,14 +473,15 @@ pub fn refresh(app: &AppHandle) {
             let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); }
-            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list, "update": update }).to_string();
+            let filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));
+            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "filled": filled, "items": list, "update": update }).to_string();
             // The front-most application of this screen, even when working on the other one.
             let top = wins.iter().find(|w| w.screen == sc.device && !w.minimized).map(|w| w.hwnd);
             let front_name = top.and_then(|h| list.iter().find(|i| i.windows.contains(&h))).map(|i| (i.name.clone(), i.windows.len()));
             match top { Some(h) => { s.front.insert(sc.bar.clone(), h); } None => { s.front.remove(&sc.bar); } }
             let bar = serde_json::json!({
                 "app": front_name.as_ref().map(|a| &a.0), "windows": front_name.as_ref().map_or(0, |a| a.1),
-                "maximized": top.is_some_and(apps::is_maximized), "active": top == Some(front),
+                "maximized": top.is_some_and(apps::is_maximized), "active": top == Some(front), "filled": filled,
                 "cfg": cfg, "look": look(&s.cfg), "status": s.status, "update": update,
             }).to_string();
             s.items.insert(sc.label.clone(), list);
@@ -488,8 +505,9 @@ pub async fn ready(app: AppHandle, win: WebviewWindow) {
 }
 
 /// The page gives its glass panes and clickable zones, in physical pixels inside its window.
+/// `raise`: it has an open menu, which goes over the dock.
 #[tauri::command]
-pub fn place(app: AppHandle, win: WebviewWindow, panes: Vec<Pane>, zones: Vec<Rect>) -> Result<(), String> {
+pub fn place(app: AppHandle, win: WebviewWindow, panes: Vec<Pane>, zones: Vec<Rect>, raise: Option<bool>) -> Result<(), String> {
     let o = win.outer_position().map_err(|e| e.to_string())?;
     let icons = win.hwnd().map_err(|e| e.to_string())?.0 as isize;
     let zones = zones.into_iter().map(|r| (o.x + r.0, o.y + r.1, r.2, r.3)).collect();
@@ -497,12 +515,13 @@ pub fn place(app: AppHandle, win: WebviewWindow, panes: Vec<Pane>, zones: Vec<Re
         let docks = app.state::<Docks>();
         let mut s = docks.get();
         s.hit.insert(win.label().into(), zones);
-        // In one piece, the glass of the bar goes under the icons of the dock as well.
-        s.screens.iter().find(|x| x.bar == win.label() && s.cfg.dock(&x.id).one()).and_then(|x| s.spots.get(&x.label)).map(|d| d.0)
+        // Side by side, the glass of the bar goes under the icons of the dock as well.
+        s.screens.iter().find(|x| x.bar == win.label() && s.cfg.dock(&x.id).together()).and_then(|x| s.spots.get(&x.label)).map(|d| d.0)
     };
     let label = win.label().to_owned();
     if label.starts_with(WIDGETS) { return Ok(()) } // no glass so low
     win.run_on_main_thread(move || {
+        if raise == Some(true) && below.is_none() { apps::raise(icons) }
         if let Err(e) = glass::place(&label, icons, below, (o.x, o.y), &panes) { eprintln!("glass: {e}") }
     }).map_err(|e| e.to_string())
 }
@@ -552,6 +571,8 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
         }
         ("app" | "folder" | "trash", "close") => i.windows.iter().for_each(|&h| apps::close(h)),
         ("trash", "empty") => { std::thread::spawn(apps::empty_trash); }
+        ("trash", "remove") => change(&app, |c, id| c.apps_mut(id).trash = false, &win),
+        ("app", "pin" | "unpin") if key == EXPLORER => change(&app, move |c, id| c.apps_mut(id).explorer = action == "pin", &win),
         ("folder", "remove") => change(&app, move |c, id| c.apps_mut(id).folders.retain(|d| *d != key), &win),
         ("app", "pin") if !i.pinned => {
             let pin = Pin { name: i.name, launch: i.launch, exe: i.key };
@@ -580,7 +601,7 @@ pub fn dropped(app: &AppHandle, label: &str, paths: &[std::path::PathBuf]) {
     change(app, move |c, id| {
         let d = c.apps_mut(id);
         for f in folders { if !d.folders.contains(&f) { d.folders.push(f) } }
-        for p in pins { if !d.pins.iter().any(|o| o.exe.eq_ignore_ascii_case(&p.exe)) { d.pins.push(p) } }
+        for p in pins { if p.exe.eq_ignore_ascii_case(EXPLORER) { d.explorer = true } else if !d.pins.iter().any(|o| o.exe.eq_ignore_ascii_case(&p.exe)) { d.pins.push(p) } }
         c.sanitize();
     }, &win);
 }
@@ -626,6 +647,7 @@ pub fn update(app: &AppHandle, edit: impl FnOnce(&mut Config) -> Result<(), Stri
             for x in &s.screens { next.keep(&x.id) }
             let from = s.cfg.dock(&main.id);
             (next.shared.pins, next.shared.folders) = (from.pins.clone(), from.folders.clone());
+            (next.shared.explorer, next.shared.trash) = (from.explorer, from.trash);
         }
         s.cfg = next;
         (s.cfg.save(), s.cfg.theme)
@@ -645,7 +667,7 @@ pub fn first_run_of_version(app: &AppHandle) -> bool {
     let mut s = docks.get();
     let me = app.package_info().version.to_string();
     if s.cfg.seen_version == me { return false }
-    s.cfg.seen_version = me;
+    s.cfg.came_from = mem::replace(&mut s.cfg.seen_version, me);
     s.cfg.save().is_ok()
 }
 

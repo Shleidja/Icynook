@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.1 — 27 December 2026
+
+What a first day with 0.7.0 showed.
+
+- **The Windows key opens one menu**: the start menu of Windows no longer shows behind the one of Icynook.
+- **A dock set to hide does hide**, even with the settings open. It comes back for a moment to show each change.
+- **All screens, or one**: on top of the settings, choose where a change goes. A value that differs between screens says so. The same applications on every dock is now a choice of its own.
+- **Search inside the dock**: the button widens into a text field, and the results open above it.
+- **Panels stay above the dock**, within its width and centred on their button.
+- **Wi-Fi**: pick a network, type its password and disconnect, without going through Windows.
+- **Notifications**: Clear all clears them. The applications of the notification icons now sit on top of that panel, instead of an arrow in the dock.
+- **Calendar**: click a day to see which one it is, and how far.
+- **Behind the icons**: white, dark, the main colour, or nothing.
+- **Screenshots**: tools such as ShareX no longer offer the invisible windows of the dock.
+
 ## 0.7.0 — 27 December 2026
 
 - **Everything together, in the centre**: Icy, the search, the dock, the icons and the clock now share a single piece of glass. This is the new starting layout. An update keeps the one you have: to switch, open Settings > Presets > Centred.

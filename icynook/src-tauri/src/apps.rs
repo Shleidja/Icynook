@@ -1,6 +1,6 @@
 //! Applications: open windows, icons, launching.
-use crate::{config::Pin, shell};
-use std::{ffi::c_void, fs, mem, path::Path};
+use crate::{config::Pin, settings, shell};
+use std::{collections::HashMap, ffi::c_void, fs, mem, path::Path};
 use windows::{
     core::{Interface, BOOL, HSTRING, PCWSTR, PWSTR},
     Win32::{
@@ -15,7 +15,7 @@ use windows::{
         Storage::{EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_FileDescription}, Packaging::Appx::GetApplicationUserModelId},
         System::{
             Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, STGM_READ},
-            Threading::{AttachThreadInput, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION},
+            ProcessStatus::EnumProcesses, Threading::{AttachThreadInput, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION},
         },
         UI::{
             Shell::{
@@ -37,6 +37,39 @@ pub fn com() {
 
 fn text(buf: &[u16]) -> String {
     String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(buf.len())])
+}
+
+fn path_of(pid: u32) -> Option<String> {
+    unsafe {
+        let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let (mut path, mut n) = ([0u16; 1024], 1024u32);
+        let r = QueryFullProcessImageNameW(p, PROCESS_NAME_WIN32, PWSTR(path.as_mut_ptr()), &mut n).ok().map(|_| text(&path));
+        let _ = CloseHandle(p);
+        r
+    }
+}
+
+/// Running applications that have an icon near the clock of Windows, without Windows itself.
+// ponytail: Windows remembers every icon ever shown, not the ones there now. An application running without its icon shows too.
+pub fn tray() -> Vec<String> {
+    const LIST: &str = r"Control Panel\NotifyIconSettings";
+    let mut pids = [0u32; 4096];
+    let mut size = 0;
+    if unsafe { EnumProcesses(pids.as_mut_ptr(), mem::size_of_val(&pids) as u32, &mut size) }.is_err() { return vec![] }
+    let running: HashMap<String, u32> = pids[..size as usize / 4].iter().filter_map(|&p| Some((path_of(p)?.to_lowercase(), p))).collect();
+    let me = path_of(std::process::id()).unwrap_or_default().to_lowercase();
+    let mut found: Vec<String> = settings::subkeys(LIST).iter().filter_map(|k| {
+        let bytes = settings::read(&format!("{LIST}\\{k}"), "ExecutablePath", settings::TEXT)?;
+        let known = text(&bytes.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect::<Vec<_>>()).to_lowercase();
+        // "{known folder}\\rest": the end is enough to recognise it.
+        let end = known.strip_prefix('{').and_then(|k| k.split_once('}')).map(|(_, rest)| rest);
+        let (path, &pid) = match end { Some(rest) => running.iter().find(|(p, _)| p.ends_with(rest))?, None => running.get_key_value(&known)? };
+        if path.starts_with("c:\\windows\\") || *path == me { return None }
+        Some(stable_exe(&app_of(pid)?))
+    }).collect();
+    found.sort();
+    found.dedup();
+    found
 }
 
 /// What identifies the application of a process: its package name if it comes from the Store, its path otherwise.

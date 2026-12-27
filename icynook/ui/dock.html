@@ -18,11 +18,12 @@
   .left .split::before, .right .split::before { height: 1px; width: calc(var(--s) * .7); top: calc(-8px - var(--g) / 2); left: 15%; }
   .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; box-shadow: 0 2px 6px rgba(8,10,24,.3); }
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .face.tile { background: #f7f6f9; }
+  .face.tile { background: var(--tile, #f7f6f9); color: var(--on-tile, #1c1b22); } .dark-tile { --tile: #23222b; --on-tile: #f5f4f9; } .accent-tile { --tile: var(--accent); --on-tile: var(--on-accent); }
+  .none-tile { --tile: none; --on-tile: #fff; } .none-tile .face.tile { box-shadow: none; filter: drop-shadow(0 1px 3px rgba(8,10,24,.4)); } .none-tile .face.tile canvas { inset: 4%; width: 92%; height: 92%; }
   .face canvas { width: 100%; height: 100%; display: block; }
   .face.tile canvas { position: absolute; inset: 14%; width: 72%; height: 72%; }
   .face.bare { box-shadow: none; overflow: visible; } .face svg { width: 100%; height: 100%; display: block; }
-  .face b { position: absolute; inset: 0; display: grid; place-items: center; color: #1c1b22; font-size: 20px; }
+  .face b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; }
   button:active .face { filter: brightness(.75); }
   .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.7); }
   .active .dot { width: 14px; }
@@ -47,14 +48,14 @@
   const images = new Map(); // an application icon is read only once
   let dock = null, size = 52, step = 60, influence = 60, centres = new Map();
   let mouse = null, spot = 0, open = 0, away = 0, busy = false, last = '', hovered = null; // open: magnification, away: hiding, both 0 to 1
-  let near = false, hideNow = true, timer = 0, told = null;
+  let near = false, hideNow = true, timer = 0, told = null, seen = '', stay = 0; // stay: shown until then, after a change of settings
   // The groups of the bar beside the dock: their widths, and whether one of their menus is open.
   let aside = { left: 0, right: 0, hold: false };
   const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right; aside = m; if (!dock) return; if (moved) measure(); wake(); });
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
-    if (it.kind === 'search') { if (!face.firstChild) { face.classList.add('tile'); face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#1c1b22" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; } return; }
+    if (it.kind === 'search') { if (!face.firstChild) { face.classList.add('tile'); face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; } return; }
     if (it.kind === 'music') {
       if (face.track === it.name) return;
       face.track = it.name; const url = await coverUrl();
@@ -81,7 +82,9 @@
     if (drag?.moved) return; // asked again when the icon is dropped
     const cfg = s.cfg, vertical = cfg.position !== 'bottom';
     dock = s; applyLook(s.look);
-    document.body.className = `${cfg.position} ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''}`;
+    // Being set up, a hidden dock comes back for a moment to show each change.
+    const sign = JSON.stringify([cfg, s.look]); if (s.outlined && seen && sign !== seen) { stay = performance.now() + 2000; setTimeout(() => wake(), 2050); } seen = sign;
+    document.body.className = `${cfg.position} ${cfg.tile}-tile ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''}`;
     const old = new Map([...nav.children].map((b) => [b.dataset.key, b])), first = s.items.findIndex((i) => i.right);
     const buttons = s.items.map((it, n) => {
       let b = old.get(it.key);
@@ -202,8 +205,8 @@
     nav.style.transform = away ? (p === 'bottom' ? `translateY(${far}px)` : `translateX(${far}px)`) : '';
     showTip(); report();
   }
-  /** The dock stays while it is being set up, or while its menu is open. */
-  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && !dock.outlined && !aside.hold && menu.hidden ? 1 : 0];
+  /** The dock stays while one of its menus is open. */
+  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && performance.now() > stay && !aside.hold && menu.hidden ? 1 : 0];
   const pace_ = pace(.25);
   function frame(now) {
     const part = pace_(now);

@@ -1,5 +1,5 @@
 //! The Windows notifications, read with the user's permission. Nothing is kept nor sent.
-use crate::{apps, dock::{Docks, Item}, weather};
+use crate::{apps, dock::{Docks, Item}, launcher::Entry, weather};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use windows::{
@@ -10,9 +10,9 @@ use windows::{
 #[derive(Serialize)]
 pub struct Notice { id: u32, key: String, app: String, title: String, text: String }
 
-/// What the date panel shows. Without `allowed`, Windows keeps the notifications to itself.
+/// What the date panel shows, applications with a notification icon first. Without `allowed`, Windows keeps the notifications to itself.
 #[derive(Serialize)]
-pub struct Date { allowed: bool, notices: Vec<Notice>, weather: Option<weather::Now> }
+pub struct Date { tray: Vec<Entry>, allowed: bool, notices: Vec<Notice>, weather: Option<weather::Now> }
 
 fn listener() -> Result<Option<UserNotificationListener>> {
     let l = UserNotificationListener::Current()?;
@@ -47,8 +47,13 @@ pub async fn date(app: AppHandle, win: WebviewWindow) -> Date {
     let mut notices: Vec<Notice> = l.as_ref().and_then(|l| all(l).ok()).unwrap_or_default().iter().filter_map(|n| read(n).ok()).collect();
     notices.sort_by_key(|n| std::cmp::Reverse(n.id));
     notices.truncate(30);
-    app.state::<Docks>().get().offer(win.label(), notices.iter().map(|n| Item::place(&n.key, n.app.clone(), "app")));
-    Date { allowed: l.is_some(), notices, weather: weather::now() }
+    let running = apps::tray();
+    let docks = app.state::<Docks>();
+    let mut s = docks.get();
+    let mut tray: Vec<Entry> = running.into_iter().map(|k| { let name = s.names.entry(k.clone()).or_insert_with(|| apps::name_of(&k)).clone(); Entry::new(k, name) }).collect();
+    tray.sort_by_key(|e| e.name.to_lowercase());
+    s.offer(win.label(), tray.iter().map(|e| (&e.key, &e.name)).chain(notices.iter().map(|n| (&n.key, &n.app))).map(|(k, n)| Item::place(k, n.clone(), "app")));
+    Date { tray, allowed: l.is_some(), notices, weather: weather::now() }
 }
 
 /// Clears one notification, or all of them.
@@ -57,7 +62,9 @@ pub async fn clear_notices(id: Option<u32>) -> std::result::Result<(), String> {
     apps::com();
     let run = || -> Result<()> {
         let Some(l) = listener()? else { return Ok(()) };
-        match id { Some(id) => l.RemoveNotification(id), None => l.ClearNotifications() }
+        // One by one: Windows refuses to clear everything at once for an application installed this way.
+        for id in match id { Some(id) => vec![id], None => all(&l)?.iter().filter_map(|n| n.Id().ok()).collect() } { l.RemoveNotification(id)? }
+        Ok(())
     };
     run().map_err(|e| e.to_string())
 }

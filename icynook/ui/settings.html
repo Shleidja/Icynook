@@ -31,6 +31,8 @@
   input[type=number], input[type=date], input.text { box-sizing: border-box; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
   .choice { position: relative; flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
   .choice button { position: relative; height: 30px; padding: 0 12px; border-radius: 8px; font-weight: 500; font-size: 13px; color: var(--muted); }
+  .row.mixed b::after, .tiles.mixed::after { content: attr(data-mixed); margin-left: 10px; padding: 2px 8px; border-radius: 6px; background: var(--well); font-weight: 400; font-size: 12px; color: var(--muted); } .tiles.mixed::after { grid-column: 1 / -1; margin: 0; justify-self: start; }
+  input[type=checkbox]:indeterminate::after { left: 12px !important; }
   .choice button[aria-pressed=true] { color: var(--text); } .choice button:hover { color: var(--text); }
   .colors { flex: none; display: flex; align-items: center; gap: 8px; } .colors button, .colors input { width: 28px; height: 28px; border-radius: 50%; } .colors button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
   .colors input { appearance: none; border-radius: 8px !important; border: 0; padding: 0; background: none; margin-left: 6px; } .colors input::-webkit-color-swatch-wrapper { padding: 0; } .colors input::-webkit-color-swatch { border-radius: 8px; border: 1px solid var(--text); }
@@ -76,7 +78,14 @@
   const ACCENTS = ['#2f62b5', '#b0405a', '#2f6f55', '#7a4fa8', '#9a5418'];
   let s = null, tab = 'layout', screen_ = null, shape = '', followers = [];
 
-  const dock = () => s.docks[screen_];
+  // Settings go to one screen, or to all of them. Read for all, a value may not be the same everywhere.
+  let reading = null;
+  const ids = () => screen_ === '*' ? s.screens.map((x) => x.id) : [screen_], main = () => (s.screens.find((x) => x.main) ?? s.screens[0]).id;
+  const dock = () => s.docks[reading ?? (screen_ === '*' ? main() : screen_)];
+  const each = (read) => ids().map((id) => { reading = id; try { return read(); } finally { reading = null; } });
+  const mixed = (read) => new Set(each(read).map((v) => JSON.stringify(v))).size > 1;
+  /** Says on this row that the value differs between screens. */
+  const varies = (n, read) => { (n.matches('.row') ? n.querySelector('b') : n).dataset.mixed = t('Not the same everywhere'); follow(() => n.classList.toggle('mixed', mixed(read))); return n; };
   const set = (values) => run('set_options', { screen: null, values });
   const setDock = (values) => run('set_options', { screen: screen_, values });
   const setIcy = (values) => run('set_icy', { values });
@@ -91,7 +100,7 @@
     if (!mark.placed) { mark.offsetWidth; mark.style.transition = ''; mark.placed = !!to; }
   }
   /** Shows a row only while it has an effect. */
-  const when = (test, n) => { follow(() => { n.hidden = !test(); }); return n; };
+  const when = (test, n) => { follow(() => { n.hidden = !each(test).some(Boolean); }); return n; };
   function row(title, help = '', field = '') {
     const small = el('small');
     follow(() => { small.textContent = typeof help === 'function' ? help() : help; small.hidden = !small.textContent; });
@@ -101,24 +110,24 @@
   function toggle(title, help, read, write) {
     const c = el('input', { type: 'checkbox', role: 'switch' });
     c.onchange = () => write(c.checked).then(() => { c.checked = read(); });
-    follow(() => { c.checked = read(); });
-    return row(title, help, c);
+    follow(() => { c.indeterminate = mixed(read); c.checked = read(); });
+    return varies(row(title, help, c), read);
   }
   function choice(title, help, options, read, write) {
     const group = el('div', { className: 'choice', role: 'group' }, el('i', { className: 'mark' }), ...options.map(([v, textContent]) => el('button', { textContent, onclick: () => write(v) })));
-    follow(() => { const now = options.findIndex(([v]) => v === read()); options.forEach((_, i) => { group.children[i + 1].ariaPressed = i === now; }); slideTo(group.firstChild, group.children[now + 1 || 99]); });
-    return row(title, help, group);
+    follow(() => { const now = mixed(read) ? -1 : options.findIndex(([v]) => v === read()); options.forEach((_, i) => { group.children[i + 1].ariaPressed = i === now; }); slideTo(group.firstChild, group.children[now + 1 || 99]); });
+    return varies(row(title, help, group), read);
   }
   // Pieces of glass on a small screen: left, top, width, and height when it is a vertical dock.
   const drawn = (pieces) => `<svg viewBox="0 0 128 72" aria-hidden="true"><path class="hill" d="M0 72V50L30 26l22 20 26-28 50 40v14z"/>${pieces.map(([x, y, w, h = 9]) => { const r = Math.min(w, h) / 2; return `<path style="--hop:${h > 9 ? 0 : y < 30 ? 3 : -3}px" d="M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z"/>`; }).join('')}</svg>`;
   const TOP = [[5, 5, 26, 7], [94, 5, 29, 7]], DOCK = [38, 58, 52];
   function tiles(label, options, read, write) {
-    return el('div', { className: 'tiles', role: 'group', ariaLabel: label }, ...options.map(([v, name, pieces]) => {
+    return varies(el('div', { className: 'tiles', role: 'group', ariaLabel: label }, ...options.map(([v, name, pieces]) => {
       const b = el('button', { onclick: () => write(v) });
       b.innerHTML = drawn(pieces); b.append(name);
-      follow(() => { b.ariaPressed = read() === v; });
+      follow(() => { b.ariaPressed = !mixed(read) && read() === v; });
       return b;
-    }));
+    })), read);
   }
   const FLAGS = {
     auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg>',
@@ -140,9 +149,10 @@
     const send = (v) => { clearTimeout(waiting); const to = screen_; waiting = setTimeout(() => { waiting = 0; run('set_options', { screen: to, values: { [key]: v } }); }, 120); };
     range.oninput = () => { exact.value = range.value; send(Number(range.value)); };
     exact.oninput = () => { const v = Number(exact.value); if (exact.value && Number.isInteger(v) && v >= min && v <= max) { range.value = v; send(v); } };
-    exact.onblur = () => { exact.value = dock()[key]; };
-    follow(() => { if (waiting || range.matches(':active')) return; range.value = dock()[key]; if (document.activeElement !== exact) exact.value = dock()[key]; });
-    return row(title, help, el('div', { className: 'slider' }, range, exact, el('span', { textContent: unit })));
+    const number = () => { exact.value = mixed(() => dock()[key]) ? '' : dock()[key]; };
+    exact.placeholder = '…'; exact.onblur = number;
+    follow(() => { if (waiting || range.matches(':active')) return; range.value = dock()[key]; if (document.activeElement !== exact) number(); });
+    return varies(row(title, help, el('div', { className: 'slider' }, range, exact, el('span', { textContent: unit }))), () => dock()[key]);
   }
   const info = (title, help, text) => row(title, help, el('span', { className: 'value', textContent: text }));
 
@@ -150,8 +160,9 @@
   function keepGrid(kind, field, command, arg) {
     const g = el('div', { className: 'grid kept' });
     let seen = '', held = null;
-    const keep = (list) => run(command, { screen: screen_, [arg]: list });
-    const move = (key, to) => { const l = dock()[field].filter((c) => c !== key); l.splice(Math.max(0, to), 0, key); keep(l); };
+    // On every screen, each dock keeps the rest of its own list.
+    const keep = async (change) => { for (const id of s.same_apps ? [main()] : ids()) await run(command, { screen: id, [arg]: change(s.docks[id][field]) }); };
+    const move = (key, to) => keep((list) => { if (!list.includes(key)) return list; const l = list.filter((c) => c !== key); l.splice(Math.max(0, to), 0, key); return l; });
     follow(() => {
       const kept = dock()[field], by = new Map(s.candidates.filter((c) => c.kind === kind).map((c) => [c.key, c]));
       const others = [...by.values()].filter((c) => !kept.includes(c.key)).sort((a, b) => a.name.localeCompare(b.name, language));
@@ -161,7 +172,7 @@
       const focus = document.activeElement?.dataset?.key;
       g.replaceChildren(...[...kept.map((c) => by.get(c)).filter(Boolean), ...others].map((it) => {
         const on = kept.includes(it.key), rank = kept.indexOf(it.key), v = el('canvas', { width: ICON, height: ICON });
-        const b = el('button', { title: it.name, ariaPressed: on, draggable: on, onclick: () => keep(on ? kept.filter((c) => c !== it.key) : [...kept, it.key]) }, v, el('span', { textContent: it.name }));
+        const b = el('button', { title: it.name, ariaPressed: on, draggable: on, onclick: () => keep((list) => on ? list.filter((c) => c !== it.key) : list.includes(it.key) ? list : [...list, it.key]) }, v, el('span', { textContent: it.name }));
         b.dataset.key = it.key;
         if (!images.has(it.key)) images.set(it.key, invoke('icon', { key: it.key }).then(prepareIcon));
         images.get(it.key).then(({ image }) => v.getContext('2d').drawImage(image, 0, 0), () => images.delete(it.key));
@@ -218,7 +229,7 @@
   const TABS = {
     layout: [() => t('Layout'), true, () => {
       const low = () => dock().bar && dock().edge !== 'top', top = () => dock().bar && dock().edge === 'top', any = () => dock().bar;
-      const WHERE = [['search', t('Search')], ['music', t('Music')], ['tray', t('Notification icons')], ['net', t('Network')], ['display', t('Brightness')], ['sound', t('Sound')], ['date', t('Date and notifications')]];
+      const WHERE = [['search', t('Search')], ['music', t('Music')], ['net', t('Network')], ['display', t('Brightness')], ['sound', t('Sound')], ['date', t('Date and notifications')]];
       // Beside the dock there are two groups, not three: the names follow.
       const places = (key, name, names, has, read) => when(has, choice(name, key === 'music' ? t('Shows up when something is playing') : '', [...names, ...(key === 'search' || key === 'music' ? [['dock', t('Dock')], ['desktop', t('Desktop')]] : []), ['hidden', t('Hidden')]], read, (v) => setDock({ [key]: v })));
       const more = (key, name) => when(() => !any(), toggle(key === 'search' ? t('Search in the dock') : t('Music in the dock'), '', () => dock()[key] === 'dock', (on) => setDock({ [key]: on ? 'dock' : 'hidden' })));
@@ -248,16 +259,18 @@
       slider(t('Space between icons'), 'gap', 0, 32, 'px'),
       slider(t('Border thickness'), 'padding', 0, 32, 'px'),
       slider(t('Dock corner radius'), 'radius', 0, 64, 'px'),
-      choice(t('Icon shape'), '', [['soft', t('Soft')], ['round', t('Round')], ['square', t('Square')]], () => dock().shape, (v) => setDock({ shape: v }))]],
+      choice(t('Icon shape'), '', [['soft', t('Soft')], ['round', t('Round')], ['square', t('Square')]], () => dock().shape, (v) => setDock({ shape: v })),
+      choice(t('Behind the icons'), t('For the ones that do not fill their shape'), [['white', t('White')], ['dark', t('Dark')], ['accent', t('Main colour')], ['none', t('Nothing')]], () => dock().tile, (tile) => setDock({ tile }))]],
     apps: [() => t('Apps and folders'), true, () => [
+      ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []),
       row(t('Kept in the dock'), t('Click to add or remove, drag to reorder (keyboard: Alt and arrow keys). A missing application shows up here as soon as you open it.')),
       keepGrid('app', 'pins', 'set_pins', 'keys'),
-      row(t('Folders'), t('Between File Explorer and the Recycle Bin, which are always there'), el('button', { className: 'button', textContent: t('Other folder…'), onclick: () => run('add_folder', { screen: screen_ }) })),
+      row(t('Folders'), t('Between File Explorer and the Recycle Bin, which are always there'), el('button', { className: 'button', textContent: t('Other folder…'), onclick: () => run('add_folder', { screen: screen_ === '*' ? main() : screen_ }) })),
       keepGrid('folder', 'folders', 'set_folders', 'list')]],
     look: [() => t('Appearance'), false, () => {
       const custom = el('input', { type: 'color', title: t('Other colour'), ariaLabel: t('Other colour'), onchange: () => set({ accent: custom.value }) });
       follow(() => { custom.value = s.look.accent; });
-      const opacity = slider(t('Glass opacity'), 'opacity', 10, 90, '%', () => !s.linked && s.screens.length > 1 ? s.screens.find((x) => x.id === screen_).name : '');
+      const opacity = slider(t('Glass opacity'), 'opacity', 10, 90, '%', () => s.screens.length < 2 ? '' : s.screens.find((x) => x.id === screen_)?.name ?? t('For every screen'));
       when(() => s.look.material === 'glass', opacity);
       return [
         choice(t('Theme'), '', [['light', t('Light')], ['dark', t('Dark')]], () => s.look.theme, (theme) => set({ theme })),
@@ -280,9 +293,7 @@
         ...pictures(t('Costume'), t('Follows the date'), 'costume', COSTUMES, (id) => snowflake(id, 'day'))];
     }],
     screens: [() => t('Screens'), false, () => [
-      choice(t('Docks'), () => s.linked ? t('Same icons and same settings everywhere') : t('Each screen keeps its own icons and settings'), [[true, t('Linked')], [false, t('Separate')]], () => s.linked, (linked) => set({ linked })),
-      ...(s.linked ? [toggle(t('Dock on every screen'), '', () => s.docks[s.screens[0].id].dock, (dock) => run('set_options', { screen: s.screens[0].id, values: { dock } }))]
-        : s.screens.map((x) => toggle(t('Dock on {0}', x.name), x.main ? `${x.detail}, ${t('main screen')}` : x.detail, () => s.docks[x.id].dock, (dock) => run('set_options', { screen: x.id, values: { dock } })))),
+      ...s.screens.map((x) => toggle(t('Dock on {0}', x.name), x.main ? `${x.detail}, ${t('main screen')}` : x.detail, () => s.docks[x.id].dock, (dock) => run('set_options', { screen: x.id, values: { dock } }))),
       choice(t('Open applications'), t('The ones each dock shows'), [[false, t('On its screen')], [true, t('All')]], () => s.all_windows, (all_windows) => set({ all_windows }))]],
     hide: [() => t('Hiding'), true, () => [
       toggle(t('Hide the dock when not in use'), t('It slides away, and maximised windows take its place'), () => dock().auto_hide, (auto_hide) => setDock({ auto_hide })),
@@ -328,18 +339,18 @@
     content.className = ''; clearTimeout(build.timer); build.timer = setTimeout(() => { content.className = 'settled'; }, 500); // from there, rows unfold
     content.replaceChildren(...rows());
     [...content.children].filter((n) => !n.hidden).forEach((n, i) => n.style.setProperty('--i', i));
-    const several = !s.linked && s.screens.length > 1, group = (perDock || tab === 'look') && several && el('div', { className: 'choice', role: 'group', ariaLabel: t('Screen to set up') }, el('i', { className: 'mark' }), ...s.screens.map((x) =>
+    const several = s.screens.length > 1 && !(tab === 'apps' && s.same_apps), every = [{ id: '*', name: t('All screens') }, ...s.screens], group = (perDock || tab === 'look') && several && el('div', { className: 'choice', role: 'group', ariaLabel: t('Screen to set up') }, el('i', { className: 'mark' }), ...every.map((x) =>
       el('button', { textContent: x.name, onclick: () => { screen_ = x.id; follow_(); shown(); } })));
     // Changing screen only changes the values.
-    if (group) follow(() => { s.screens.forEach((x, i) => { group.children[i + 1].ariaPressed = x.id === screen_; }); slideTo(group.firstChild, group.children[1 + s.screens.findIndex((x) => x.id === screen_)]); });
-    $('header').replaceChildren(el('h1', { textContent: title() }), group || (perDock && s.linked ? el('span', { textContent: t('For every screen') }) : ''));
+    if (group) follow(() => { every.forEach((x, i) => { group.children[i + 1].ariaPressed = x.id === screen_; }); slideTo(group.firstChild, group.children[1 + every.findIndex((x) => x.id === screen_)]); });
+    $('header').replaceChildren(el('h1', { textContent: title() }), group || (perDock && s.screens.length > 1 ? el('span', { textContent: t('For every screen') }) : ''));
     sections();
     for (const b of nav.querySelectorAll('button')) b.ariaCurrent = b.dataset.id === tab ? 'page' : null;
     slideTo(nav.mark, nav.querySelector('[aria-current=page]'));
     follow_(); shown();
   }
   const follow_ = () => { nav.follow(); followers.forEach((f) => f()); };
-  const shown = () => invoke('highlight', { screens: !TABS[tab][1] ? [] : s.linked ? s.screens.map((x) => x.id) : [screen_] });
+  const shown = () => invoke('highlight', { screens: TABS[tab][1] ? ids() : [] });
 
   window.goTo = (id) => { if (!TABS[id]) return; tab = id; if (s) build(); $('main').scrollTop = 0; };
   goTo(location.hash.slice(1));
@@ -348,9 +359,9 @@
   window.setState = (n) => {
     s = n; applyLook(s.look);
     s.screens.sort((a, b) => a.name.localeCompare(b.name));
-    if (!s.docks[screen_]) screen_ = (s.screens.find((x) => x.main) ?? s.screens[0]).id;
-    // Rows only change with the screens, the link between docks or the language.
-    const now = JSON.stringify([s.linked, s.screens, language]);
+    if (s.screens.length < 2) screen_ = main(); else if (!s.docks[screen_]) screen_ = '*';
+    // Rows only change with the screens, their applications or the language.
+    const now = JSON.stringify([s.same_apps, s.screens, language]);
     if (now !== shape) { shape = now; build(); } else follow_();
   };
   invoke('ready');

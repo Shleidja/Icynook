@@ -20,7 +20,9 @@ use windows::{
 };
 
 #[derive(Clone, Serialize)]
-pub struct Entry { key: String, name: String, #[serde(skip_serializing_if = "String::is_empty")] detail: String }
+pub struct Entry { pub key: String, pub name: String, #[serde(skip_serializing_if = "String::is_empty")] detail: String }
+
+impl Entry { pub fn new(key: String, name: String) -> Self { Self { key, name, detail: String::new() } } }
 
 static KNOWN: Mutex<Option<(Instant, Vec<Entry>)>> = Mutex::new(None);
 fn known() -> std::sync::MutexGuard<'static, Option<(Instant, Vec<Entry>)>> { KNOWN.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -214,20 +216,26 @@ pub fn open_search(app: AppHandle) { open(&app, "search"); }
 const NOTHING: u16 = 0xE8;
 const SEARCH: i32 = 7;
 const START: u32 = WM_APP + 1;
+const MASK: u32 = WM_APP + 2;
 /// The Windows key went down, and no other key since.
 static ALONE: AtomicBool = AtomicBool::new(false);
+/// It is down: held, it repeats itself.
+static HELD: AtomicBool = AtomicBool::new(false);
 static KEYS_THREAD: AtomicU32 = AtomicU32::new(0);
 
 unsafe extern "system" fn on_key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     if code >= 0 {
         let k = unsafe { &*(l.0 as *const KBDLLHOOKSTRUCT) };
         let (down, win) = (matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN), k.vkCode == VK_LWIN.0 as u32 || k.vkCode == VK_RWIN.0 as u32);
-        // Keys sent by programs, ours included, do not count.
-        if !k.flags.contains(LLKHF_INJECTED) {
-            if down { ALONE.store(win, Ordering::Relaxed) }
-            else if win && ALONE.swap(false, Ordering::Relaxed) && shell::is_active() {
-                shell::press(&[NOTHING]);
-                let _ = unsafe { PostThreadMessageW(KEYS_THREAD.load(Ordering::Relaxed), START, WPARAM(0), LPARAM(0)) };
+        if k.dwExtraInfo != shell::OURS {
+            let post = |m| { let _ = unsafe { PostThreadMessageW(KEYS_THREAD.load(Ordering::Relaxed), m, WPARAM(0), LPARAM(0)) }; };
+            if down {
+                // As soon as the Windows key goes down: once it is released, it is too late for another key to count.
+                if win && !HELD.swap(true, Ordering::Relaxed) && shell::is_active() { post(MASK) }
+                ALONE.store(win, Ordering::Relaxed);
+            } else if win {
+                HELD.store(false, Ordering::Relaxed);
+                if ALONE.swap(false, Ordering::Relaxed) && shell::is_active() { post(START) }
             }
         }
     }
@@ -243,6 +251,7 @@ pub fn watch_keys(app: AppHandle) {
     while unsafe { GetMessageW(&mut m, None, 0, 0) }.0 > 0 {
         match m.message {
             WM_HOTKEY => { open(&app, "search"); }
+            MASK => shell::press(&[NOTHING]),
             // Over a game, the Windows key does what it always did.
             START => if !open(&app, "start") { shell::press(&[VK_LWIN.0]) },
             _ => {}

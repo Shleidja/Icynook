@@ -377,9 +377,20 @@
     const rect = px(...small.map((v, i) => v + (strip[i] - v) * flat)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q * (1 - flat);
     const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) * (together() ? 1 - aside.flat : 1) }], zones: away === 1 ? [] : [px(l, t, d, b), ...more] }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
-    tell({ width: r.width, height: r.height, away, full: upright() ? 0 : full, outlined: !!dock.outlined });
+    tell({ width: r.width, height: r.height, away, full: upright() ? 0 : full, outlined: !!dock.outlined, over: one() ? sticking(r) : [] });
   }
   window.reposition = () => { last = ''; report(); };
+  /** In one piece, the bar draws the rim of the glass over this page. Where a magnified icon crosses that edge,
+   *  from left to right: the rim stops there. Narrower than the icon by what its round corner takes off. */
+  function sticking(r) {
+    const part = { soft: .24, round: .5, square: .1 }[dock.cfg.shape];
+    return [...nav.children].flatMap((b) => {
+      const i = b.getBoundingClientRect(), by = dock.cfg.position === 'top' ? i.bottom - r.bottom : r.top - i.top, round = part * i.width;
+      if (by <= 0) return [];
+      const inset = by < round ? round - Math.sqrt(by * (2 * round - by)) : 0;
+      return [[i.left + inset, i.right - inset]];
+    });
+  }
 
   function render() {
     if (mouse !== null) spot = under(mouse);

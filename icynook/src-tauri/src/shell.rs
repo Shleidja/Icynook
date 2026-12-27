@@ -35,10 +35,10 @@ pub fn is_active() -> bool {
     *active()
 }
 
-/// %APPDATA%\ModeMac, créé au besoin.
+/// %APPDATA%\Icynook, créé au besoin.
 pub fn data_dir() -> io::Result<PathBuf> {
     let base = std::env::var_os("APPDATA").ok_or_else(|| io::Error::other("APPDATA introuvable"))?;
-    let dir = PathBuf::from(base).join("ModeMac");
+    let dir = PathBuf::from(base).join("Icynook");
     fs::create_dir_all(&dir)?;
     Ok(dir)
 }
@@ -290,17 +290,17 @@ pub fn watch(pid: u32) -> io::Result<()> {
                 }
             }
         }
-        UnregisterHotKey(ptr::null_mut(), 1); // libre pour un Mode Mac relancé tout de suite
+        UnregisterHotKey(ptr::null_mut(), 1); // libre pour un Icynook relancé tout de suite
         CloseHandle(app);
     }
     restore_firmly()
 }
 
-/// Noms par lesquels les copies de Mode Mac se reconnaissent et se parlent.
-pub const APP: &str = "Local\\ModeMac";
-const GUARD: &str = "Local\\ModeMacGardien";
-const QUIT: &str = "Local\\ModeMacQuitter";
-const OPEN: &str = "Local\\ModeMacOuvrir";
+/// Noms par lesquels les copies de Icynook se reconnaissent et se parlent.
+pub const APP: &str = "Local\\Icynook";
+const GUARD: &str = "Local\\IcynookGardien";
+const QUIT: &str = "Local\\IcynookQuitter";
+const OPEN: &str = "Local\\IcynookOuvrir";
 
 fn running(name: &str) -> bool {
     let h = unsafe { OpenMutexW(PROCESS_SYNCHRONIZE, 0, wide(name).as_ptr()) };
@@ -334,7 +334,7 @@ pub fn ask_open() {
     ask(OPEN);
 }
 
-/// Pour l'installateur : ferme Mode Mac et son gardien, et ne rend la main qu'une fois le bureau rétabli.
+/// Pour l'installateur : ferme Icynook et son gardien, et ne rend la main qu'une fois le bureau rétabli.
 pub fn quit_running() -> io::Result<()> {
     let gone = |tries: u32| (0..tries).any(|_| {
         if !running(APP) && !running(GUARD) { return true }
@@ -343,17 +343,17 @@ pub fn quit_running() -> io::Result<()> {
     });
     if running(APP) && !(ask(QUIT) && gone(60)) {
         // Figée : on l'arrête, et son gardien rend le bureau.
-        let glass = unsafe { FindWindowW(wide("ModeMacVerre").as_ptr(), ptr::null()) };
+        let glass = unsafe { FindWindowW(wide("IcynookVerre").as_ptr(), ptr::null()) };
         let mut pid = 0;
         unsafe { GetWindowThreadProcessId(glass, &mut pid) };
         let p = unsafe { OpenProcess(PROCESS_TERMINATE, 0, pid) };
         if !p.is_null() { unsafe { TerminateProcess(p, 1); CloseHandle(p) }; }
     }
-    if !gone(60) { return Err(io::Error::other("Mode Mac ne se ferme pas")) }
+    if !gone(60) { return Err(io::Error::other("Icynook ne se ferme pas")) }
     restore()
 }
 
-/// À l'ouverture de session, Mode Mac peut démarrer avant que la barre des tâches existe.
+/// À l'ouverture de session, Icynook peut démarrer avant que la barre des tâches existe.
 pub fn wait_taskbar() {
     for _ in 0..60 {
         if !taskbars().is_empty() { return }
@@ -362,7 +362,7 @@ pub fn wait_taskbar() {
 }
 
 /// Restaure et insiste cinq secondes : l'Explorateur peut être occupé, ou finir d'escamoter
-/// une barre qu'on vient de lui rendre. S'arrête si Mode Mac a été relancé entre-temps.
+/// une barre qu'on vient de lui rendre. S'arrête si Icynook a été relancé entre-temps.
 pub fn restore_firmly() -> io::Result<()> {
     let mut last = restore();
     for _ in 0..10 {
@@ -373,7 +373,10 @@ pub fn restore_firmly() -> io::Result<()> {
     last
 }
 
-fn check_rules() {
+pub fn check_rules() {
+    crate::update::check_rules();
+    crate::adopt::check_rules();
+    crate::desktop::check_rules();
     use crate::{apps::same_app, config::Config};
     assert!(same_app(r"C:\Users\x\AppData\Local\Discord\Discord.exe", r"C:\Users\x\AppData\Local\Discord\app-1.0.9\Discord.exe"));
     assert!(same_app(r"C:\Windows\explorer.exe", r"C:\WINDOWS\Explorer.EXE"));

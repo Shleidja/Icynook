@@ -102,7 +102,7 @@ pub fn prepare(label: &str, opacity: f32, radius: f32, dark: bool) -> Result<()>
 
 fn create(label: &str) -> Result<()> {
     static CLASS: Once = Once::new();
-    let name = wide("ModeMacVerre");
+    let name = wide("IcynookVerre");
     let hwnd = unsafe {
         let inst = GetModuleHandleW(ptr::null());
         CLASS.call_once(|| {

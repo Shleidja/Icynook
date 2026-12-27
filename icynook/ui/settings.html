@@ -33,6 +33,9 @@
   .grille button.cible { box-shadow: inset 3px 0 0 var(--accent); }
   .grille canvas { width: 44px; height: 44px; } .grille span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grand { margin-top: 14px; height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 600; background: var(--accent); color: #fff; }
+.notes { padding: 4px 0 16px; border-top: 1px solid var(--trait); user-select: text; } .notes h2 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; }
+  .notes ul { margin: 0; padding-left: 20px; } .notes li { margin: 4px 0; line-height: 20px; } .notes code { font: inherit; background: var(--creux); padding: 1px 5px; border-radius: 4px; }
+  .petit { flex: none; height: 34px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13px; background: var(--accent); color: #fff; } .petit:disabled { background: var(--creux); color: var(--doux); }
   [role=alert]:empty { display: none; } [role=alert] { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: var(--creux); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -126,10 +129,22 @@
     return g;
   }
 
+  /** Les notes de version : des titres « ## », des lignes « - », du **gras** et du `code`. Rien d'autre n'est interprété. */
+  function notes(texte) {
+    const riche = (t) => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((m) => m.startsWith('**') ? el('b', { textContent: m.slice(2, -2) }) : m.startsWith('`') ? el('code', { textContent: m.slice(1, -1) }) : m);
+    const boite = el('div', { className: 'notes' });
+    for (const l of texte.split(/\r?\n/)) {
+      if (l.startsWith('## ')) boite.append(el('h2', { textContent: l.slice(3) }));
+      else if (l.startsWith('- ')) { if (boite.lastChild?.tagName !== 'UL') boite.append(el('ul')); boite.lastChild.append(el('li', {}, ...riche(l.slice(2)))); }
+    }
+    return boite;
+  }
+  const ETATS = { cherche: 'Recherche en cours…', jour: 'Tu as la dernière version', telecharge: 'Téléchargement… Icynook va se fermer puis revenir' };
+
   const ONGLETS = {
     general: ['Général', false, () => [
-      interrupteur('Mode Mac', 'Éteint, tes barres Windows reviennent telles quelles', () => e.mode, () => faire('mode')),
-      interrupteur('Lancer au démarrage', 'Mode Mac s’ouvre avec Windows', () => e.demarrage, (oui) => faire('demarrage', { oui })),
+      interrupteur('Icynook', 'Éteint, tes barres Windows reviennent telles quelles', () => e.mode, () => faire('mode')),
+      interrupteur('Lancer au démarrage', 'Icynook s’ouvre avec Windows', () => e.demarrage, (oui) => faire('demarrage', { oui })),
       info('Raccourci de bascule', 'Fonctionne même si le dock ne répond plus', 'Ctrl + Alt + Maj + M')]],
     ecrans: ['Écrans', false, () => [
       choix('Docks', () => e.lies ? 'Mêmes icônes et mêmes réglages partout' : 'Chaque écran garde ses icônes et ses réglages', [[true, 'Liés'], [false, 'Séparés']], () => e.lies, (lies) => regler({ lies })),
@@ -156,9 +171,24 @@
       interrupteur('Verre partout', 'Barres et réglages, en plus des docks', () => e.verre_partout, (v) => regler({ verre_partout: v })),
       interrupteur('Icônes du bureau', 'Masquées, elles reviennent avec Windows', () => e.icones_bureau, (v) => regler({ icones_bureau: v })),
       info('Fond d’écran', 'Le mode n’y touche jamais', 'Wallpaper Engine')]],
+    maj: ['Mises à jour', false, () => {
+      const b = el('button', { className: 'petit', onclick: () => appeler('maj', { action: e.maj.dispo ? 'installer' : 'chercher' }) });
+      const neuf = el('div'); let vu = '';
+      suivre.push(() => {
+        b.textContent = e.maj.dispo ? 'Installer' : 'Rechercher'; b.disabled = e.maj.etat === 'cherche' || e.maj.etat === 'telecharge';
+        const v = e.maj.dispo?.version ?? ''; if (v === vu) return;
+        vu = v; neuf.replaceChildren(...(v ? [notes(`## Dans la ${v}\n${e.maj.dispo.notes}`)] : []));
+      });
+      const passe = el('div'); appeler('notes').then((t) => passe.replaceChildren(notes(t)));
+      const l = ligne('Icynook', () => e.maj.etat === 'erreur' ? `Échec : ${e.maj.erreur}` : ETATS[e.maj.etat] ?? '', b), titre = l.querySelector('b');
+      suivre.push(() => { titre.textContent = e.maj.dispo ? `La version ${e.maj.dispo.version} est prête` : `Version ${e.version}`; });
+      return [l, neuf,
+        choix('Installer', () => ({ demander: 'Tu es prévenu dans la barre du haut', seules: 'Au démarrage, ou après dix minutes sans toucher au PC', jamais: 'Icynook ne cherche rien tout seul' })[e.mises_a_jour],
+          [['demander', 'Quand je veux'], ['seules', 'Tout seul'], ['jamais', 'Jamais']], () => e.mises_a_jour, (v) => regler({ mises_a_jour: v })), passe];
+    }],
     retour: ['Restauration', false, () => {
       const b = el('button', { className: 'grand', onclick: () => faire('mode') });
-      suivre.push(() => { b.textContent = e.mode ? 'Revenir à Windows' : 'Activer le mode Mac'; });
+      suivre.push(() => { b.textContent = e.mode ? 'Revenir à Windows' : 'Activer Icynook'; });
       return [
         info('Barres des tâches', 'Masquées pendant le mode', 'Remises comme avant'),
         info('Icônes du bureau', 'Masquées si tu le demandes', 'Remises comme avant'),
@@ -181,8 +211,10 @@
     appeler('regarder', { ecrans: !parDock ? [] : e.lies ? e.ecrans.map((s) => s.id) : [ecran] });
   }
 
+  window.aller = (id) => { if (ONGLETS[id]) { onglet = id; if (e) construire(); $('main').scrollTop = 0; } };
+  aller(location.hash.slice(1));
   $('nav').append(...Object.entries(ONGLETS).map(([id, [titre]]) => {
-    const b = el('button', { textContent: titre, onclick: () => { onglet = id; construire(); $('main').scrollTop = 0; } });
+    const b = el('button', { textContent: titre, onclick: () => aller(id) });
     b.dataset.id = id; return b;
   }));
 

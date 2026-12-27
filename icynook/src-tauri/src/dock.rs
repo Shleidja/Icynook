@@ -1,5 +1,5 @@
 //! Un dock et une barre du haut par écran : où ils sont, ce qu'ils montrent, ce que font les clics du dock.
-use crate::{apps, config::{self, Config, Pin, Position, Theme}, glass, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Config, Pin, Position, Theme}, glass, settings, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -69,7 +69,7 @@ pub struct State {
     spots: HashMap<String, (isize, i32, i32)>,
     reserved: HashMap<String, (u32, Rect)>,
     /// Docks effacés devant une application en plein écran.
-    full: HashSet<String>,
+    pub full: HashSet<String>,
     names: HashMap<String, String>,
     /// Fenêtre la plus en avant de chaque écran, par barre.
     front: HashMap<String, isize>,
@@ -77,6 +77,14 @@ pub struct State {
     /// Fenêtre des réglages : écrans dont on règle le dock, et applications qu'elle propose.
     pub edited: Vec<String>,
     pub known: Vec<Pin>,
+    pub maj: Update,
+}
+
+impl State {
+    /// Où sont les docks, à l'écran : gauche, haut, largeur, hauteur.
+    pub fn dock_zones(&self) -> Vec<Rect> {
+        self.screens.iter().filter(|x| self.cfg.dock(&x.id).dock).filter_map(|x| self.hit.get(&x.label)).copied().collect()
+    }
 }
 
 pub struct Docks(Mutex<State>);
@@ -168,7 +176,7 @@ fn settle(app: &AppHandle, s: Surface) -> tauri::Result<()> {
     let win = match app.get_webview_window(s.label) {
         Some(w) => w,
         None => WebviewWindowBuilder::new(app, s.label, WebviewUrl::App(s.page.into()))
-            .title("Mode Mac").decorations(false).transparent(true).shadow(false)
+            .title("Icynook").decorations(false).transparent(true).shadow(false)
             .always_on_top(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
             .build()?,
     };
@@ -192,8 +200,8 @@ fn settle(app: &AppHandle, s: Surface) -> tauri::Result<()> {
             None => docks.get().reserved.remove(s.label),
         };
         match s.reserve {
-            Some((edge, r)) if old != s.reserve => shell::reserve(owner, edge, RECT { left: r.0, top: r.1, right: r.2, bottom: r.3 }),
-            None => shell::release(owner),
+            Some((edge, r)) if old != s.reserve => { desktop::note(); shell::reserve(owner, edge, RECT { left: r.0, top: r.1, right: r.2, bottom: r.3 }) }
+            None => { if old.is_some() { desktop::note() } shell::release(owner) }
             _ => {}
         }
     }
@@ -300,7 +308,7 @@ pub fn refresh(app: &AppHandle) {
             let bar = serde_json::json!({
                 "app": app_name.as_ref().map(|a| &a.0), "fenetres": app_name.as_ref().map_or(0, |a| a.1),
                 "agrandie": top.is_some_and(apps::is_maximized), "active": top == Some(front),
-                "nom": s.cfg.dock(&sc.id).nom, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "theme": s.cfg.theme, "statut": s.status,
+                "nom": s.cfg.dock(&sc.id).nom, "lies": s.cfg.lies, "toutes": s.cfg.toutes, "theme": s.cfg.theme, "statut": s.status, "maj": s.maj.dispo.as_ref().map(|f| &f.version),
             }).to_string();
             s.items.insert(sc.label.clone(), list);
             for (label, json) in [(&sc.label, json), (&sc.bar, bar)] {
@@ -350,7 +358,7 @@ pub async fn icone(app: AppHandle, win: WebviewWindow, cle: String) -> Result<Re
 pub fn agir(app: AppHandle, win: WebviewWindow, cle: String, action: String) -> Result<(), String> {
     let i = find(&app, win.label(), &cle)?;
     match (i.genre, action.as_str()) {
-        ("mode", "ouvrir") => settings::open(app, Some(win.label().into())),
+        ("mode", "ouvrir") => settings::open(app, Some(win.label().into()), ""),
         ("mode", "windows") => crate::toggle(app),
         ("mode", "lier") => change(&app, |c, _| c.lies = !c.lies, &win),
         ("mode", "toutes") => change(&app, |c, _| c.toutes = !c.toutes, &win),
@@ -414,6 +422,16 @@ pub fn update(app: &AppHandle, edit: impl FnOnce(&mut Config) -> Result<(), Stri
     apply(app);
     refresh(app);
     Ok(())
+}
+
+/// Vrai une seule fois après chaque mise à jour, pour montrer les nouveautés.
+pub fn first_run_of_version(app: &AppHandle) -> bool {
+    let docks = app.state::<Docks>();
+    let mut s = docks.get();
+    let me = app.package_info().version.to_string();
+    if s.cfg.vue == me { return false }
+    s.cfg.vue = me;
+    s.cfg.save().is_ok()
 }
 
 /// Suit les fenêtres ouvertes, les écrans et les barres que l'Explorateur ramènerait.

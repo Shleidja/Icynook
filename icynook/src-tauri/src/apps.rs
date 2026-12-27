@@ -150,7 +150,7 @@ fn item(path: &str) -> windows::core::Result<IShellItem2> {
     unsafe { SHCreateItemFromParsingName(&HSTRING::from(path), None) }
 }
 
-unsafe fn take(p: PWSTR) -> Option<String> {
+pub unsafe fn take(p: PWSTR) -> Option<String> {
     let s = unsafe { p.to_string() }.ok();
     unsafe { CoTaskMemFree(Some(p.0 as _)) };
     s.filter(|s| !s.trim().is_empty())

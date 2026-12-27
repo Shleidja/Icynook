@@ -20,6 +20,11 @@ pub enum Forme { Douce, Ronde, Carree }
 #[serde(rename_all = "lowercase")]
 pub enum Theme { Clair, Sombre }
 
+/// Installer les mises à jour : sur demande, toutes seules, ou ne pas les chercher.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MisesAJour { Demander, Seules, Jamais }
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DockCfg {
@@ -68,11 +73,16 @@ pub struct Config {
     /// Verre aussi pour les barres et les réglages.
     pub verre_partout: bool,
     pub icones_bureau: bool,
+    pub mises_a_jour: MisesAJour,
+    /// Lancement avec Windows voulu : à remettre si une réinstallation l'a retiré.
+    pub demarrage: bool,
+    /// Dernière version dont on a montré les nouveautés.
+    pub vue: String,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { lies: false, toutes: false, commun: DockCfg::default(), ecrans: BTreeMap::new(), theme: Theme::Clair, verre_partout: true, icones_bureau: true }
+        Self { lies: false, toutes: false, commun: DockCfg::default(), ecrans: BTreeMap::new(), theme: Theme::Clair, verre_partout: true, icones_bureau: true, mises_a_jour: MisesAJour::Demander, demarrage: false, vue: String::new() }
     }
 }
 
@@ -127,7 +137,7 @@ pub fn load() -> Config {
     if let Some(c) = bytes.as_ref().and_then(|b| Config::parse(b).ok()) { return c }
     // Fichier illisible : on le met de côté au lieu de l'écraser.
     if bytes.is_some() { let _ = fs::rename(&path, path.with_extension("json.abime")); }
-    let mut c = Config::default();
+    let mut c = Config { vue: env!("CARGO_PKG_VERSION").into(), ..Default::default() };
     // Sur un fil à part : le shell y règle COM autrement que le fil des fenêtres.
     c.commun.epingles = std::thread::spawn(apps::taskbar_pins).join().unwrap_or_default();
     let _ = c.save();

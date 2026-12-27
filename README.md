@@ -1,4 +1,4 @@
-# Mode Mac
+# Icynook
 
 Un dock et une barre du haut en verre pour Windows 11, sur chaque écran. Tout s'éteint d'un geste, et Windows revient comme avant.
 
@@ -8,18 +8,20 @@ Un dock et une barre du haut en verre pour Windows 11, sur chaque écran. Tout s
 
 ## Installer
 
-Lancer `Mode Mac_x.y.z_x64-setup.exe`. L'installation se fait pour ton compte, sans droits d'administrateur. Windows peut afficher un avertissement, car l'installateur n'est pas signé.
+Lancer `Icynook_x.y.z_x64-setup.exe`. L'installation se fait pour ton compte, sans droits d'administrateur. Windows peut afficher un avertissement, car l'installateur n'est pas signé.
 
-**Mettre à jour :** lancer le nouvel installateur et choisir de **ne pas** désinstaller l'ancienne version. Sinon, tes réglages restent, mais le lancement au démarrage est à réactiver.
+**Mettre à jour :** rien à télécharger. Icynook cherche les nouvelles versions toutes les six heures et l'indique par un point rose sur le flocon ; Réglages > Mises à jour les installe en un clic, ou les laisse s'installer seules. Tant que le dépôt est privé, il faut [GitHub CLI](https://cli.github.com) connecté à un compte qui y a accès.
 
-**Désinstaller :** Paramètres > Applications > Mode Mac. Le bureau Windows est rétabli et le lancement au démarrage retiré. Tes réglages sont gardés, sauf si tu coches la suppression des données.
+Les nouveautés de chaque version sont dans [CHANGELOG.md](CHANGELOG.md).
+
+**Désinstaller :** Paramètres > Applications > Icynook. Le bureau Windows est rétabli et le lancement au démarrage retiré. Tes réglages sont gardés, sauf si tu coches la suppression des données.
 
 ## En cas de problème
 
 Si la barre des tâches n'est pas revenue :
 
 ```powershell
-& "$env:LOCALAPPDATA\Mode Mac\mode-mac.exe" --restore
+& "$env:LOCALAPPDATA\Icynook\icynook.exe" --restore
 ```
 
 ## Fabriquer l'installateur
@@ -27,13 +29,15 @@ Si la barre des tâches n'est pas revenue :
 Il faut Rust, Node et les Build Tools de Visual Studio.
 
 ```powershell
-cd mode-mac; $env:RUSTFLAGS="--remap-path-prefix=$env:USERPROFILE=~"; npx @tauri-apps/cli@2 build
+node icynook/release.mjs
 ```
 
-`RUSTFLAGS` évite que ton nom de session Windows se retrouve dans le programme.
+Avant : changer `version` dans `Cargo.toml` et écrire ses notes dans `CHANGELOG.md`. Avec `--publier`, la version est aussi créée sur GitHub.
 
-Le résultat est dans `mode-mac/src-tauri/target/release/bundle/nsis/`.
+L'installateur est signé avec `~/.tauri/icynook.key`. **Cette clé n'est pas dans le dépôt et doit être sauvegardée** : sans elle, les copies installées refuseront toute mise à jour.
 
-Vérification rapide, qui masque et rend dix fois la barre des tâches : `mode-mac.exe --selftest`.
+Le résultat est dans `icynook/src-tauri/target/release/bundle/nsis/`.
+
+Vérifications : `icynook.exe --check` contrôle les règles sans toucher au bureau, `--selftest` masque et rend dix fois la barre des tâches.
 
 La suite est dans [TODO.md](TODO.md), le détail des choix dans [PLAN.md](PLAN.md).

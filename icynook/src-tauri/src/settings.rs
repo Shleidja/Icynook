@@ -15,14 +15,15 @@ const SIZE: (f64, f64) = (780.0, 560.0);
 
 /// Ouvre la fenêtre, ou la ramène devant. `from` : le dock ou la barre d'où vient le clic.
 /// Sur un fil à part : créer une fenêtre pendant un clic bloquerait la page.
-pub fn open(app: AppHandle, from: Option<String>) {
-    std::thread::spawn(move || if let Err(e) = build(&app, from) { crate::warn(format!("Les réglages ne s'ouvrent pas.\n{e}")) });
+pub fn open(app: AppHandle, from: Option<String>, tab: &'static str) {
+    std::thread::spawn(move || if let Err(e) = build(&app, from, tab) { crate::warn(format!("Les réglages ne s'ouvrent pas.\n{e}")) });
 }
 
-fn build(app: &AppHandle, from: Option<String>) -> tauri::Result<()> {
+fn build(app: &AppHandle, from: Option<String>, tab: &str) -> tauri::Result<()> {
     if let Some(w) = app.get_webview_window(LABEL) {
         w.unminimize()?;
         w.show()?;
+        if !tab.is_empty() { w.eval(format!("aller('{tab}')"))? }
         return w.set_focus();
     }
     let pins = apps::taskbar_pins();
@@ -39,8 +40,8 @@ fn build(app: &AppHandle, from: Option<String>) -> tauri::Result<()> {
         });
         (s.cfg.theme, spot)
     };
-    let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into()))
-        .title("Réglages du mode Mac").inner_size(SIZE.0, SIZE.1).min_inner_size(700.0, 480.0).visible(false)
+    let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(format!("settings.html#{tab}").into()))
+        .title("Réglages d’Icynook").inner_size(SIZE.0, SIZE.1).min_inner_size(700.0, 480.0).visible(false)
         .transparent(true).effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
         .theme(Some(window_theme(theme)))
         .disable_drag_drop_handler() // sinon la page ne peut pas déplacer les icônes
@@ -92,7 +93,7 @@ pub fn push(app: &AppHandle) {
         }).collect();
         let json = json!({
             "mode": shell::is_active(), "demarrage": at_startup(), "lies": s.cfg.lies, "toutes": s.cfg.toutes,
-            "theme": s.cfg.theme, "verre_partout": s.cfg.verre_partout, "icones_bureau": s.cfg.icones_bureau,
+            "theme": s.cfg.theme, "verre_partout": s.cfg.verre_partout, "icones_bureau": s.cfg.icones_bureau, "mises_a_jour": s.cfg.mises_a_jour, "maj": s.maj, "version": app.package_info().version.to_string(),
             "ecrans": screens, "docks": docks, "candidats": s.items[LABEL],
         }).to_string();
         if s.sent.get(LABEL) == Some(&json) { return }
@@ -141,21 +142,20 @@ pub fn mode(app: AppHandle) { crate::toggle(app) }
 #[tauri::command]
 pub fn demarrage(app: AppHandle, oui: bool) -> Result<(), String> {
     set_startup(oui).map_err(|e| e.to_string())?;
-    push(&app);
-    Ok(())
+    dock::update(&app, |c| { c.demarrage = oui; Ok(()) })
 }
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// Où le Gestionnaire des tâches note qu'il a désactivé une application au démarrage.
 const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-const NAME: &str = "ModeMac";
+const NAME: &str = "Icynook";
 
 fn command() -> io::Result<String> { Ok(format!("\"{}\"", std::env::current_exe()?.display())) }
 
-fn read(key: &str, kind: u32) -> Option<Vec<u8>> {
+fn read(key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
     let mut buf = vec![0u8; 2048];
     let mut len = buf.len() as u32;
-    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), shell::wide(NAME).as_ptr(), kind, ptr::null_mut(), buf.as_mut_ptr() as _, &mut len) };
+    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), shell::wide(name).as_ptr(), kind, ptr::null_mut(), buf.as_mut_ptr() as _, &mut len) };
     buf.truncate(len as usize);
     (r == 0).then_some(buf)
 }
@@ -163,8 +163,21 @@ fn read(key: &str, kind: u32) -> Option<Vec<u8>> {
 /// Vrai si Windows lancera bien cette copie-ci de l'application.
 fn at_startup() -> bool {
     let bytes = |s: String| shell::wide(&s).into_iter().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
-    let blocked = read(APPROVED, RRF_RT_REG_BINARY).is_some_and(|v| v.first().is_some_and(|b| b & 1 == 1));
-    !blocked && command().is_ok_and(|c| read(RUN, RRF_RT_REG_SZ) == Some(bytes(c)))
+    let blocked = read(APPROVED, NAME, RRF_RT_REG_BINARY).is_some_and(|v| v.first().is_some_and(|b| b & 1 == 1));
+    !blocked && command().is_ok_and(|c| read(RUN, NAME, RRF_RT_REG_SZ) == Some(bytes(c)))
+}
+
+pub fn has_startup(name: &str) -> bool { read(RUN, name, RRF_RT_REG_SZ).is_some() }
+
+/// Une réinstallation retire le lancement au démarrage : on le remet s'il était voulu.
+/// Seulement pour la copie installée, pas pour un essai lancé depuis ailleurs.
+pub fn startup_as_wanted(app: &AppHandle) {
+    if !std::env::current_exe().is_ok_and(|e| e.with_file_name("uninstall.exe").exists()) { return }
+    let on = has_startup(NAME);
+    let docks = app.state::<Docks>();
+    let mut s = docks.get();
+    if on && !s.cfg.demarrage { s.cfg.demarrage = true; let _ = s.cfg.save(); }
+    if !on && s.cfg.demarrage { let _ = set_startup(true); }
 }
 
 pub fn set_startup(on: bool) -> io::Result<()> {

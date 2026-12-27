@@ -25,10 +25,10 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Corrections**
 
-- [ ] **Icônes du bureau décalées.** La barre du haut et le dock réservent 112 px de hauteur, contre 48 px pour la barre de Windows. Il ne reste que 9 rangées d'icônes au lieu de 10, et Windows pousse celles de la dernière rangée plus loin. À faire : noter la place de chaque icône avant l'allumage, la garder pendant le mode, la remettre à l'extinction.
+- [x] **Icônes du bureau décalées.** La barre du haut et le dock réservent 112 px de hauteur, contre 48 px pour la barre de Windows. Il ne reste que 9 rangées d'icônes au lieu de 10, et Windows pousse celles de la dernière rangée plus loin. À faire : noter la place de chaque icône avant l'allumage, la garder pendant le mode, la remettre à l'extinction.
 - [ ] Dock affiché devant un jeu qui se charge. Vu une fois, une cause probable est corrigée.
 - [ ] Clignotement des barres Windows à l'allumage, environ 3 secondes.
-- [ ] Lancement au démarrage perdu si on désinstalle l'ancienne version pendant une mise à jour.
+- [x] Lancement au démarrage perdu si on désinstalle l'ancienne version pendant une mise à jour.
 - [ ] Fermeture d'une application figée : 21 secondes, à raccourcir.
 
 **Dock**
@@ -54,12 +54,17 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Identité**
 
-- [ ] Nom : **Icynook**, à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
-- [ ] Logo : Icy, le flocon penché. C'est lui qui sert pour l'installateur et l'icône du programme, qui ne changent pas.
+- [x] Nom : **Icynook**, à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
+- [x] Logo : Icy, le flocon penché. C'est lui qui sert pour l'installateur et l'icône du programme, qui ne changent pas.
 - [ ] Icy vivant, dans la barre du haut et les réglages : 27 costumes selon la date, dessinés dans le design. Saisons, fêtes, fiertés et visibilités avec leur drapeau, anniversaire.
 - [ ] Son expression suit l'heure, quel que soit le costume : pas bien réveillé, en forme, fatigué, endormi. Seule exception, le Souvenir trans, toujours calme.
 - [ ] Réglages : figer un costume ou une expression, garder seulement les saisons, ou tout couper. La date d'anniversaire reste sur le PC.
-- [ ] Reprendre les réglages de la 0.1 au premier lancement.
+- [x] Reprendre les réglages de la 0.1 au premier lancement.
+
+**Mises à jour** (0.2.0)
+
+- [x] Icynook cherche ses nouvelles versions, vérifie leur signature et les installe en un clic, ou tout seul pendant une absence.
+- [x] Notes de chaque version dans l'application, sur GitHub et dans `CHANGELOG.md`.
 
 **Langues**
 
@@ -71,7 +76,7 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 ## Version 0.3 : le son et la musique
 
 - [ ] Une seule fenêtre de panneau par écran, réutilisée par tous les panneaux, pour limiter la mémoire.
-- [ ] Menus détachés, ou reliés à la barre : le panneau la prolonge avec un raccord arrondi et se déroule. Vaut pour la barre complète et les éléments flottants.
+- [ ] Menus reliés à la barre par défaut, ou détachés : relié, le panneau prolonge la barre avec un raccord arrondi et se déroule. Vaut pour la barre complète et les éléments flottants.
 - [ ] Panneau Son sur le modèle d'EarTrumpet : volume général, volume et coupure de chaque application, rangées par sortie audio.
 - [ ] Changer de sortie, et envoyer une application vers une autre sortie.
 - [ ] Musique en cours : pochette, titre, artiste, avancement, commandes. Spotify d'abord, les autres lecteurs suivent.

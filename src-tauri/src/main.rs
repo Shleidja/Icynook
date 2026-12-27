@@ -85,20 +85,21 @@ fn set_mode(app: &AppHandle, on: bool) {
 
 /// Starts the real guard then exits: orphaned, the guard survives when the application is killed
 /// with all its descendants, as a closing terminal does.
-fn detach_guard(pid: &str) -> io::Result<()> {
-    Command::new(std::env::current_exe()?).args(["--watch", pid]).creation_flags(0x0000_0008).spawn().map(drop)
+fn detach_guard(pid: &str, key: &str) -> io::Result<()> {
+    Command::new(std::env::current_exe()?).args(["--watch", pid, key]).creation_flags(0x0000_0008).spawn().map(drop)
 }
 
 /// Starts the guard and waits for it to be ready. No guard, no mode.
 fn start_guard(app: &AppHandle) -> io::Result<()> {
     let mut child = Command::new(std::env::current_exe()?)
-        .args(["--guard", &std::process::id().to_string()])
+        .args(["--guard", &std::process::id().to_string(), &app.state::<dock::Docks>().get().cfg.emergency_key.to_string()])
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .creation_flags(0x0000_0008) // DETACHED_PROCESS: survives the closing of the terminal
         .spawn()?;
     let mut answer: ChildStdin = child.stdin.take().unwrap();
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-    if !matches!(lines.next(), Some(Ok(l)) if l == "ready") {
+    let ready = lines.next().and_then(Result::ok).and_then(|l| l.strip_prefix("ready ")?.chars().next());
+    if let Some(key) = ready { let _ = shell::EMERGENCY.set(key); } else {
         return Err(io::Error::other(i18n::t("The shortcut Ctrl+Alt+Shift+M is already taken by another application.")));
     }
     let _ = child.wait(); // the go-between, see detach_guard
@@ -141,7 +142,7 @@ fn run() {
         .setup(|app| {
             let h = app.handle().clone();
             i18n::choose(app.state::<dock::Docks>().get().cfg.language);
-            let tick = CheckMenuItem::with_id(app, "mode", "Icynook", true, false, Some("Ctrl+Alt+Shift+M"))?;
+            let tick = CheckMenuItem::with_id(app, "mode", "Icynook", true, false, None::<&str>)?;
             let menu = Menu::with_items(app, &[&tick, &MenuItem::with_id(app, "settings", i18n::t("Settings"), true, None::<&str>)?, &MenuItem::with_id(app, "quit", i18n::t("Quit"), true, None::<&str>)?])?;
             app.manage(Tick(tick));
             TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone()).tooltip("Icynook").menu(&menu)
@@ -151,7 +152,10 @@ fn run() {
                     _ => quit(app),
                 })
                 .build(app)?;
-            if let Err(e) = start_guard(&h) {
+            let started = start_guard(&h);
+            // Known once the guard is up.
+            let _ = app.state::<Tick>().0.set_accelerator(Some(shell::emergency()));
+            if let Err(e) = started {
                 warn(format!("{}\n{e}", i18n::t("Icynook did not start, your desktop has not changed.")));
                 // Leaves time to read: the application then stops by itself.
                 std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(20)); h.exit(1) });
@@ -203,8 +207,8 @@ fn main() {
         ["--verify", setup] => update::verify_file(setup),
         // Diagnostic: the place of every desktop icon.
         ["--icons"] => desktop::report().map(|s| println!("{s}")).map_err(io::Error::other),
-        ["--guard", pid] => detach_guard(pid),
-        ["--watch", pid] => pid.parse().map_err(io::Error::other).and_then(shell::watch),
+        ["--guard", pid, key] => detach_guard(pid, key),
+        ["--watch", pid, key] => pid.parse().map_err(io::Error::other).and_then(|pid| shell::watch(pid, key.chars().next().unwrap_or('M'))),
         _ => Err(io::Error::other("options: --restore, --state, --check, --selftest, --quit, --uninstall")),
     };
     if let Err(e) = done { eprintln!("{e}"); std::process::exit(1) }

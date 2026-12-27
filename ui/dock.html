@@ -14,36 +14,41 @@
   .left { justify-content: flex-start; align-items: var(--at); } .left nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-start; }
   .right { justify-content: flex-end; align-items: var(--at); } .right nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-end; }
   nav button { flex: none; position: relative; width: var(--s); height: var(--s); border-radius: var(--shape, 24%); color: #fff; }
-  :is(.bottom, .top) .split { margin-left: 16px; } .left .split, .right .split { margin-top: 16px; }
-  .split::before { content: ""; position: absolute; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(20,22,31,.35), 0 0 2px rgba(0,0,0,.35); }
-  :is(.bottom, .top) .split::before { width: 1px; height: calc(var(--s) * .7); bottom: calc(var(--s) * .15); left: calc(-8px - var(--g) / 2); } .top .split::before { bottom: auto; top: calc(var(--s) * .15); }
-  .left .split::before, .right .split::before { height: 1px; width: calc(var(--s) * .7); top: calc(-8px - var(--g) / 2); left: 15%; }
+  :is(.bottom, .top) :is(.split, .sep) { margin-left: 16px; } .left :is(.split, .sep), .right :is(.split, .sep) { margin-top: 16px; }
+  :is(.split, .sep)::before { content: ""; position: absolute; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(20,22,31,.35), 0 0 2px rgba(0,0,0,.35); }
+  :is(.bottom, .top) :is(.split, .sep)::before { width: 1px; height: calc(var(--s) * .7); bottom: calc(var(--s) * .15); left: calc(-8px - var(--g) / 2); } .top :is(.split, .sep)::before { bottom: auto; top: calc(var(--s) * .15); }
+  .left :is(.split, .sep)::before, .right :is(.split, .sep)::before { height: 1px; width: calc(var(--s) * .7); top: calc(-8px - var(--g) / 2); left: 15%; }
   .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; box-shadow: 0 2px 6px rgba(8,10,24,.3); }
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .face.tile { background: var(--tile, #f7f6f9); color: var(--on-tile, #1c1b22); } .dark-tile { --tile: #23222b; --on-tile: #f5f4f9; } .accent-tile { --tile: var(--accent); --on-tile: var(--on-accent); }
   .none-tile { --tile: none; --on-tile: #fff; } .none-tile .face.tile { box-shadow: none; filter: drop-shadow(0 1px 3px rgba(8,10,24,.4)); } .none-tile .face.tile canvas { inset: 4%; width: 92%; height: 92%; }
-  [data-symbols=white] .drawn { color: #fff; } [data-symbols=dark] .drawn { color: #14161f; } [data-symbols=accent] .drawn { color: var(--on-light); } [data-symbols=accent] :is(.dark-tile, .none-tile) .drawn { color: var(--on-dark); } .light:not(.clear)[data-symbols=accent] .none-tile .drawn { color: var(--on-light); }
-  /* Never white on white, nor black on black. */
-  [data-symbols=white] .white-tile .drawn { background: #23222b; } [data-symbols=dark] .dark-tile .drawn { background: #f7f6f9; } [data-symbols=accent] .accent-tile .drawn { color: var(--on-accent); }
   .face canvas { width: 100%; height: 100%; display: block; }
   .face.tile canvas { position: absolute; inset: 14%; width: 72%; height: 72%; }
   .face.bare { box-shadow: none; overflow: visible; } .face svg { width: 100%; height: 100%; display: block; }
   .face b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; }
-  /* The cover of the track, the pause shown over it as in the bar. */
-  .art { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: inherit; } .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .art b { position: static; }
-  .art svg { position: relative; display: none; width: 56%; height: 56%; } .paused .art img { filter: brightness(.5); } .paused .art img + svg { display: block; color: #fff; }
-  /* Wide icons, for a title or a field of search: as high as the others. */
-  nav button.wide { border-radius: var(--wide-r); }
-  .wide .face.tile { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 4px; font-size: calc(var(--s) * .23); line-height: 1.3; white-space: nowrap; text-align: left; }
-  .wide .art { position: relative; inset: auto; flex: none; width: calc(var(--s) - 8px); height: calc(var(--s) - 8px); border-radius: var(--wide-r); background: rgba(128,128,128,.2); }
-  .wide .song { flex: 1; min-width: 0; } .wide .song > * { display: block; overflow: hidden; text-overflow: ellipsis; } .wide .song strong { font-weight: 600; } .wide .song small { font-size: inherit; opacity: .7; }
-  .wide .face.tile svg.loupe { flex: none; width: 44%; max-width: 30px; height: auto; margin-left: 2px; } .wide .loupe + span { overflow: hidden; text-overflow: ellipsis; opacity: .7; }
+  /* An element of the bar looks in the dock as in the bar: no tile, its ink, its sizes. */
+  nav { --ink: var(--text); } .dark nav, .clear nav { --ink: #fff; } .clear nav .el { text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.8); } .clear nav .el svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  /* Very clear glass: a halo keeps the text apart from the wallpaper. */
+  .faint:not([data-symbols=white], [data-symbols=dark]) nav .el { text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); } .faint:not([data-symbols=white], [data-symbols=dark]) nav .el svg { filter: drop-shadow(0 0 2px var(--halo)); }
+  [data-symbols=white] nav { --ink: #fff; } [data-symbols=dark] nav { --ink: #14161f; } [data-symbols=accent] nav { --ink: var(--on-light); } [data-symbols=accent]:is(.dark, .clear) nav { --ink: var(--on-dark); }
+  .light[data-symbols=white]:not(.clear) nav .el { text-shadow: 0 0 3px rgba(20,22,31,.85), 0 0 1px rgba(20,22,31,.9); } .light[data-symbols=white]:not(.clear) nav .el svg { filter: drop-shadow(0 0 1px rgba(20,22,31,.9)); }
+  :is(.dark, .clear)[data-symbols=dark] nav .el { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 2px #fff; } :is(.dark, .clear)[data-symbols=dark] nav .el svg { filter: drop-shadow(0 0 1.5px #fff); }
+  nav button.el { color: var(--ink); border-radius: calc(var(--r) - 3px); transition: background .15s; } nav button.el:hover { background: var(--hover); }
+  nav button.el .face { display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: none; font-size: var(--font); white-space: nowrap; }
+  .el .face svg { flex: none; width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .el[data-key=search] .face:not(.field) svg { width: calc(var(--art) * .68); height: calc(var(--art) * .68); }
+  .el .face.field { justify-content: start; padding: 0 10px; }
+  .art { flex: none; position: relative; width: var(--art); height: var(--art); border-radius: 22%; display: grid; place-items: center; overflow: hidden; } .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .art svg { position: relative; } .art img + svg { display: none; } .paused .art img { filter: brightness(.5); } .paused .art img + svg { display: block; color: #fff; } .art:has(img) { box-shadow: 0 1px 4px rgba(8,10,24,.35); }
+  .el .face.song-face { justify-content: start; padding: 0 10px; } .song { min-width: 0; flex: 1; text-align: left; line-height: 1.35; } .song > * { display: block; overflow: hidden; text-overflow: ellipsis; } .song strong { font-weight: 600; } .song small { font-size: inherit; opacity: .75; }
+  .when { display: grid; text-align: right; line-height: 1.35; font-variant-numeric: tabular-nums; } .when strong { font-size: 1.15em; font-weight: 700; }
   button:active .face { filter: brightness(.75); }
   /* While its application opens. */
   .opening .face { animation: hop .7s cubic-bezier(.3,0,.7,1) infinite; } @keyframes hop { 45% { translate: var(--hop, 0 -22%); } 85%, 100% { translate: 0 0; } }
   .top { --hop: 0 22%; } .left { --hop: 22% 0; } .right { --hop: -22% 0; }
-  .when { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; line-height: 1.15; font-size: calc(var(--s) * .26); font-variant-numeric: tabular-nums; white-space: nowrap; } .when small { font-size: .8em; opacity: .8; }
-  .news::after { content: ""; position: absolute; top: 8%; right: 8%; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  /* A vertical dock is no wider than an icon: the date gets smaller. */
+  .left .when, .right .when { text-align: center; font-size: calc(var(--s) * .23); } .left .el .face.news::after, .right .el .face.news::after { position: absolute; top: 0; right: 2px; }
+  .el .face.news::after { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--rim); }
   nav { cursor: default; }
   /* The icon in the hand: over the others, a little larger, its shadow further down. */
   nav button.dragged { z-index: 2; cursor: grabbing; } .face { transition: scale .15s; } .dragged .face, .dragged:active .face { scale: 1.12; filter: drop-shadow(0 8px 10px rgba(8,10,24,.45)); }
@@ -96,30 +101,30 @@
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
-    const drawn = ELEMENT[it.kind];
-    if (drawn) {
-      const inner = drawn();
-      face.classList.add('tile', 'drawn'); face.classList.toggle('news', it.kind === 'date' && dock.status.notices > 0);
+    if (ELEMENT[it.kind]) {
+      const inner = ELEMENT[it.kind](it);
       if (face.inner !== inner) face.innerHTML = face.inner = inner;
-      return;
-    }
-    const wide = times(it) > 1;
-    if (it.kind === 'search') {
-      const sign = wide ? 'field ' + t('Search') : 'glyph';
-      if (face.inner !== sign) { face.inner = sign; face.classList.add('tile', 'drawn'); face.innerHTML = wide ? `<svg class="loupe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20"/></svg><span>${t('Search')}</span>` : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; }
+      face.classList.toggle('news', it.kind === 'date' && dock.status.notices > 0);
+      face.classList.toggle('field', it.kind === 'search' && field());
       return;
     }
     if (it.kind === 'music') {
       face.parentNode.classList.toggle('paused', !it.active);
-      const track = [it.name, dock.cfg.cover, wide].join('\n');
-      if (face.track === track) return;
-      face.track = track; const url = dock.cfg.cover ? await coverUrl() : '';
-      if (face.track !== track) return URL.revokeObjectURL(url);
-      URL.revokeObjectURL(face.url); face.url = url; face.classList.toggle('tile', wide || !url);
-      const art = el('span', { className: 'art' }), m = dock.status.music;
-      art.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>';
-      if (url) art.prepend(el('img', { src: url, alt: '' })); else art.replaceChildren(el('b', { textContent: '♪' }));
-      face.replaceChildren(art, ...(wide ? [el('span', { className: 'song' }, el('strong', { textContent: m?.title ?? it.name }), el('small', { textContent: m?.artist ?? '' }))] : []));
+      const m = dock.status.music, wide = titled(), track = [it.name, dock.cfg.cover, wide].join('\n');
+      // The same symbol as in the bar: the note while it plays or without a cover, else the two bars of the pause.
+      const path = it.active || !dock.cfg.cover ? NOTE : 'M8 5v14M16 5v14';
+      face.classList.toggle('song-face', wide);
+      if (face.track !== track) {
+        face.track = track;
+        const art = el('span', { className: 'art' });
+        art.innerHTML = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+        face.replaceChildren(art, ...(wide ? [el('span', { className: 'song' }, el('strong', { textContent: m?.title ?? it.name }), el('small', { textContent: m?.artist ?? '' }))] : []));
+        const url = dock.cfg.cover ? await coverUrl() : '';
+        if (face.track !== track) return URL.revokeObjectURL(url);
+        URL.revokeObjectURL(face.url); face.url = url;
+        if (url) art.prepend(el('img', { src: url, alt: '' }));
+      }
+      face.querySelector('path').setAttribute('d', path);
       return;
     }
     // Folders and the bin change, or are not ready yet at sign-in: read them again.
@@ -134,18 +139,44 @@
       face.classList.add('tile'); face.replaceChildren(el('b', { textContent: it.name.slice(0, 1).toUpperCase() }));
     }
   }
-  const symbol = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-  /** What an element of the bar shows when its place is in the dock. */
+  const symbol = (inner) => `<svg viewBox="0 0 24 24">${inner}</svg>`;
+  const NOTE = 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z', LOUPE = 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20';
+  /** The time, and the day as the bar writes it. */
+  const written = () => { const d = new Date(); return [d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }), dock.cfg.date_full ? d.toLocaleDateString(locale(), { ...(upright() ? {} : { weekday: 'short' }), day: 'numeric', month: 'short' }) : '']; };
+  /** What an element of the bar shows when its place is in the dock: the same as in the bar. */
   const ELEMENT = {
-    net: () => symbol(`<g transform="translate(4.8 4.8) scale(.6)" stroke-width="2.4">${connection(dock.status.net)}</g>`),
-    sound: () => symbol(`<path transform="translate(4.8 4.8) scale(.6)" stroke-width="2.4" d="${speaker(dock.status.volume, dock.status.muted)}"/>`),
-    display: () => symbol('<path d="M5 6.500h14V15H5zM9 18h6M12 15v3"/>'),
-    background: () => symbol('<path d="M7.500 14l4.500-4.500 4.500 4.500"/>'),
-    date: () => { const d = new Date(), time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); return `<span class="when"><strong>${time}</strong>${dock.cfg.date_full ? `<small>${d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</small>` : ''}</span>`; },
+    search: () => symbol(`<path d="${LOUPE}"/>`) + (field() ? `<span>${t('Search')}</span>` : ''),
+    net: () => symbol(connection(dock.status.net)),
+    sound: () => symbol(`<path d="${speaker(dock.status.volume, dock.status.muted)}"/>`),
+    display: () => symbol('<path d="M3 5h18v11H3zM9 20h6M12 16v4"/>'),
+    background: () => symbol('<path d="M6 15l6-6 6 6"/>'),
+    date: () => { const [time, day] = written(); return `<span class="when"><strong>${time}</strong>${day}</span>`; },
   };
-  /** How many icons wide: the music with its title and the search as a field need room. A vertical dock keeps squares. */
-  const times = (it) => upright() ? 1 : it.kind === 'music' && dock.cfg.music_text && dock.cfg.cover ? 3.2 : it.kind === 'search' && dock.cfg.search_field ? 2.8 : 1;
-  const redraw = (all) => { if (dock && !document.hidden) for (const b of nav.children) { const it = item(b); if (it && it.kind !== 'app' && (all || it.kind === 'date')) draw(b.firstChild, it); } };
+  const titled = () => !upright() && dock.cfg.music_text && dock.cfg.cover, field = () => !upright() && dock.cfg.search_field;
+  /** Whether this is an element of the bar rather than an icon. Icy is at home in both. */
+  const element = (it) => it.kind === 'music' || it.kind in ELEMENT;
+  /** A line stands between the elements and the icons, as between the groups of a bar. */
+  const sep = (list, i) => { const a = list[i - 1], b = list[i]; return !!a && !b.split && (element(a) || a.kind === 'icy') !== (element(b) || b.kind === 'icy'); };
+  const pen = document.createElement('canvas').getContext('2d');
+  const textWidth = (text, size, weight = 400) => { pen.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`; return pen.measureText(text).width; };
+  /** How large the cover is, as in the bar. */
+  const artSize = () => Math.min(size * .85, size + 2 * dock.cfg.padding - 14);
+  /** How many icons wide. An element takes the room it takes in the bar; a vertical dock keeps squares. */
+  function times(it) {
+    if (upright() || !element(it)) return 1;
+    const c = dock.cfg, font = c.bar_font, icon = c.bar_icons + 4;
+    if (it.kind === 'date') { const [time, day] = written(); return Math.ceil(Math.max(textWidth(time, font * 1.15, 700), textWidth(day, font)) + 20 + (dock.status.notices > 0 ? 14 : 0)) / size; }
+    if (it.kind === 'search') return field() ? 220 / size : (icon + 20) / size;
+    if (it.kind === 'music') {
+      if (!titled()) return (artSize() + 20) / size;
+      const m = dock.status.music, need = Math.max(textWidth(m?.title ?? it.name, font, 600), textWidth(m?.artist ?? '', font));
+      return (artSize() + 8 + Math.min(128, Math.ceil(need / 32) * 32) + 20) / size;
+    }
+    return (icon + 20) / size;
+  }
+  const redraw = (all) => {
+    if (dock && !document.hidden) for (const b of nav.children) { const it = item(b); if (!it || it.kind === 'app' || !(all || it.kind === 'date')) continue; draw(b.firstChild, it); if (it.kind === 'date' && b.times !== times(it)) { b.times = times(it); measure(); } }
+  };
   setInterval(() => redraw(true), 10000);
   setInterval(() => redraw(false), 1000); // the time
 
@@ -157,6 +188,7 @@
     // Being set up, a hidden dock comes back for a moment to show each change.
     const sign = JSON.stringify([cfg, s.look]); if (s.outlined && seen && sign !== seen) { stay = performance.now() + 2000; setTimeout(() => wake(), 2050); } seen = sign;
     document.body.className = `${cfg.position} ${cfg.tile}-tile ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''} ${flat || aside.flat ? 'flat' : ''}`;
+    document.documentElement.classList.toggle('faint', s.look.material === 'glass' && cfg.opacity < 30);
     document.body.style.setProperty('--at', { start: 'flex-start', center: 'center', end: 'flex-end' }[cfg.align]);
     const old = new Map([...nav.children].map((b) => [b.dataset.key, b]));
     const buttons = s.items.map((it, n) => {
@@ -172,8 +204,8 @@
         b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b); };
         b.onmouseenter = () => { hovered = b; askViews(); showTip(); };
       }
-      b.times = times(it); b.classList.toggle('wide', b.times > 1);
-      if (!old.has(it.key) || it.kind === 'music' || it.kind === 'search' || ELEMENT[it.kind]) draw(b.firstChild, it); // the cover changes with the track, the symbols with the computer
+      b.times = times(it); b.classList.toggle('el', element(it)); b.classList.toggle('sep', sep(s.items, n));
+      if (!old.has(it.key) || element(it)) draw(b.firstChild, it); // the cover changes with the track, the symbols with the computer
       b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '') + (it.badge ? ', ' + (it.badge > 1 ? t('{0} new notifications', it.badge) : t('new notification')) : '');
       if (it.count) settle(b);
       b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', it.split); b.classList.toggle('badge', it.badge > 0); b.dataset.badge = it.badge > 99 ? '99+' : it.badge; b.classList.toggle('update', it.kind === 'icy' && !!s.update && (!cfg.bar || cfg.icy === 'dock'));
@@ -183,7 +215,7 @@
     // What is no longer there shrinks away from where it was.
     [...nav.children].forEach((b, i, all) => {
       if (buttons.includes(b)) return;
-      b.leaving = b.inert = true; b.classList.remove('split'); buttons.splice(i ? buttons.indexOf(all[i - 1]) + 1 : 0, 0, b);
+      b.leaving = b.inert = true; b.classList.remove('split', 'sep'); buttons.splice(i ? buttons.indexOf(all[i - 1]) + 1 : 0, 0, b);
     });
     nav.replaceChildren(...buttons);
     measure(); wake(); if (peek) readViews();
@@ -205,7 +237,7 @@
   function under(v) {
     const { align, zoom } = dock.cfg, at = v - rest();
     if (align === 'center' || zoom === 100 || !open) return at;
-    const all = dock.items.filter((it) => times(it) === 1).map((it) => centres.get(it.key)), grown = (d) => { d = Math.abs(d); return d < influence ? size * (zoom / 100 - 1) * (Math.cos(Math.PI * d / influence) + 1) / 2 * open : 0; };
+    const all = dock.items.filter((it) => !element(it)).map((it) => centres.get(it.key)), grown = (d) => { d = Math.abs(d); return d < influence ? size * (zoom / 100 - 1) * (Math.cos(Math.PI * d / influence) + 1) / 2 * open : 0; };
     const lands = (p) => p + all.reduce((sum, c) => { const part = Math.max(0, Math.min(1, (p - c) / size + .5)); return sum + grown(p - c) * (align === 'start' ? part : part - 1); }, 0);
     let [low, high] = [-total / 2 - influence, total / 2 + influence];
     for (let i = 0; i < 20; i++) { const middle = (low + high) / 2; if (lands(middle) < at) low = middle; else high = middle; }
@@ -217,16 +249,16 @@
     const s = dock, cfg = s.cfg, vertical = upright(), first = s.items.findIndex((i) => i.split), middle = cfg.align === 'center';
     nav.style.margin = vertical ? middle ? '' : `${aside.low ? 0 : aside.band}px 0 ${aside.low ? aside.band : 0}px` : `0 ${aside.right}px 0 ${aside.left}px`; // the whole is centred, not the dock alone
     // Too many icons for the screen: they all shrink rather than stick out.
-    const n = s.items.length, extra = s.items.reduce((sum, it) => sum + times(it) - 1, 0), split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
+    const n = s.items.length, extra = s.items.reduce((sum, it) => sum + times(it) - 1, 0), lines = s.items.map((it, i) => first > 0 && i === first || sep(s.items, i)), split = lines.filter(Boolean).length * SPLIT, spread = Math.max(1, cfg.neighbours + .5);
     const room = (vertical ? innerHeight - (middle ? 2 : 1) * aside.band : innerWidth - aside.left - aside.right) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
     full = Math.ceil(cfg.size * (n + extra + spread * (cfg.zoom / 100 - 1)) + 2 * EDGE + 2 * cfg.padding + split + (n - 1) * cfg.gap);
     const fits = Math.min(cfg.size, Math.floor(room / (n + extra + spread * (cfg.zoom / 100 - 1))));
     if (!onlyBar || fits !== size + 1) size = fits;
     step = size + cfg.gap; influence = spread * step;
-    for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--wide-r', Math.round(size * { soft: .24, round: .5, square: .1 }[cfg.shape]) + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
+    for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--font', cfg.bar_font + 'px'], ['--icon', cfg.bar_icons + 4 + 'px'], ['--art', artSize() + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
     total = n * step - cfg.gap + split + size * extra;
     let next = -total / 2;
-    centres = new Map(s.items.map((it, i) => { const w = size * times(it), middle = next + w / 2 + (first > 0 && i === first ? SPLIT : 0); next = middle + w / 2 + cfg.gap; return [it.key, middle]; }));
+    centres = new Map(s.items.map((it, i) => { const w = size * times(it), middle = next + w / 2 + (lines[i] ? SPLIT : 0); next = middle + w / 2 + cfg.gap; return [it.key, middle]; }));
     if (hovered && (!hovered.isConnected || hovered.leaving)) hovered = null;
     render();
   }
@@ -301,7 +333,7 @@
   const summon = (b, panel) => invoke('summon', { panel, at: middle(b) }).catch(console.error);
   const act = (key, action) => invoke('act', { key, action }).catch(console.error);
   /** The icon hops until its application shows a window, or for five seconds: some never show any. */
-  function opening(b) { const it = item(b); if (it?.kind !== 'app' || it.count) return; b.classList.add('opening'); clearTimeout(b.hopping); b.hopping = setTimeout(() => settle(b), 5000); }
+  function opening(b) { const it = item(b); if (it?.kind !== 'app' || it.count || it.elsewhere?.length) return; b.classList.add('opening'); clearTimeout(b.hopping); b.hopping = setTimeout(() => settle(b), 5000); }
   const settle = (b) => { clearTimeout(b.hopping); b.classList.remove('opening'); };
   const item = (b) => dock.items.find((i) => i.key === b.dataset.key);
 
@@ -322,7 +354,7 @@
     const choices = {
       icy: () => [...(dock.update ? [['updates', t('Install Icynook {0}', dock.update)]] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
       app: () => [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')], ['new', it.count ? t('New window') : t('Open')],
-        ...shut],
+        ...shut, ['hide', (it.hides ? '✓ ' : '') + t('Hide the dock when maximized')]],
       search: () => [['panel', t('Search')]],
       net: () => [['panel', t('Open')]], display: () => [['panel', t('Open')]], sound: () => [['panel', t('Open')]], date: () => [['panel', t('Open')]], background: () => [['panel', t('Open')]],
       music: () => [['panel', t('Open')], ['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],
@@ -438,7 +470,7 @@
     const zoom = dock.cfg.zoom / 100 - 1;
     for (const b of nav.children) {
       const d = Math.abs(spot - (centres.get(b.dataset.key) ?? 1e9)), f = d < influence ? (Math.cos(Math.PI * d / influence) + 1) / 2 : 0;
-      const high = size * (b.times > 1 ? 1 : 1 + zoom * f * open) * b.grown; // a wide icon does not magnify
+      const high = size * (b.classList.contains('el') ? 1 : 1 + zoom * f * open) * b.grown; // as in the bar, an element does not magnify
       b.style.height = high + 'px'; b.style.width = high * b.times + 'px';
       b.style[upright() ? 'marginBottom' : 'marginRight'] = b.grown === 1 ? '' : -dock.cfg.gap * (1 - b.grown) + 'px';
       b.style.opacity = b.grown === 1 ? '' : b.grown;

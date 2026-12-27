@@ -22,8 +22,6 @@ choices! {
     Position { Left, Top, Bottom, Right }
     /// Along its edge: from the left or the top, in the middle, or from the right or the bottom.
     Align { Start, Center, End }
-    /// Where the applications running in the background show: in the panel of the date, or behind a button of their own.
-    Background { Panel, Left, Center, Right, Dock, Hidden }
     Shape { Soft, Round, Square }
     Theme { Light, Dark }
     /// What shows behind the dock and the bar.
@@ -118,11 +116,14 @@ pub struct DockCfg {
     pub display: Place,
     pub sound: Place,
     pub date: Place,
-    pub background: Background,
+    /// The button of the applications running in the background.
+    pub background: Place,
     /// Names of `ELEMENTS`, in the order chosen inside a group. Empty: the usual one.
     pub order: String,
     /// The icons of the dock as they were last dragged: their keys, and `LINE`. Empty: the usual order.
     pub arrangement: Vec<String>,
+    /// Applications under which this dock goes away while their window is maximised: their keys.
+    pub hide_over: Vec<String>,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -137,7 +138,7 @@ impl Default for DockCfg {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several, badges: true,
             pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, fuse: false, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            icy: Place::Left, music: Place::Right, music_text: true, cover: true, search: Place::Left, search_field: false, date_full: true, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel, order: String::new(), arrangement: vec![],
+            icy: Place::Left, music: Place::Right, music_text: true, cover: true, search: Place::Left, search_field: false, date_full: true, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Place::Right, order: String::new(), arrangement: vec![], hide_over: vec![],
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -245,6 +246,8 @@ pub struct Config {
     pub search_key: SearchKey,
     /// The Windows key opens our start menu instead of the one of Windows.
     pub windows_key: bool,
+    /// The letter of the emergency shortcut, with Ctrl+Alt+Shift. One of `EMERGENCY`.
+    pub emergency_key: char,
     /// Applications at the front of the start menu. Those of the dock until the first change.
     pub start: Option<Vec<Pin>>,
     /// The start menu opens on every application rather than on these.
@@ -266,13 +269,15 @@ pub struct Config {
 #[serde(default)]
 pub struct Preset { pub dock: Map<String, Value>, pub look: Map<String, Value> }
 
+/// Letters offered for the emergency shortcut.
+pub const EMERGENCY: [char; 4] = ['M', 'K', 'B', 'Y'];
 const ACCENT: &str = "#2f62b5";
 
 impl Default for Config {
     fn default() -> Self {
         Self {
             same_apps: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
-            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, start_all: false, updates: Updates::Ask, startup: false, welcomed: true, seen_version: String::new(), came_from: String::new(), presets: BTreeMap::new(),
+            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, emergency_key: 'M', start: None, start_all: false, updates: Updates::Ask, startup: false, welcomed: true, seen_version: String::new(), came_from: String::new(), presets: BTreeMap::new(),
         }
     }
 }
@@ -283,6 +288,7 @@ impl Config {
         if raw.get("commun").is_some() { raw = from_french(raw) }
         keep_top_bar(&mut raw);
         unlink(&mut raw);
+        own_button(&mut raw);
         let mut c: Self = serde_json::from_value(raw)?;
         c.sanitize();
         Ok(c)
@@ -291,6 +297,7 @@ impl Config {
     pub fn sanitize(&mut self) {
         self.shared.sanitize();
         self.screens.values_mut().for_each(DockCfg::sanitize);
+        if !EMERGENCY.contains(&self.emergency_key) { self.emergency_key = 'M' }
         let hex = self.accent.strip_prefix('#').is_some_and(|h| h.len() == 6 && h.chars().all(|c| c.is_ascii_hexdigit()));
         if !hex { self.accent = ACCENT.into() }
     }
@@ -361,6 +368,26 @@ fn unlink(raw: &mut Value) {
     // A preset only holds settings that still exist.
     for p in raw.get_mut("presets").and_then(Value::as_object_mut).into_iter().flat_map(Map::values_mut) {
         if let Some(d) = p.get_mut("dock").and_then(Value::as_object_mut) { d.remove("tray"); }
+    }
+}
+
+/// Up to 0.11, the applications running in the background were listed under the date, unless asked otherwise.
+/// Their button takes the place of the date, so that they stay as close and as visible.
+fn own_button(raw: &mut Value) {
+    fn move_out(d: &mut Map<String, Value>) {
+        let date = d.get("date").cloned().unwrap_or_else(|| "right".into());
+        d.insert("background".into(), date);
+    }
+    let under = |d: &Map<String, Value>| d.get("background").is_none_or(|b| b == "panel");
+    let Some(raw) = raw.as_object_mut() else { return };
+    for (key, v) in raw {
+        match (key.as_str(), v) {
+            ("shared", Value::Object(d)) if under(d) => move_out(d),
+            ("screens", Value::Object(m)) => m.values_mut().filter_map(Value::as_object_mut).filter(|d| under(d)).for_each(move_out),
+            // A preset without the setting leaves it as it is.
+            ("presets", Value::Object(m)) => m.values_mut().filter_map(|p| p.get_mut("dock").and_then(Value::as_object_mut)).filter(|d| d.get("background").is_some_and(|b| b == "panel")).for_each(move_out),
+            _ => {}
+        }
     }
 }
 
@@ -461,7 +488,11 @@ pub fn check_rules() {
     assert_eq!(arranged(&[], keys("a b")), keys("a b"));
     assert!(Config::parse(br#"{"shared":{"search":"center","edge":"top"}}"#).unwrap().shared.search_field && !c.shared.search_field);
     // Settings of 0.7 keep File Explorer, the Recycle Bin and a centred dock. In one piece, the dock takes the bar to the top.
-    assert!(c.shared.explorer && c.shared.trash && c.shared.align == Align::Center && c.shared.background == Background::Panel);
+    assert!(c.shared.explorer && c.shared.trash && c.shared.align == Align::Center && c.shared.background == Place::Right);
+    // The applications that were listed under the date follow it, those placed elsewhere stay, and old presets still apply.
+    let c = Config::parse(br#"{"shared":{"background":"panel","date":"dock"},"screens":{"B":{"background":"left","date":"dock"},"C":{"date":"hidden"}},"presets":{"p":{"dock":{"background":"panel","date":"right"}}}}"#).unwrap();
+    assert_eq!((c.shared.background, c.dock("B").background, c.dock("C").background), (Place::Dock, Place::Left, Place::Hidden));
+    assert_eq!(patched(c.dock("B"), &c.presets["p"].dock).map(|d| d.background), Ok(Place::Right));
     assert_eq!(patch("{\"position\":\"top\",\"edge\":\"one\"}").map(|d| (d.up(), d.one())), Ok((true, true)));
     assert_eq!(patch("{\"position\":\"top\",\"edge\":\"top\"}").map(|d| (d.up(), d.low())), Ok((false, false)));
     let old = br#"{"lies":false,"theme":"sombre","mises_a_jour":"seules","demarrage":true,"vue":"0.2.1","commun":{"taille":44,"loupe":160,"verre":60,"position":"gauche","lieux":false,

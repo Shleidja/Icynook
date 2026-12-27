@@ -1,5 +1,25 @@
 # Nouveautés
 
+## 0.12.0 — 27 décembre 2026
+
+- **Les applis en arrière-plan ont leur propre bouton**, qui se place comme le réseau ou le son. Si elles étaient sous la date, le bouton est maintenant là où est la date.
+- **Le calendrier passe en premier dans le panneau de la date**, avec la météo au-dessus et les notifications en dessous. Quatre notifications se voient à la fois, les autres en faisant défiler, et le panneau prend au plus les trois quarts de l’écran.
+- **Un onglet Éléments plus simple** : le dessin de l’écran est le réglage. Clique sur une chose pour ses styles et pour la retirer, glisse-la pour la déplacer, « + » pour ajouter. Plus de boîte « Masqué », de fiche sous le dessin ni de ligne à déplier.
+- **Le rectangle clair dans les réglages**, derrière les lignes quand la fenêtre était agrandie, ne devrait plus apparaître.
+- **Les applications ouvertes** sont aussi sur le dessin, entourées de pointillés, et se gardent de là.
+- **Le dessin est grand et proche du vrai dock**, et grandit avec la fenêtre.
+- **Le raccourci de la recherche** est maintenant dans Général, avec l’autre.
+- **Le dock se cache sous un éditeur de capture en plein écran** (ShareX), sur chaque écran couvert.
+- **Cacher le dock pour une appli** : clic droit sur son icône, puis « Cacher le dock quand elle est agrandie ». Tant qu’elle est agrandie au premier plan, le dock de cet écran s’en va et la fenêtre prend sa place. La touche Windows le rappelle.
+
+## 0.11.1 — 27 décembre 2026
+
+- **Plus d’Explorateur en double dans les réglages** : masqué, il ne s’affiche plus sur le dessin du dock.
+- **Une seule apparence pour le dock et la barre** : dans le dock, la musique, la recherche, la date, le son et le réseau ont maintenant la même tête que dans la barre : même date avec le jour, même signe de pause, mêmes tailles et même couleur, sans pastille derrière, et un trait entre eux et les icônes.
+- **Une appli ouverte sur l’autre écran passe devant** quand tu cliques sur son icône, au lieu d’être relancée.
+- **Choisis le raccourci de secours** : Ctrl+Alt+Maj avec M, K, B ou Y, dans Réglages > Général, pris au prochain démarrage.
+- **Le texte sur un verre très clair** reçoit un léger halo, pour rester lisible sous 30 % d’opacité.
+
 ## 0.11.0 — 27 décembre 2026
 
 - **Des pastilles de notification dans le dock** : une application qui a une notification affiche leur nombre sur son icône, jusqu’à ce que tu l’ouvres ou effaces la notification. Chaque dock peut les couper.

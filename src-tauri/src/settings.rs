@@ -42,6 +42,8 @@ fn build(app: &AppHandle, from: Option<String>, tab: &str) -> tauri::Result<()> 
     };
     let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(format!("settings.html#{tab}").into()))
         .title(i18n::t("Icynook settings")).inner_size(SIZE.0, SIZE.1).min_inner_size(700.0, 480.0).visible(false)
+        // As for the docks, no surface of its own behind the page: after a resize, Windows left a white rectangle of it there.
+        .no_redirection_bitmap(true)
         .transparent(true).effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
         .theme(Some(window_theme(theme)))
         .disable_drag_drop_handler() // otherwise the page cannot move the icons
@@ -98,14 +100,20 @@ pub fn push(app: &AppHandle) {
         }).collect();
         let docks: Map<String, Value> = s.screens.iter().map(|x| {
             let (mut v, kept) = (json!(s.cfg.dock(&x.id)), s.cfg.apps(&x.id));
+            // Chosen on the icons of the dock only, and no part of a preset.
+            if let Some(o) = v.as_object_mut() { o.remove("hide_over"); }
             v["folders"] = json!(kept.folders);
             (v["explorer"], v["trash"]) = (kept.explorer.into(), kept.trash.into());
-            v["pins"] = kept.pins.iter().map(|p| p.exe.as_str()).collect();
+            // File Explorer has its own switch: a pin of it, as taken from the taskbar, is no second icon.
+            v["pins"] = kept.pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(|p| p.exe.as_str()).collect();
+            // Open without being kept: on the dock too, so on its drawing.
+            v["open"] = s.items.get(&x.label).into_iter().flatten().filter(|i| i.kind == "app" && !i.pinned).map(|i| i.key.as_str()).collect();
+            v["running"] = s.items.get(&x.label).into_iter().flatten().filter(|i| i.kind == "app" && i.count > 0).map(|i| i.key.as_str()).collect();
             (x.id.clone(), v)
         }).collect();
         let json = json!({
             "mode": shell::is_active(), "startup": at_startup(), "same_apps": s.cfg.same_apps, "all_windows": s.cfg.all_windows,
-            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "start_all": s.cfg.start_all, "came_from": s.cfg.came_from, "presets": s.cfg.presets, "welcomed": s.cfg.welcomed, "update": s.update, "version": app.package_info().version.to_string(), "test": crate::update::TEST,
+            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "emergency_key": s.cfg.emergency_key, "start_all": s.cfg.start_all, "came_from": s.cfg.came_from, "presets": s.cfg.presets, "welcomed": s.cfg.welcomed, "update": s.update, "version": app.package_info().version.to_string(), "test": crate::update::TEST,
             "screens": screens, "docks": docks, "candidates": candidates,
         }).to_string();
         if s.sent.get(LABEL) == Some(&json) { return }

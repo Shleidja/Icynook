@@ -37,8 +37,8 @@ The comment links to the installer that was built, to try it before merging. It 
 |---|---|
 | Applications, settings, sleep, shutting down | Start menu, on Icy |
 | Search | With Icy, with the clock, in the dock or on the desktop |
-| Sound, network, brightness, music | One icon each, next to the clock unless moved to the dock |
-| Date, calendar, notifications, applications in the background | The clock |
+| Sound, network, brightness, music, applications in the background | One icon each, next to the clock unless moved to the dock |
+| Date, weather, calendar, notifications | The clock |
 | Pinned and open applications, File Explorer, chosen folders, recycle bin | Dock, in the order the user dragged them |
 | What shows on a dock or a bar, where, and how it looks | Settings > Elements |
 

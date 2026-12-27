@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Background, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -61,9 +61,11 @@ pub struct Item {
     pub name: String,
     /// app, file, folder, trash, icy, or a name of `config::ELEMENTS`
     pub kind: &'static str,
-    count: usize,
+    pub count: usize,
     active: bool,
-    pinned: bool,
+    pub pinned: bool,
+    /// The dock goes away while this application is maximised.
+    hides: bool,
     /// Notifications of this application not seen yet.
     badge: usize,
     /// The line of the dock is just before this one.
@@ -74,18 +76,20 @@ pub struct Item {
     pub launch: String,
     #[serde(skip)]
     pub windows: Vec<isize>,
+    /// Its windows on the other screens, when this dock counts none: a click shows them.
+    elsewhere: Vec<isize>,
 }
 
 impl Item {
     /// What stands on the right of the dock: always there, never counted.
     pub fn place(key: &str, name: String, kind: &'static str) -> Self {
-        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, badge: 0, split: false, right: true, launch: key.into(), windows: vec![] }
+        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, hides: false, badge: 0, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
     }
 }
 
 impl From<&Pin> for Item {
     fn from(p: &Pin) -> Self {
-        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![] }
+        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, hides: false, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
     }
 }
 
@@ -106,6 +110,8 @@ pub struct State {
     reserved: HashMap<String, (u32, Rect)>,
     /// Docks hidden behind a full screen application.
     pub full: HashSet<String>,
+    /// Docks hidden under a maximised application, as chosen on its icon. They keep no room meanwhile.
+    pub under: HashSet<String>,
     /// Bars that sit in the title bar of the maximised application of their screen.
     fused: HashMap<String, Fit>,
     /// Bars with an open panel: visible even without a bar.
@@ -284,7 +290,7 @@ fn place_dock(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
         Position::Right => ((x + w - band, y, band, h), (ABE_RIGHT, (x + w - t, y, x + w, y + h))),
     };
     let near = px(cfg.reach as i32);
-    let out = {
+    let (out, under) = {
         let docks = app.state::<Docks>();
         let mut st = docks.get();
         if cfg.auto_hide && cfg.dock {
@@ -295,12 +301,12 @@ fn place_dock(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
                 Position::Right => (x + w - near, y, near, h),
             });
         } else { st.edges.remove(&s.label); }
-        st.out.contains(&s.label)
+        (st.out.contains(&s.label), st.under.contains(&s.label))
     };
     // Hidden, the dock only holds its place when it is back and windows are meant to make room.
     settle(app, Surface {
         label: &s.label, page: "dock.html", window,
-        reserve: (shell::is_active() && cfg.dock && (!cfg.auto_hide || out && !cfg.overlay)).then_some(reserve),
+        reserve: (shell::is_active() && cfg.dock && !under && (!cfg.auto_hide || out && !cfg.overlay)).then_some(reserve),
     })
 }
 
@@ -389,7 +395,7 @@ fn show(app: &AppHandle) {
             let over = s.over.as_ref().is_some_and(|(l, _)| *l == x.label);
             let (cfg, free) = (s.cfg.dock(&x.id), active && (over || !s.full.contains(&x.label)));
             let main = (x.rect.0, x.rect.1) == (0, 0); // the main screen is always at the origin
-            [(x.label.clone(), free && cfg.dock && !(peek && main)), (x.bar.clone(), free && (cfg.bar || s.panels.contains(&x.bar)))]
+            [(x.label.clone(), free && cfg.dock && !(peek && main) && (over || !s.under.contains(&x.label))), (x.bar.clone(), free && (cfg.bar || s.panels.contains(&x.bar)))]
         }).collect()
     };
     for (label, on) in wanted {
@@ -428,7 +434,9 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     let mut list: Vec<Item> = pins.iter().enumerate().map(|(n, &p)| {
         let mine: Vec<isize> = here.iter().zip(&owners).filter(|(_, o)| **o == Some(n)).map(|(w, _)| w.hwnd).collect();
         used.extend(mine.iter().copied());
-        Item { count: mine.len(), active: mine.contains(&front), windows: mine, ..p.into() }
+        // Only open on another screen: kept in mind, without counting it here.
+        let elsewhere = if mine.is_empty() { wins.iter().filter(|w| apps::owner(&pins, &w.exe) == Some(n)).map(|w| w.hwnd).collect() } else { vec![] };
+        Item { count: mine.len(), active: mine.contains(&front), windows: mine, elsewhere, ..p.into() }
     }).collect();
     // Then the applications open but not pinned, in a stable order.
     let mut others: Vec<Item> = vec![];
@@ -438,7 +446,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
             Some(i) => { i.count += 1; i.active |= w.hwnd == front; i.windows.push(w.hwnd) }
             None => {
                 let name = names.entry(key.clone()).or_insert_with(|| apps::name_of(&key)).clone();
-                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd] });
+                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, hides: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
             }
         }
     }
@@ -468,6 +476,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     let explorer: Vec<&apps::Win> = explorer.iter().filter(|w| !right.iter().any(|i| i.windows.contains(&w.hwnd))).copied().collect();
     let files = Item {
         count: explorer.len(), active: explorer.iter().any(|w| w.hwnd == front), windows: explorer.iter().map(|w| w.hwnd).collect(),
+        elsewhere: if explorer.is_empty() { wins.iter().filter(|w| w.exe.eq_ignore_ascii_case(EXPLORER) && w.screen != screen.device).map(|w| w.hwnd).collect() } else { vec![] },
         ..Item::place(EXPLORER, i18n::t("File Explorer"), "app")
     };
     // Not kept, it is an open application like any other.
@@ -476,6 +485,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     list.extend(elements(own));
     // Without the top bar, Icy lives in the dock: the settings must stay within reach.
     if !own.bar || own.icy == Place::Dock { list.insert(0, Item { right: false, ..Item::place("icy", "Icynook".into(), "icy") }) }
+    for i in list.iter_mut().filter(|i| i.kind == "app") { i.hides = own.hide_over.contains(&i.key) }
     placed(list, &own.arrangement)
 }
 
@@ -486,7 +496,7 @@ fn elements(own: &DockCfg) -> Vec<Item> {
         "display" => own.display == Place::Dock,
         "sound" => own.sound == Place::Dock,
         "date" => own.date == Place::Dock,
-        "background" => own.background == Background::Dock,
+        "background" => own.background == Place::Dock,
         _ => false,
     });
     let mut list: Vec<&'static str> = chosen.collect();
@@ -536,22 +546,36 @@ fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], seen: &mut H
 pub fn look(c: &Config) -> serde_json::Value {
     let mut icy = serde_json::json!(c.icy);
     icy["weather"] = crate::weather::now().map_or("", |n| n.sky).into();
-    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "symbols": c.symbols, "motion": c.motion, "language": i18n::choose(c.language), "icy": icy })
+    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "symbols": c.symbols, "motion": c.motion, "language": i18n::choose(c.language), "icy": icy, "emergency": shell::EMERGENCY.get().unwrap_or(&'M') })
 }
 
 /// The front-most window of a screen covers it: the dock goes away, even when clicking on the other screen.
+/// Also for every screen covered by the window in front, listed in the taskbar or not.
 /// Before everything else, which may be slow while a game starts.
-fn hide_behind_full(app: &AppHandle, wins: &[apps::Win]) {
+fn hide_behind_full(app: &AppHandle, wins: &[apps::Win], front: isize) {
+    let over = apps::full_front(front);
     let docks = app.state::<Docks>();
     let mut s = docks.get();
     let next: HashSet<String> = s.screens.iter()
-        .filter(|sc| wins.iter().find(|w| w.screen == sc.device).is_some_and(|w| w.full))
+        .filter(|sc| wins.iter().find(|w| w.screen == sc.device).is_some_and(|w| w.full) || over.is_some_and(|w| apps::covers_screen(w, sc.rect)))
         .map(|sc| sc.label.clone()).collect();
-    if next == s.full { return }
-    s.full = next;
+    let under: HashSet<String> = s.screens.iter()
+        .filter(|sc| {
+            let chosen = &s.cfg.dock(&sc.id).hide_over;
+            wins.iter().find(|w| w.screen == sc.device && !w.minimized)
+                .is_some_and(|w| chosen.iter().any(|k| apps::same_app(k, &w.exe)) && apps::is_maximized(w.hwnd))
+        })
+        .map(|sc| sc.label.clone()).collect();
+    if next == s.full && under == s.under { return }
+    // These give their room back, or take it again.
+    let moved: Vec<Screen> = s.screens.iter().filter(|sc| under.contains(&sc.label) != s.under.contains(&sc.label)).cloned().collect();
+    (s.full, s.under) = (next, under);
     drop(s);
     let h = app.clone();
-    let _ = app.run_on_main_thread(move || show(&h));
+    let _ = app.run_on_main_thread(move || {
+        for s in &moved { if let Err(e) = place_dock(&h, s) { eprintln!("screen {}: {e}", s.device) } }
+        show(&h)
+    });
 }
 
 /// Finds the name of applications never seen, without holding the lock: reading a large program takes time.
@@ -568,7 +592,7 @@ fn name_new(app: &AppHandle, wins: &[apps::Win]) {
 /// Reads the open windows again and tells the pages concerned.
 pub fn refresh(app: &AppHandle) {
     let (wins, front) = (apps::windows(), apps::foreground());
-    hide_behind_full(app, &wins);
+    hide_behind_full(app, &wins, front);
     back_to_full(app, &wins, front);
     name_new(app, &wins);
     let mut send = vec![];
@@ -583,7 +607,7 @@ pub fn refresh(app: &AppHandle) {
             let mut list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
             badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.waiting, &mut s.seen);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
-            if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); c.remove("arrangement"); }
+            if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); c.remove("arrangement"); c.remove("hide_over"); }
             let mut filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));
             let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "filled": filled, "items": list, "update": update, "status": s.status }).to_string();
             // The front-most application of this screen, even when working on the other one.
@@ -671,6 +695,8 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
         i.windows = app.state::<Docks>().get().open_on(&key);
         if !i.windows.is_empty() { let open = apps::windows(); i.windows.retain(|h| open.iter().any(|w| w.hwnd == *h)) }
     }
+    // An application open on another screen is shown where it is, not started a second time.
+    if action == "open" && i.windows.is_empty() { i.windows = std::mem::take(&mut i.elsewhere) }
     match (i.kind, action.as_str()) {
         ("icy", _) => return crate::bar::bar_action(app, win, if action == "open" { "settings".into() } else { action }),
         ("search", _) => { crate::launcher::open(&app, "search"); }
@@ -702,6 +728,10 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
             let pin = Pin { name: i.name, launch: i.launch, exe: i.key };
             change(&app, move |c, id| c.apps_mut(id).pins.push(pin), &win)
         }
+        ("app", "hide") => change(&app, move |c, id| {
+            let list = &mut c.dock_mut(id).hide_over;
+            match list.iter().position(|k| *k == key) { Some(n) => { list.remove(n); } None => list.push(key) }
+        }, &win),
         ("app", "unpin") => change(&app, move |c, id| c.apps_mut(id).pins.retain(|p| p.exe != key), &win),
         _ => return Err("unknown action".into()),
     }
@@ -790,7 +820,8 @@ fn back_to_full(app: &AppHandle, wins: &[apps::Win], front: isize) {
         let docks = app.state::<Docks>();
         let s = docks.get();
         let Some((label, since)) = &s.over else { return };
-        if since.elapsed() < Duration::from_secs(2) || !wins.iter().any(|w| w.hwnd == front && w.full) { return }
+        let covered = s.under.contains(label);
+        if since.elapsed() < Duration::from_secs(2) || !wins.iter().any(|w| w.hwnd == front && (w.full || covered && apps::is_maximized(front))) { return }
         s.screens.iter().find(|x| x.label == *label).map(|x| x.bar.clone())
     };
     let Some(bar) = bar else { app.state::<Docks>().get().over = None; return };
@@ -1020,6 +1051,19 @@ pub fn check_rules() {
     assert_eq!(shown("sound b | down a"), "sound b new |down a");
     assert_eq!(shown("| down a b"), "new |down a b sound");
     assert_eq!(shown("b a"), "b a new |down sound");
+    // Pinned and open on the other screen only: nothing counted here, but a click knows where to go.
+    let exe = r"C:\P\Chat\chat.exe";
+    let mut cfg = Config::default();
+    cfg.apps_mut("one").pins = vec![Pin { name: "Chat".into(), launch: exe.into(), exe: exe.into() }];
+    let screen = Screen { id: "one".into(), device: "1".into(), label: "dock-one".into(), bar: "bar-one".into(), rect: (0, 0, 1920, 1080), scale: 1.0 };
+    let win = |hwnd, at: &str| apps::Win { hwnd, exe: exe.into(), screen: at.into(), full: false, minimized: false };
+    let chat = |wins: &[apps::Win]| items(&cfg, &screen, wins, 0, None, &mut HashMap::new(), |_| vec![]).into_iter().find(|i| i.key == exe).map(|i| (i.count, i.elsewhere));
+    assert_eq!(chat(&[win(7, "2")]), Some((0, vec![7])));
+    assert_eq!(chat(&[win(7, "2"), win(8, "1")]), Some((1, vec![])));
+    // The choice made on an icon marks it, on its own dock only.
+    cfg.dock_mut("one").hide_over = vec![exe.into()];
+    let hides = |id: &str| { let at = Screen { id: id.into(), ..screen.clone() }; items(&cfg, &at, &[win(9, "1")], 0, None, &mut HashMap::new(), |_| vec![]).iter().any(|i| i.hides) };
+    assert!(hides("one") && !hides("two"));
     // A dock at the bottom keeps its room only while the work area stops above it.
     let band = (0, 996, 1920, 1080);
     assert!(room_kept(ABE_BOTTOM, band, (0, 0, 1920, 996)));

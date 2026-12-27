@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.0 — 27 December 2026
+
+- **Background applications have their own button**, placed like the network or the sound. If they were listed under the date, the button now sits where the date is.
+- **The calendar comes first in the date panel**, with the weather above it and the notifications below. Four notifications show at once, the others by scrolling, and the panel takes three quarters of the screen at most.
+- **A simpler Elements tab**: the drawing of the screen is the setting. Click something for its looks and to remove it, drag to move it, "+" to add. No more "Hidden" box, panel under the drawing or line to unfold.
+- **The white rectangle in the settings**, behind their rows once the window was enlarged, should be gone.
+- **Open applications** show on the drawing too, with a dashed outline, and can be kept from there.
+- **The drawing is large and close to the real dock**, and grows with the window.
+- **The search shortcut** is now under General, next to the other one.
+- **The dock hides under a full screen screenshot editor** (ShareX), on every screen it covers.
+- **Hide the dock for one application**: right-click its icon, then Hide the dock when maximized. While it is maximised in front, that screen's dock leaves and the window takes its place. The Windows key still brings the dock.
+
+## 0.11.1 — 27 December 2026
+
+- **No more second File Explorer in the settings**: hidden, it no longer shows on the drawing of the dock.
+- **One look for the dock and the bar**: in the dock, the music, the search, the date, the sound and the network now look as in the bar: same date with the day, same pause sign, same sizes and ink, no tile behind them, and a line between them and the icons.
+- **An application open on the other screen comes forward** when you click its icon, instead of being started again.
+- **Choose the emergency shortcut**: Ctrl+Alt+Shift with M, K, B or Y, in Settings > General, taken at the next start.
+- **Text on very clear glass** gets a faint halo, so it stays readable below 30 % of opacity.
+
 ## 0.11.0 — 27 December 2026
 
 - **Notification dots in the dock**: an application with a notification shows their number on its icon, until you bring it to the front or clear the notification. Each dock can turn them off.

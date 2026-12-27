@@ -1,7 +1,7 @@
 //! The icons near the clock of Windows. Applications announce them to the taskbar only: a window that passes for it
 //! listens, hands everything over to the real one, and remembers whom to tell about a right click.
 use crate::{apps, shell};
-use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::Mutex, time::Duration};
+use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::Mutex, time::{Duration, Instant}};
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST},
@@ -18,8 +18,8 @@ pub const TITLE: &str = "Icynook";
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Icon { window: u32, id: u32, guid: [u8; 16], message: u32, version: u32, hidden: bool }
 
-/// The icon whose menu was asked for, and where the click was.
-static CLICKED: Mutex<Option<(Icon, (i32, i32))>> = Mutex::new(None);
+/// The icon whose menu was asked for, where the click was, and when: past a moment, the question is about the icon near the clock.
+static CLICKED: Mutex<Option<(Icon, (i32, i32), Instant)>> = Mutex::new(None);
 static ICONS: Mutex<Vec<Icon>> = Mutex::new(vec![]);
 
 fn icons() -> std::sync::MutexGuard<'static, Vec<Icon>> { ICONS.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -60,7 +60,7 @@ unsafe extern "system" fn on_message(h: HWND, msg: u32, w: usize, l: isize) -> i
                     let data = std::slice::from_raw_parts(c.lpData as *const u8, c.cbData as usize);
                     if c.dwData == 1 { note(&mut icons(), data) }
                     let clicked = CLICKED.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                    if let Some(there) = clicked.filter(|_| c.dwData == 3).and_then(|(i, at)| asked_place(data, &i, at)) { return there }
+                    if let Some(there) = clicked.filter(|(.., when)| c.dwData == 3 && when.elapsed() < Duration::from_secs(3)).and_then(|(i, at, _)| asked_place(data, &i, at)) { return there }
                 }
                 shell::main_bar().map_or(0, |real| SendMessageW(real, msg, w, l))
             }
@@ -117,7 +117,7 @@ pub fn menu(exe: &str) -> bool {
     unsafe {
         let mut p: POINT = mem::zeroed();
         GetCursorPos(&mut p);
-        *CLICKED.lock().unwrap_or_else(|e| e.into_inner()) = Some((i.clone(), (p.x, p.y)));
+        *CLICKED.lock().unwrap_or_else(|e| e.into_inner()) = Some((i.clone(), (p.x, p.y), Instant::now()));
         let (before, exe) = (visible(), exe.to_owned());
         std::thread::spawn(move || bring_back(&exe, before, (p.x, p.y)));
         AllowSetForegroundWindow(pid); // otherwise its menu does not close at a click elsewhere
@@ -143,6 +143,12 @@ fn menu_spot(m: Edges, at: (i32, i32), screen: Edges) -> Option<(i32, i32)> {
     Some((at.0.min(screen.2 - w).max(screen.0), y.min(screen.3 - h).max(screen.1)))
 }
 
+fn class(h: HWND) -> String {
+    let mut name = [0u16; 64];
+    let n = unsafe { GetClassNameW(h, name.as_mut_ptr(), name.len() as i32) };
+    String::from_utf16_lossy(&name[..n.max(0) as usize])
+}
+
 fn visible() -> HashSet<isize> {
     unsafe extern "system" fn each(h: HWND, l: isize) -> i32 { unsafe { if IsWindowVisible(h) != 0 { (*(l as *mut HashSet<isize>)).insert(h as isize); } } 1 }
     let mut found = HashSet::new();
@@ -154,11 +160,15 @@ fn visible() -> HashSet<isize> {
 fn bring_back(exe: &str, before: HashSet<isize>, at: (i32, i32)) {
     for _ in 0..40 {
         std::thread::sleep(Duration::from_millis(30));
-        for h in visible().difference(&before).map(|&h| h as HWND) {
+        // A real menu first. Tooltips and shadows come with it, and are not one.
+        let mut new: Vec<(bool, HWND)> = visible().difference(&before).map(|&h| h as HWND).map(|h| (class(h), h))
+            .filter(|(c, _)| !["tooltips_class32", "SysShadow"].contains(&c.as_str())).map(|(c, h)| (c != "#32768", h)).collect();
+        new.sort();
+        for (_, h) in new {
             unsafe {
                 let (mut pid, mut r) = (0, mem::zeroed::<RECT>());
                 GetWindowThreadProcessId(h, &mut pid);
-                if GetWindowRect(h, &mut r) == 0 || GetWindowLongW(h, GWL_STYLE) as u32 & WS_CAPTION == WS_CAPTION { continue }
+                if GetWindowRect(h, &mut r) == 0 || GetWindowLongW(h, GWL_STYLE) as u32 & WS_CAPTION == WS_CAPTION || GetWindowLongW(h, GWL_EXSTYLE) as u32 & WS_EX_TRANSPARENT != 0 { continue }
                 let (w, t) = (r.right - r.left, r.bottom - r.top);
                 if !(40..900).contains(&w) || !(20..1400).contains(&t) || !apps::app_of(pid).is_some_and(|e| apps::stable_exe(&e).eq_ignore_ascii_case(exe)) { continue }
                 let mut m = MONITORINFO { cbSize: mem::size_of::<MONITORINFO>() as u32, ..mem::zeroed() };

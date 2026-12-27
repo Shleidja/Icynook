@@ -193,10 +193,18 @@ fn place_bar(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
     let px = |v: i32| (v as f64 * s.scale).round() as i32;
     let ((x, y, w, h), band) = (s.rect, px(BAR_BAND).min(s.rect.3));
     if !cfg.low() {
-        app.state::<Docks>().get().edges.remove(&s.bar);
+        let top = (ABE_TOP, (x, y, x + w, y + px(cfg.bar_band() as i32)));
+        let held = {
+            let docks = app.state::<Docks>();
+            let mut d = docks.get();
+            d.edges.remove(&s.bar);
+            if on && d.reserved.get(&s.bar) != Some(&top) { d.reserved.remove(&s.label) } else { None }
+        };
+        // The bar comes first: a dock at the top gives its room back, and takes the one under the bar just after.
+        if let Some(owner) = held.and_then(|_| glass::hwnd(&s.label)) { desktop::note(); shell::release(owner) }
         return settle(app, Surface {
             label: &s.bar, page: "bar.html", window: (x, y, w, band),
-            reserve: on.then_some((ABE_TOP, (x, y, x + w, y + px(cfg.bar_band() as i32)))),
+            reserve: on.then_some(top),
         });
     }
     let (near, up) = (px(cfg.reach as i32), cfg.up());

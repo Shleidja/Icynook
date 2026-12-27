@@ -7,6 +7,8 @@
 - **Without File Explorer or the Recycle Bin**: right click > Remove from the dock, or Settings > Apps and folders, dock by dock. Without its icon, File Explorer still shows while one of its windows is open.
 - **Applications in the background, where you want them**: under the date as before, behind a button of their own in the bar, or hidden. Their own menu, on a right click, opens against the mouse: when one opens elsewhere, Icynook brings it back.
 - **Start menu settings**: a section for its pinned applications, their order, what it opens on, and the Windows key. The gear at the top of the menu leads there.
+- **Icy in your colour**: blue, light blue, violet, pink, red or white, in Settings > Icy. Light blue joins the main colours too.
+- **A birthday in two clicks**: the month, then the day, drawn like the rest of the settings.
 - **What changed, from your version**: an update shows the notes of every version you missed, 0.8.0 → 0.9.4 for example. The older ones come a few at a time.
 - **Clearer settings**: a section for each thing on the screen: Layout, Bar, Dock, Apps and folders, Start menu, Appearance, Icy, General. What you rarely need is behind a line that unfolds, and applications, folders and costumes only show the ones in use.
 - **Search in the settings**: type a word at the top, or press Ctrl+F. It takes you to the right line and unfolds it. If a setting has no effect right now, it says why.

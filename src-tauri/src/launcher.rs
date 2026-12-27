@@ -86,8 +86,14 @@ pub fn pin_start(app: AppHandle, win: WebviewWindow, key: String) -> std::result
 /// The applications at the front of the start menu, in order, from those the page was given.
 #[tauri::command]
 pub fn set_start(app: AppHandle, win: WebviewWindow, keys: Vec<String>) -> std::result::Result<(), String> {
-    let pins = keys.into_iter().map(|key| dock::find(&app, win.label(), &key).map(|i| Pin { name: i.name, launch: i.launch, exe: key })).collect::<std::result::Result<Vec<_>, _>>()?;
-    dock::update(&app, |c| { c.start = Some(pins); Ok(()) })
+    let found: Vec<_> = keys.into_iter().map(|key| (dock::find(&app, win.label(), &key), key)).collect();
+    dock::update(&app, |c| {
+        // One already there keeps the way it starts: a browser with its profile, for example.
+        let now = c.start.take().unwrap_or_else(|| c.shared.pins.clone());
+        c.start = Some(found.into_iter().filter_map(|(item, key)| now.iter().find(|p| p.exe == key).cloned()
+            .or_else(|| item.ok().map(|i| Pin { name: i.name, launch: i.launch, exe: key }))).collect());
+        Ok(())
+    })
 }
 
 /// Calls a method, or reads a property, of an object made for scripts.

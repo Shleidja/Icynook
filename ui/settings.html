@@ -28,7 +28,7 @@
   .mine { display: flex; flex-wrap: wrap; gap: 8px; } .mine:not(:empty) { padding: 0 0 12px; } .mine span { display: flex; border-radius: 9px; background: var(--well); overflow: hidden; } .mine button { height: 32px; padding: 0 12px; } .mine button + button { padding: 0 10px 0 4px; color: var(--muted); } .mine button:hover { background: var(--hover); }
   .slider { flex: none; display: flex; align-items: center; gap: 10px; } .slider input[type=range] { width: 170px; height: 24px; margin: 0; accent-color: var(--mark); }
   .slider input[type=number] { width: 58px; } .slider span { width: 22px; font-size: 13px; color: var(--muted); }
-  input[type=number], input[type=date], input.text { box-sizing: border-box; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
+  input[type=number], input.text { box-sizing: border-box; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
   .place { flex: none; display: flex; align-items: center; gap: 10px; }
   .choice { position: relative; flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
   .choice button { position: relative; height: 30px; padding: 0 12px; border-radius: 8px; font-weight: 500; font-size: 13px; color: var(--muted); }
@@ -41,6 +41,8 @@
   .inside .tiles { grid-template-columns: repeat(auto-fill, 124px); }
   nav .find { flex: none; width: 100%; height: 36px; margin-bottom: 8px; padding: 0 10px; border-radius: 10px; }
   .part { margin-top: 22px; padding-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; } .part h2 { margin: 0; font-size: 14px; font-weight: 600; }
+  .month { display: grid; gap: 4px; padding: 4px 0 16px; } .month button { height: 32px; border-radius: 8px; font-size: 13px; } .month button:hover { background: var(--hover); } .month button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .months { grid-template-columns: repeat(6, 1fr); padding-bottom: 6px; } .month.dates { grid-template-columns: repeat(11, 1fr); font-variant-numeric: tabular-nums; }
   .portrait { display: grid; place-items: center; padding: 4px 0 14px; } .portrait svg { width: 108px; height: 108px; }
   .grid .more { color: var(--muted); } .grid .more svg { box-sizing: border-box; width: 44px; height: 44px; padding: 10px; border-radius: 12px; border: 1.5px dashed var(--off); }
   .quiet { background: var(--well) !important; color: var(--text) !important; } .says { margin: 0 0 14px; line-height: 20px; color: var(--muted); }
@@ -97,7 +99,7 @@
     discreet: { size: 40, zoom: 100, neighbours: 0, position: 'left', align: 'center', opacity: 45, auto_hide: false, bar: true, edge: 'top', search: 'right' },
     gaming: { size: 44, zoom: 115, neighbours: 0, position: 'bottom', align: 'center', opacity: 30, auto_hide: true, bar: false },
   };
-  const ACCENTS = [['#2f62b5', () => t('Blue')], ['#7b4fc9', () => t('Violet')], ['#d94f8a', () => t('Pink')], ['#26408f', () => t('Blue of the flag')], ['#ffffff', () => t('White')], ['#d8343f', () => t('Red')]];
+  const ACCENTS = [['#2f62b5', () => t('Blue')], ['#6bbcf2', () => t('Light blue')], ['#7b4fc9', () => t('Violet')], ['#d94f8a', () => t('Pink')], ['#26408f', () => t('Blue of the flag')], ['#ffffff', () => t('White')], ['#d8343f', () => t('Red')]];
   let took = null; // what the last import from Windows did
   let s = null, tab = 'layout', screen_ = null, shape = '', followers = [];
   let finder = null, index = null, indexing = false, wanted = null, step = 0; // the search field, all the rows it knows, the row to show, the step of the welcome
@@ -239,27 +241,60 @@
     return g;
   }
 
+  let refresh = null; // the start menu may change its pins while this window is behind
+  addEventListener('focus', () => refresh?.());
+
   /** The applications at the front of the start menu. The command of the menu itself gives them, with all the other ones. */
   function startGrid() {
     let now = null;
-    const read = () => invoke('start').then((n) => { now = n; follow_(); }, (e) => { alertBox.textContent = e; });
-    if (!indexing) read();
+    let turn = 0; // an answer asked for before the last change is late
+    const read = () => { const asked = turn; return invoke('start').then((n) => { if (asked === turn) { now = n; follow_(); } }, (e) => { alertBox.textContent = e; }); };
+    if (!indexing) { read(); refresh = read; }
     return keepGrid('start', '', '', '', {
       kept: () => now?.pinned.map((p) => p.key),
       // The same application may be known by its file and by its place in the start menu.
       all: () => [...now.pinned, ...now.apps.filter((a) => !now.pinned.some((p) => p.key === a.key || p.name === a.name))],
-      keep: (change) => run('set_start', { keys: change(now.pinned.map((p) => p.key)) }).then(read),
+      keep: (change) => {
+        const by = new Map([...now.apps, ...now.pinned].map((p) => [p.key, p])), keys = change(now.pinned.map((p) => p.key));
+        now = { ...now, pinned: keys.map((k) => by.get(k)).filter(Boolean) }; turn++; follow_();
+        return run('set_start', { keys }).then(read);
+      },
     });
   }
+
+  /** The day of the birthday. Icy celebrates it every year: no year to look for. */
+  function birthday() {
+    const now = () => s.look.icy.birthday, day = (m, d) => `2000-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, written = (m, d, how) => new Date(2000, m - 1, d).toLocaleDateString(language, how);
+    let month = 0, seen = '';
+    const months = el('div', { className: 'month months', role: 'group', ariaLabel: t('Month') }), dates = el('div', { className: 'month dates', role: 'group', ariaLabel: t('Day') });
+    months.append(...Array.from({ length: 12 }, (_, i) => { const b = el('button', { textContent: written(i + 1, 1, { month: 'short' }), title: written(i + 1, 1, { month: 'long' }), onclick: () => { month = i + 1; follow_(); } }); follow(() => { b.ariaPressed = month === i + 1; }); return b; }));
+    const none = el('button', { className: 'button quiet', textContent: t('Remove the date'), onclick: () => setIcy({ birthday: '' }) }), last = row('', '', none);
+    follow(() => {
+      if (now() !== seen) { seen = now(); month = Number(seen.slice(5, 7)) || month; }
+      month ||= new Date().getMonth() + 1; last.hidden = !now();
+      const sign = month + now();
+      if (dates.sign === sign) return;
+      const focus = dates.contains(document.activeElement) ? document.activeElement.textContent : '';
+      dates.sign = sign;
+      dates.replaceChildren(...Array.from({ length: new Date(2000, month, 0).getDate() }, (_, i) => { const at = day(month, i + 1); return el('button', { textContent: i + 1, title: written(month, i + 1, { day: 'numeric', month: 'long' }), ariaPressed: now().slice(5) === at.slice(5), onclick: () => setIcy({ birthday: at }) }); }));
+      if (focus) dates.children[focus - 1]?.focus();
+    });
+    return fold('birthday', t('Your birthday'), () => now() ? written(Number(now().slice(5, 7)), Number(now().slice(8, 10)), { day: 'numeric', month: 'long' }) : t('Stays on this computer'), months, dates, last);
+  }
+
+  /** The colour of Icy, among a few. */
+  const icyColour = () => row(t('Colour of Icy'), t('A costume with its own colours keeps them'), el('div', { className: 'colors', role: 'group' }, ...Object.entries(COLOURS).map(([id, [name, c]]) => {
+    const b = el('button', { title: t(name), ariaLabel: t(name), onclick: () => setIcy({ colour: id }) }); b.style.background = c;
+    follow(() => { b.ariaPressed = (COLOURS[s.look.icy.colour] ? s.look.icy.colour : 'blue') === id; });
+    return b;
+  })));
 
   /** Costumes or moods, drawn. `table` comes from icy.js. */
   function pictures(key, title, automatic, table, draw) {
     const now = () => s.look.icy[key];
     const g = el('div', { className: 'grid' }, ...(indexing ? [] : ['auto', ...Object.keys(table)]).map((id) => {
       const name = id === 'auto' ? automatic : t(table[id].name), b = el('button', { title: name + (table[id]?.when ? `, ${t(table[id].when)}` : ''), onclick: () => setIcy({ [key]: id }) });
-      b.innerHTML = id === 'auto' ? icyNow({ ...s.look.icy, [key]: 'auto' }) : draw(id);
-      b.append(el('span', { textContent: name }));
-      follow(() => { b.ariaPressed = now() === id; });
+      follow(() => { const i = id === 'auto' ? icyNow({ ...s.look.icy, [key]: 'auto' }) : draw(id); if (b.last !== i) { b.innerHTML = b.last = i; b.append(el('span', { textContent: name })); } b.ariaPressed = now() === id; });
       return b;
     }));
     return fold(key, title, () => now() === 'auto' ? automatic : !table[now()] ? '' : [t(table[now()].name), table[now()].when && t(table[now()].when)].filter(Boolean).join(', '), g);
@@ -438,18 +473,17 @@
       ...(s.screens.length > 1 ? [el('div', { className: 'part' }, el('h2', { textContent: t('Screen by screen') }), chooser())] : []),
       when(() => s.look.material === 'glass', slider(t('Glass opacity'), 'opacity', 10, 90, '%'), t('Only with the glass background'))]],
     icy: [() => 'Icy', false, () => {
-      const birthday = el('input', { type: 'date', onchange: () => setIcy({ birthday: birthday.value }) }), country = countryFlag();
+      const country = countryFlag();
       const city = el('input', { type: 'text', className: 'text', maxLength: 80, placeholder: t('City'), ariaLabel: t('City'), onchange: () => run('set_city', { city: city.value }) });
       follow(() => { if (document.activeElement !== city) city.value = s.look.icy.city; countryFlag(s.look.icy.country, country); });
-      follow(() => { if (document.activeElement !== birthday) birthday.value = s.look.icy.birthday; });
       const portrait = el('div', { className: 'portrait' }); follow(() => { const i = icyNow(s.look.icy); if (portrait.last !== i) portrait.innerHTML = portrait.last = i; });
       return [
-        portrait,
-        pictures('mood', t('Mood'), t('Follows the time of day'), FACES, (id) => snowflake('everyday', id)),
-        pictures('costume', t('Costume'), t('Follows the date'), COSTUMES, (id) => snowflake(id, 'day')),
+        portrait, icyColour(),
+        pictures('mood', t('Mood'), t('Follows the time of day'), FACES, (id) => snowflake('everyday', id, '', s.look.icy.colour)),
+        pictures('costume', t('Costume'), t('Follows the date'), COSTUMES, (id) => snowflake(id, 'day', '', s.look.icy.colour)),
         choice(t('Automatic costumes'), '', [['all', t('Seasons and events')], ['seasons', t('Seasons')], ['none', t('None')]], () => s.look.icy.events, (events) => setIcy({ events })),
         row(t('City for the weather'), t('Icy follows the sun, the rain and the snow. The city is sent to open-meteo.com, nothing else. Empty: no weather.'), el('div', { className: 'place' }, country, city)),
-        row(t('Your birthday'), t('Stays on this computer'), birthday)];
+        birthday()];
     }],
     general: [() => t('General'), false, () => {
       const several = s.screens.length > 1;

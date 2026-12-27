@@ -154,6 +154,8 @@ impl DockCfg {
 pub struct Icy {
     pub costume: String,
     pub mood: String,
+    /// One of `COLOURS` in icy.js. Anything else is the usual blue.
+    pub colour: String,
     /// `all`, `seasons` or `none`.
     pub events: String,
     /// YYYY-MM-DD, or empty. Never leaves this computer.
@@ -167,7 +169,7 @@ pub struct Icy {
 }
 
 impl Default for Icy {
-    fn default() -> Self { Self { costume: "auto".into(), mood: "auto".into(), events: "all".into(), birthday: String::new(), city: String::new(), country: String::new(), latitude: 0.0, longitude: 0.0 } }
+    fn default() -> Self { Self { costume: "auto".into(), mood: "auto".into(), colour: "blue".into(), events: "all".into(), birthday: String::new(), city: String::new(), country: String::new(), latitude: 0.0, longitude: 0.0 } }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -272,7 +274,7 @@ impl Config {
     pub fn welcome(&mut self, screen: &str, main: &str) -> bool {
         if self.screens.contains_key(screen) { return false }
         let from = self.dock(main);
-        let d = DockCfg { pins: from.pins.clone(), folders: from.folders.clone(), ..self.shared.clone() };
+        let d = DockCfg { pins: from.pins.clone(), folders: from.folders.clone(), explorer: from.explorer, trash: from.trash, ..self.shared.clone() };
         self.screens.insert(screen.into(), d);
         true
     }

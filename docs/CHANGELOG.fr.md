@@ -7,6 +7,8 @@
 - **Sans l'Explorateur ni la Corbeille** : clic droit > Retirer du dock, ou Paramètres > Applis et dossiers, dock par dock. Sans son icône, l'Explorateur s'affiche quand même tant qu'une de ses fenêtres est ouverte.
 - **Les applis en arrière-plan où tu veux** : sous la date comme avant, derrière leur propre bouton dans la barre, ou masquées. Leur menu, au clic droit, s'ouvre contre la souris : s'il s'ouvre ailleurs, Icynook le ramène.
 - **Réglages du menu Démarrer** : une section pour ses applications épinglées, leur ordre, ce qu'il montre en s'ouvrant, et la touche Windows. La roue dentée en haut du menu y mène.
+- **Icy à ta couleur** : bleu, bleu clair, violet, rose, rouge ou blanc, dans Paramètres > Icy. Le bleu clair rejoint aussi les couleurs principales.
+- **L'anniversaire en deux clics** : le mois, puis le jour, dessinés comme le reste des paramètres.
 - **Les nouveautés depuis ta version** : une mise à jour montre les notes de toutes les versions que tu n'as pas eues, 0.8.0 → 0.9.4 par exemple. Les plus anciennes viennent quelques-unes à la fois.
 - **Des paramètres plus clairs** : une section pour chaque chose à l'écran : Disposition, Barre, Dock, Applis et dossiers, Menu Démarrer, Apparence, Icy, Général. Ce qui sert rarement est derrière une ligne à déplier, et les applications, dossiers et costumes ne montrent que ceux qui servent.
 - **Recherche dans les paramètres** : tape un mot en haut, ou fais Ctrl+F. Elle t'amène à la bonne ligne et la déplie. Si un réglage n'a pas d'effet pour le moment, elle dit pourquoi.

@@ -273,7 +273,7 @@
   const LOOKS = {
     music: (c) => c.cover && c.music_text ? el('span', { className: 'mini song' }, coverBox(), el('span', {}, el('strong', { textContent: t('Title') }), t('Artist'))) : c.cover ? coverBox() : note(),
     search: (c) => c.search_field ? el('span', { className: 'mini field' }, drawing(ELEMENTS.search[1]), t('Search')) : drawing(ELEMENTS.search[1]),
-    date: (c) => { const d = new Date(); return el('span', { className: 'mini' }, el('span', {}, el('strong', { textContent: d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) }), c.date_full ? d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '')); },
+    date: (c) => { const d = new Date(); return el('span', { className: 'mini' }, el('span', {}, el('strong', { textContent: d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) }), c.date_full ? d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) : '')); },
   };
   /** A vertical dock keeps squares. */
   const squares = (c, spot) => spot === 'dock' && ['left', 'right'].includes(c.position);

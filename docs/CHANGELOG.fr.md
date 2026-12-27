@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.11.1 — 27 décembre 2026
+
+- **Une seule apparence pour le dock et la barre** : dans le dock, la musique, la recherche, la date, le son et le réseau ont maintenant la même tête que dans la barre : même date avec le jour, même signe de pause, mêmes tailles et même couleur, sans pastille derrière, et un trait entre eux et les icônes.
+
 ## 0.11.0 — 27 décembre 2026
 
 - **Des pastilles de notification dans le dock** : une application qui a une notification affiche leur nombre sur son icône, jusqu’à ce que tu l’ouvres ou effaces la notification. Chaque dock peut les couper.

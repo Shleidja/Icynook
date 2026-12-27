@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 — 27 December 2026
+
+- **One look for the dock and the bar**: in the dock, the music, the search, the date, the sound and the network now look as in the bar: same date with the day, same pause sign, same sizes and ink, no tile behind them, and a line between them and the icons.
+
 ## 0.11.0 — 27 December 2026
 
 - **Notification dots in the dock**: an application with a notification shows their number on its icon, until you bring it to the front or clear the notification. Each dock can turn them off.

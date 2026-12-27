@@ -58,12 +58,15 @@
   /* A second dot: several windows. */
   .many .dot { margin-left: -3.5px; } .many .dot::after { content: ""; position: absolute; left: calc(100% + 3px); width: 4px; height: 4px; border-radius: 2px; background: inherit; box-shadow: inherit; }
   .left .many .dot, .right .many .dot { margin: -3.5px 0 0; } .left .many .dot::after, .right .many .dot::after { left: 0; top: calc(100% + 3px); }
-  #views { position: fixed; display: flex; gap: 4px; padding: 6px; border-radius: 16px; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); opacity: 0; } .left #views, .right #views { flex-direction: column; }
-  .view { position: relative; } .view .go { display: block; padding: 6px; border-radius: 11px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); } .view.active .go { box-shadow: inset 0 0 0 2px var(--mark); }
-  .view .name { display: block; width: var(--tw); box-sizing: border-box; height: 24px; line-height: 22px; padding: 0 26px 0 4px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #views { position: fixed; display: flex; gap: 6px; padding: 8px; border-radius: 18px; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); opacity: 0; } .left #views, .right #views { flex-direction: column; }
+  .view { position: relative; } .view .go { display: block; padding: 8px 8px 6px; border-radius: 12px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); }
+  .view .name { display: flex; align-items: center; gap: 8px; width: var(--tw); box-sizing: border-box; height: 24px; margin-bottom: 8px; padding-right: 30px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .view .name canvas { flex: none; width: 18px; height: 18px; } .view .name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .view .shot { display: grid; place-items: center; width: var(--tw); height: var(--th); border-radius: 6px; background: var(--well); } .view .shot canvas { width: 40px; height: 40px; }
-  .view .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 7px; font-size: 16px; line-height: 22px; text-align: center; } .view .x:hover { background: #c42b1c; color: #fff; }
-  #views.plain { flex-direction: column; max-height: 190px; overflow: hidden auto; scrollbar-width: thin; } .plain .view { flex: none; } .plain .shot { display: none; } .plain .go { padding: 3px 6px; } .plain .x { top: 3px; }
+  /* The window in front: a line under its picture, which nothing can cover. */
+  .view .go::after { content: ""; display: block; width: 28px; height: 3px; margin: 8px auto 0; border-radius: 2px; } .view.active .go::after { background: var(--mark); }
+  .view .x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: #c42b1c; color: #fff; font-size: 16px; line-height: 22px; text-align: center; opacity: 0; transition: opacity .15s; } .view:hover .x, .view:focus-within .x { opacity: 1; }
+  #views.plain { flex-direction: column; max-height: 190px; overflow: hidden auto; scrollbar-width: thin; } .plain .view { flex: none; } .plain .shot, .plain .go::after { display: none; } .plain .go { padding: 3px 8px; } .plain .name { margin: 0; } .plain .view.active .go { box-shadow: inset 0 0 0 2px var(--mark); } .plain .x { top: 3px; }
 </style>
 <body class="bottom">
 <nav aria-label="Dock"></nav>
@@ -318,15 +321,17 @@
   function drawViews(key, list) {
     const p = dock.cfg.position, flat = !upright(), r = nav.getBoundingClientRect(), n = list.length, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) - dock.cfg.padding) + 8;
     // As large as the screen allows. Too many windows: their names only.
-    const tw = Math.floor(Math.min(200, flat ? (innerWidth - 2 * EDGE - 12 + 4) / n - 16 : innerWidth - r.width - out - 2 * EDGE - 24));
-    const th = Math.floor(Math.min(tw * .6, flat ? (p === 'top' ? innerHeight - r.bottom : r.top) - out - EDGE - 48 : (innerHeight - 2 * EDGE - 12 + 4) / n - 40)), plain = n > 6 || tw < 90 || th < 50;
+    const tw = Math.floor(Math.min(200, flat ? (innerWidth - 2 * EDGE - 16 + 6) / n - 22 : innerWidth - r.width - out - 2 * EDGE - 32));
+    const th = Math.floor(Math.min(tw * .6, flat ? (p === 'top' ? innerHeight - r.bottom : r.top) - out - EDGE - 73 : (innerHeight - 2 * EDGE - 16 + 6) / n - 63)), plain = n > 6 || tw < 90 || th < 50;
     views.style.setProperty('--tw', (plain ? 220 : tw) + 'px'); views.style.setProperty('--th', th + 'px'); views.classList.toggle('plain', plain);
+    const app = dock.items.find((i) => i.key === key)?.name;
     views.replaceChildren(...list.map((v) => {
       const run = (action) => invoke('view_action', { key, id: v.id, action }).catch(console.error), shot = el('span', { className: 'shot' });
       // Windows has no picture of a minimised window: its icon instead.
       if (v.minimized) images.get(key)?.then(({ image }) => { const c = el('canvas', { width: ICON, height: ICON }); c.getContext('2d').drawImage(image, 0, 0); shot.append(c); }); else shot.id_ = v.id;
-      const label = t('Close {0}', v.title);
-      return el('div', { className: `view ${v.active ? 'active' : ''}` }, el('button', { className: 'go', title: v.title, onclick: () => { run('show'); hideViews(); } }, el('span', { className: 'name', textContent: v.title }), shot), el('button', { className: 'x', title: label, ariaLabel: label, textContent: '×', onclick: () => run('close') }));
+      const label = t('Close {0}', v.title), name = el('span', { className: 'name' }, el('span', { textContent: shortTitle(v.title, app) }));
+      images.get(key)?.then(({ image }) => { const c = el('canvas', { width: ICON, height: ICON }); c.getContext('2d').drawImage(image, 0, 0); name.prepend(c); }).catch(() => {});
+      return el('div', { className: `view ${v.active ? 'active' : ''}` }, el('button', { className: 'go', ariaLabel: v.title, onclick: () => { run('show'); hideViews(); } }, name, shot), el('button', { className: 'x', title: label, ariaLabel: label, textContent: '×', onclick: () => run('close') }));
     }));
     views.hidden = false;
     // Centred on the icon at rest: the panel does not follow the magnification.

@@ -56,6 +56,9 @@ pub enum Edge { Top, Bottom, Near, One }
 #[serde(rename_all = "lowercase")]
 pub enum SearchKey { Alt, Ctrl, None }
 
+/// What has a place of its own in the bar, in the usual order.
+const ELEMENTS: [&str; 7] = ["search", "music", "background", "net", "display", "sound", "date"];
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DockCfg {
@@ -101,6 +104,8 @@ pub struct DockCfg {
     pub sound: Place,
     pub date: Place,
     pub background: Background,
+    /// Names of `ELEMENTS`, in the order chosen inside a group. Empty: the usual one.
+    pub order: String,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -115,7 +120,7 @@ impl Default for DockCfg {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several,
             pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel,
+            music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel, order: String::new(),
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -130,7 +135,15 @@ impl DockCfg {
             (&mut self.hide_delay, 0, 5000), (&mut self.reach, 2, 200),
         ] { *v = (*v).clamp(min, max) }
         self.folders.truncate(12);
+        if !self.order.is_empty() {
+            let mut list: Vec<&str> = vec![];
+            for k in self.order.split_whitespace().chain(ELEMENTS) { if ELEMENTS.contains(&k) && !list.contains(&k) { list.push(k) } }
+            self.order = list.join(" ");
+        }
     }
+
+    /// In the dock, the music comes first unless an order was chosen.
+    pub fn search_first(&self) -> bool { self.order.find("search").zip(self.order.find("music")).is_some_and(|(s, m)| s < m) }
 
     /// The bar is made of two groups as high as the dock, along the bottom edge or beside the dock.
     pub fn low(&self) -> bool { self.bar && self.edge != Edge::Top }
@@ -393,6 +406,11 @@ pub fn check_rules() {
     let patch = |t: &str| patched(&c.shared, &serde_json::from_str(t).unwrap());
     assert_eq!(patch("{\"size\":44,\"position\":\"left\"}").unwrap().size, 44);
     for bad in ["{\"nope\":1}", "{\"size\":\"big\"}", "{\"position\":\"middle\"}", "{\"pins\":[]}"] { assert!(patch(bad).is_err(), "{bad}") }
+    // The order of the elements: none is lost, none is there twice, and settings without one keep the usual one.
+    let order = |t: &str| { let mut d = patch(&format!("{{\"order\":\"{t}\"}}")).unwrap(); d.sanitize(); d };
+    assert!(c.shared.order.is_empty() && order("").order.is_empty() && !order("").search_first());
+    assert_eq!(order("sound nope music sound").order, "sound music search background net display date");
+    assert!(order("date search").search_first() && !order("music").search_first());
     // Settings of 0.7 keep File Explorer, the Recycle Bin and a centred dock. In one piece, the dock takes the bar to the top.
     assert!(c.shared.explorer && c.shared.trash && c.shared.align == Align::Center && c.shared.background == Background::Panel);
     assert_eq!(patch("{\"position\":\"top\",\"edge\":\"one\"}").map(|d| (d.up(), d.one())), Ok((true, true)));

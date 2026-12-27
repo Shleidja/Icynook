@@ -57,7 +57,6 @@ LOCALES.fr = {
   "Version by version": "Version par version",
   "The screens have different layouts": "Les écrans ont des dispositions différentes",
   "Choose one of them above to place its elements": "Choisis-en un en haut pour placer ses éléments",
-  "Not with the dock alone": "Pas avec le dock seul",
   "Only with the bar at the top": "Seulement avec la barre en haut",
   "Position of the dock": "Position du dock",
   "Search, music, network, brightness, sound and date": "Recherche, musique, réseau, luminosité, son et date",

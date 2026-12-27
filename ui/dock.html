@@ -20,7 +20,7 @@
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .face.tile { background: var(--tile, #f7f6f9); color: var(--on-tile, #1c1b22); } .dark-tile { --tile: #23222b; --on-tile: #f5f4f9; } .accent-tile { --tile: var(--accent); --on-tile: var(--on-accent); }
   .none-tile { --tile: none; --on-tile: #fff; } .none-tile .face.tile { box-shadow: none; filter: drop-shadow(0 1px 3px rgba(8,10,24,.4)); } .none-tile .face.tile canvas { inset: 4%; width: 92%; height: 92%; }
-  [data-symbols=white] .drawn { color: #fff; } [data-symbols=dark] .drawn { color: #14161f; } [data-symbols=accent] .drawn { color: var(--on-light); } [data-symbols=accent] :is(.dark-tile, .none-tile) .drawn { color: var(--on-dark); }
+  [data-symbols=white] .drawn { color: #fff; } [data-symbols=dark] .drawn { color: #14161f; } [data-symbols=accent] .drawn { color: var(--on-light); } [data-symbols=accent] :is(.dark-tile, .none-tile) .drawn { color: var(--on-dark); } .light:not(.clear)[data-symbols=accent] .none-tile .drawn { color: var(--on-light); }
   /* Never white on white, nor black on black. */
   [data-symbols=white] .white-tile .drawn { background: #23222b; } [data-symbols=dark] .dark-tile .drawn { background: #f7f6f9; } [data-symbols=accent] .accent-tile .drawn { color: var(--on-accent); }
   .face canvas { width: 100%; height: 100%; display: block; }

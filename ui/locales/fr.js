@@ -415,7 +415,7 @@ LOCALES.fr = {
   "{0} new notifications": "{0} nouvelles notifications",
   "{0} brings Windows back, even if the dock no longer responds": "{0} ramène Windows, même si le dock ne répond plus",
   "Now {0}: a new one is taken at the next start of Icynook, if it is free.": "En ce moment {0} : un nouveau est pris au prochain démarrage d’Icynook, s’il est libre.",
-  "On the icon of an application with a notification. Windows must let Icynook read them: the clock asks the first time.": "Sur l’icône d’une application qui a une notification. Windows doit autoriser Icynook à les lire : l’horloge le demande la première fois.",
+  "The badge Windows would show on the taskbar button of the application.": "La pastille que Windows mettrait sur le bouton de l’appli dans la barre des tâches.",
   "Add": "Ajouter",
   "Click for the choices, drag to move, + to add. Dashed: open, not kept in the dock.": "Clique pour les choix, glisse pour déplacer, « + » pour ajouter. En pointillés : ouverte, pas gardée.",
   "Open, not kept in the dock": "Ouverte, pas gardée dans le dock",

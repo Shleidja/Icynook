@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, settings, shell, status::{self, Status}, warn, taskbar, overlay};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -66,8 +66,12 @@ pub struct Item {
     pub pinned: bool,
     /// The dock goes away while this application is maximised.
     hides: bool,
-    /// Notifications of this application not seen yet.
+    /// The number on its dot, when Windows gives it.
     badge: usize,
+    /// Something not read, with or without a number.
+    dot: bool,
+    /// The badge the application drew on its taskbar button, by its number; 0 without one.
+    drawn: u32,
     /// The line of the dock is just before this one.
     split: bool,
     /// Right-hand part: File Explorer, your folders and the Recycle Bin.
@@ -83,13 +87,13 @@ pub struct Item {
 impl Item {
     /// What stands on the right of the dock: always there, never counted.
     pub fn place(key: &str, name: String, kind: &'static str) -> Self {
-        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, hides: false, badge: 0, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
+        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, drawn: 0, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
     }
 }
 
 impl From<&Pin> for Item {
     fn from(p: &Pin) -> Self {
-        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, hides: false, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
+        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, drawn: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
     }
 }
 
@@ -127,8 +131,6 @@ pub struct State {
     /// Front-most window of each screen, by bar.
     front: HashMap<String, isize>,
     status: Status,
-    /// Notifications whose application was in front since they arrived: no more dot for them.
-    seen: HashSet<u32>,
     /// Settings window: screens whose dock is being set up, and applications it offers.
     pub edited: Vec<String>,
     pub known: Vec<Pin>,
@@ -446,7 +448,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
             Some(i) => { i.count += 1; i.active |= w.hwnd == front; i.windows.push(w.hwnd) }
             None => {
                 let name = names.entry(key.clone()).or_insert_with(|| apps::name_of(&key)).clone();
-                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, hides: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
+                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, hides: false, badge: 0, dot: false, drawn: 0, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
             }
         }
     }
@@ -533,12 +535,18 @@ fn placed(mut list: Vec<Item>, order: &[String]) -> Vec<Item> {
     list
 }
 
-/// How many notifications an application has not shown yet, as Windows keeps them. In front, it has: its dot goes,
-/// even if Windows keeps the notification.
-fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], seen: &mut HashSet<u32>) {
-    for i in list.iter_mut().filter(|i| i.kind == "app") {
-        let mine = waiting.iter().filter(|n| notices::from_app(n, &i.key, &i.name));
-        if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = if on { mine.filter(|n| !seen.contains(&n.id)).count() } else { 0 } }
+/// The dot of an icon is the one Windows would show on its taskbar button, on the screen where the application is
+/// open. From the application itself when it told us; otherwise from what the hidden taskbar says.
+fn badge(list: &mut [Item], on: bool, marks: &[taskbar::Mark]) {
+    for i in list.iter_mut().filter(|i| on && i.kind == "app" && i.count > 0) {
+        if let Some(drawn) = overlay::number(&i.windows) {
+            (i.drawn, i.dot) = (drawn, drawn != 0);
+            continue
+        }
+        let theirs: Vec<usize> = marks.iter().filter(|m| m.of(&i.key, &i.name)).map(|m| m.count).collect();
+        // A badge the application drew itself has a number Windows does not tell ("Unread messages").
+        i.badge = if theirs.contains(&0) { 0 } else { theirs.iter().copied().max().unwrap_or(0) };
+        i.dot = !theirs.is_empty();
     }
 }
 
@@ -605,7 +613,7 @@ pub fn refresh(app: &AppHandle) {
         let on = shell::is_active();
         for sc in &s.screens {
             let mut list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
-            badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.waiting, &mut s.seen);
+            badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.marks);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); c.remove("arrangement"); c.remove("hide_over"); }
             let mut filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));
@@ -682,7 +690,15 @@ pub fn find(app: &AppHandle, label: &str, key: &str) -> Result<Item, String> {
 pub async fn icon(app: AppHandle, win: WebviewWindow, key: String) -> Result<Response, String> {
     // The page can only ask for the icon of an item of its own dock.
     let i = find(&app, win.label(), &key)?;
-    apps::icon(&i.launch).map(Response::new).map_err(|e| e.to_string())
+    // An application kept by its program has its path as key.
+    apps::icon(&i.launch, if i.kind == "app" { &i.key } else { &i.launch }).map(Response::new)
+}
+
+/// The badge an application of this dock drew, as RGBA.
+#[tauri::command]
+pub async fn badge_picture(app: AppHandle, win: WebviewWindow, key: String) -> Result<Response, String> {
+    let i = find(&app, win.label(), &key)?;
+    overlay::picture(&i.windows).map(Response::new).ok_or_else(|| "no badge".into())
 }
 
 /// A click in the dock or in its menu.
@@ -1064,6 +1080,17 @@ pub fn check_rules() {
     cfg.dock_mut("one").hide_over = vec![exe.into()];
     let hides = |id: &str| { let at = Screen { id: id.into(), ..screen.clone() }; items(&cfg, &at, &[win(9, "1")], 0, None, &mut HashMap::new(), |_| vec![]).iter().any(|i| i.hides) };
     assert!(hides("one") && !hides("two"));
+    // The dot: a plain one for a badge the application drew, and only on the screen where it is open.
+    let marks = |help| [help, "2 notifications"].into_iter().filter_map(|h| taskbar::Mark::new("chat", "Chat", h)).collect::<Vec<_>>();
+    let dot = |wins: &[apps::Win], help| {
+        let mut list = items(&cfg, &screen, wins, 0, None, &mut HashMap::new(), |_| vec![]);
+        badge(&mut list, true, &marks(help));
+        list.into_iter().find(|i| i.key == exe).map(|i| (i.dot, i.badge))
+    };
+    assert_eq!(dot(&[win(8, "1")], "Unread messages"), Some((true, 0)));
+    assert_eq!(dot(&[win(8, "1")], "0 notifications"), Some((true, 2)));
+    assert_eq!(dot(&[win(7, "2")], "Unread messages"), Some((false, 0)));
+    assert_eq!(dot(&[], "Unread messages"), Some((false, 0)));
     // A dock at the bottom keeps its room only while the work area stops above it.
     let band = (0, 996, 1920, 1080);
     assert!(room_kept(ABE_BOTTOM, band, (0, 0, 1920, 996)));

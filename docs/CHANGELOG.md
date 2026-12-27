@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.2 — 27 December 2026
+
+- **Discord’s number**: the dock shows the badge an application draws on its taskbar button, with its number. An application that was already open when Icynook started keeps a plain dot until it restarts; restart it too after quitting or updating Icynook.
+- **Same dots as Windows**: a dot only where the taskbar would show one, on the screen where the application is open. A notification alone puts no dot any more.
+- **No more blank page instead of an icon**: when Windows cannot read one yet, the dock takes the icon of the program or the last good one, and asks again.
+
 ## 0.13.0 — 27 December 2026
 
 - **Nothing darkens the bar any more**: menus and panels open next to it, and the glass keeps its opacity.

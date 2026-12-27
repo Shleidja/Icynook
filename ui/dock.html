@@ -54,6 +54,8 @@
   nav button.dragged { z-index: 2; cursor: grabbing; } .face { transition: scale .15s; } .dragged .face, .dragged:active .face { scale: 1.12; filter: drop-shadow(0 8px 10px rgba(8,10,24,.45)); }
   /* The number of notifications, in the corner of the icon. */
   .badge::after { content: attr(data-badge); position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: var(--alert); color: #fff; font: 600 11px/16px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; text-align: center; }
+  .badge[data-badge=""]::after { min-width: 0; width: 11px; height: 11px; padding: 0; top: 0; right: 0; }
+  .mark { position: absolute; top: -4px; right: -4px; width: max(16px, 40%); aspect-ratio: 1; pointer-events: none; }
   .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); }
   .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,31,.6), 0 0 3px rgba(0,0,0,.5); }
   .active .dot { width: 14px; }
@@ -99,6 +101,19 @@
   let total = 0, flat = 0; // length of the icons at rest; how far the glass reached the edges of the screen, 0 to 1
   const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right || m.band !== aside.band || m.low !== aside.low; aside = m; if (!dock) return; if (moved) measure(true); wake(); });
 
+  /** The picture the application put on its taskbar button, in the corner of its icon. */
+  async function drawBadge(b, it) {
+    if (b.drawn === it.drawn) return;
+    b.drawn = it.drawn;
+    const rgba = it.drawn ? await invoke('badge_picture', { key: it.key }).catch(() => null) : null;
+    if (b.drawn !== it.drawn) return;
+    b.querySelector('.mark')?.remove();
+    if (!rgba) return;
+    const v = el('canvas', { width: 32, height: 32, className: 'mark' });
+    v.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba), 32, 32), 0, 0);
+    b.insertBefore(v, b.lastChild);
+  }
+
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
     if (ELEMENT[it.kind]) {
@@ -133,8 +148,12 @@
       const { image, full } = await images.get(it.key), v = el('canvas', { width: ICON, height: ICON });
       v.getContext('2d').drawImage(image, 0, 0);
       face.classList.toggle('tile', !full); face.replaceChildren(v);
+      clearTimeout(face.again); face.wait = 0;
     } catch {
       images.delete(it.key);
+      // Not ready yet (sign-in, the program being updated): ask again, less and less often.
+      clearTimeout(face.again); face.wait = Math.min(60000, (face.wait || 1000) * 2);
+      face.again = setTimeout(() => face.isConnected && draw(face, it), face.wait);
       if (face.firstChild) return;
       face.classList.add('tile'); face.replaceChildren(el('b', { textContent: it.name.slice(0, 1).toUpperCase() }));
     }
@@ -206,9 +225,9 @@
       }
       b.times = times(it); b.classList.toggle('el', element(it)); b.classList.toggle('sep', sep(s.items, n));
       if (!old.has(it.key) || element(it)) draw(b.firstChild, it); // the cover changes with the track, the symbols with the computer
-      b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '') + (it.badge ? ', ' + (it.badge > 1 ? t('{0} new notifications', it.badge) : t('new notification')) : '');
+      b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '') + (it.dot ? ', ' + (it.badge > 1 ? t('{0} new notifications', it.badge) : t('new notification')) : '');
       if (it.count) settle(b);
-      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', it.split); b.classList.toggle('badge', it.badge > 0); b.dataset.badge = it.badge > 99 ? '99+' : it.badge; b.classList.toggle('update', it.kind === 'icy' && !!s.update && (!cfg.bar || cfg.icy === 'dock'));
+      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', it.split); b.classList.toggle('badge', it.dot && !it.drawn); drawBadge(b, it); b.dataset.badge = it.badge > 99 ? '99+' : it.badge || ''; b.classList.toggle('update', it.kind === 'icy' && !!s.update && (!cfg.bar || cfg.icy === 'dock'));
       b.leaving = b.inert = false;
       return b;
     });

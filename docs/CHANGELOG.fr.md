@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 0.13.2 — 27 décembre 2026
+
+- **Le nombre de Discord** : le dock montre le badge qu’une appli dessine sur son bouton de la barre des tâches, avec son nombre. Une appli déjà ouverte au démarrage d’Icynook garde un simple point jusqu’à sa relance ; relance-la aussi après avoir quitté ou mis à jour Icynook.
+- **Les mêmes pastilles que Windows** : une pastille seulement quand la barre des tâches en montrerait une, sur l’écran où l’appli est ouverte. Une simple notification n’en met plus.
+- **Fini la page blanche à la place d’une icône** : quand Windows n’arrive pas encore à la lire, le dock prend celle du programme ou la dernière bonne, et redemande.
+
 ## 0.13.0 — 27 décembre 2026
 
 - **Plus rien n’assombrit la barre** : les menus et panneaux s’ouvrent à côté, et le verre garde son opacité.

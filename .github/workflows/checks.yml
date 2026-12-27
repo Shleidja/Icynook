@@ -29,6 +29,10 @@ jobs:
           foreach ($round in 1, 2) {
             foreach ($v in $variants.GetEnumerator()) {
               $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $v.Value
+              # An elevated program ignores the variable: the policy of the machine is read all the same.
+              $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+              New-Item $key -Force | Out-Null
+              Set-ItemProperty $key -Name 'icynook.exe' -Value $v.Value
               Start-Process $app; Start-Sleep 45
               $all = Get-CimInstance Win32_Process
               $mem = @{}
@@ -37,6 +41,7 @@ jobs:
                 $kind = if ($_.CommandLine -match '--type=([\w-]+)') { $Matches[1] } else { 'main' }
                 [pscustomobject]@{ Name = $_.Name; Kind = $kind; MB = [math]::Round($mem[$_.ProcessId] / 1MB); Flag = [bool]($v.Value -and $_.CommandLine -like "*$($v.Value)*") }
               }
+              $all | Where-Object { $_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { "browser args: " + ($_.CommandLine -replace '^.*?msedgewebview2\.exe"?', '' -replace '--(user-data-dir|webview-exe-name|embedded-browser-webview-dpi-awareness|mojo-named-platform-channel-pipe)=\S+', '') }
               "=== round $round, $($v.Key): total $(($rows | Measure-Object MB -Sum).Sum) MB"
               $rows | Sort-Object Name, Kind | Format-Table -AutoSize | Out-String
               $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds

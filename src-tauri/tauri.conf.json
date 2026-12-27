@@ -9,6 +9,6 @@
     "icon": ["icons/icon.ico"],
     "publisher": "Icynook",
     "shortDescription": "A dock and a top bar for Windows, fully reversible",
-    "windows": { "nsis": { "installMode": "currentUser", "languages": ["English", "French"], "installerIcon": "icons/icon.ico", "installerHooks": "installer.nsh" } }
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["English", "French"], "installerIcon": "icons/icon.ico", "uninstallerIcon": "icons/icon.ico", "sidebarImage": "icons/sidebar.bmp", "headerImage": "icons/header.bmp", "installerHooks": "installer.nsh" } }
   }
 }

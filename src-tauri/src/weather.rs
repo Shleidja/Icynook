@@ -9,9 +9,9 @@ use tauri::{AppHandle, Manager};
 #[derive(Clone, PartialEq, Serialize)]
 pub struct Now { pub sky: &'static str, icon: &'static str, degrees: i64, city: String, country: String, hours: Vec<Hour>, days: Vec<Day> }
 
-/// On the clock of the place. `rain` is its chance, in percent.
+/// On the clock of the place. `rain` is its chance, in percent. `day`: the date, YYYY-MM-DD, on the first hour of another day.
 #[derive(Clone, PartialEq, Debug, Serialize)]
-struct Hour { hour: u8, icon: &'static str, degrees: i64, rain: Option<i64> }
+struct Hour { hour: u8, icon: &'static str, degrees: i64, rain: Option<i64>, day: Option<String> }
 
 /// `date` is YYYY-MM-DD.
 #[derive(Clone, PartialEq, Debug, Serialize)]
@@ -47,15 +47,18 @@ fn icon(code: Option<i64>, day: bool) -> &'static str {
 
 fn degrees(v: &Value) -> Option<i64> { v.as_f64().map(|d| d.round() as i64) }
 
-/// The hours after `now` until midnight, six at least: the evening has some too.
+/// The twelve hours after `now`, two full rows: past midnight, those of the next day.
 fn hours(h: &Value, now: &str) -> Vec<Hour> {
-    let Some(today) = now.get(..10) else { return vec![] };
+    let Some(mut last) = now.get(..10) else { return vec![] };
     h["time"].as_array().into_iter().flatten().enumerate().filter_map(|(i, t)| Some((i, t.as_str()?))).filter(|(_, t)| *t > now)
-        .enumerate().take_while(|(n, (_, t))| *n < 6 || t.starts_with(today))
-        .filter_map(|(_, (i, t))| Some(Hour {
-            hour: t.get(11..13)?.parse().ok()?, icon: icon(h["weather_code"][i].as_i64(), h["is_day"][i] == 1),
-            degrees: degrees(&h["temperature_2m"][i])?, rain: h["precipitation_probability"][i].as_i64(),
-        })).collect()
+        .filter_map(|(i, t)| Some((i, t, t.get(11..13)?.parse().ok()?, degrees(&h["temperature_2m"][i])?)))
+        .take(12)
+        .map(|(i, t, hour, degrees)| {
+            let date = t.get(..10).unwrap_or(last);
+            let day = (date != last).then(|| date.to_owned());
+            last = date;
+            Hour { hour, icon: icon(h["weather_code"][i].as_i64(), h["is_day"][i] == 1), degrees, rain: h["precipitation_probability"][i].as_i64(), day }
+        }).collect()
 }
 
 /// The days after the one of `now`.
@@ -151,7 +154,7 @@ pub fn check_rules() {
     assert_eq!([sky(0, 20.0, true), sky(0, 20.0, false), sky(3, 20.0, true), sky(61, 35.0, true), sky(75, -2.0, true), sky(2, 34.0, true)], ["sunny", "", "", "rain", "snow", "heat"]);
     assert_eq!([0, 1, 2, 3, 45, 55, 81, 86, 96, 7].map(|c| icon(Some(c), true)), ["sun", "sun", "partly", "clouds", "fog", "rain", "rain", "snow", "storm", ""]);
     assert_eq!([icon(Some(0), false), icon(Some(2), false), icon(Some(3), false), icon(None, true)], ["moon", "partly-night", "clouds", ""]);
-    // The rest of the day after 21:15, then enough of the next one. An hour without a temperature is left out, a missing chance of rain is not.
+    // Twelve hours after 21:15, into the next day. An hour without a temperature is left out, a missing chance of rain is not.
     let times: Vec<String> = (0..48).map(|h| format!("2026-12-{}T{:02}:00", 27 + h / 24, h % 24)).collect();
     let v = serde_json::json!({
         "current": { "time": "2026-12-27T21:15", "temperature_2m": -0.4, "weather_code": 2, "is_day": 0 },
@@ -160,9 +163,10 @@ pub fn check_rules() {
     });
     let n = parse(&v, "Lyon, France", "FR").unwrap();
     assert_eq!((n.sky, n.icon, n.degrees, &*n.country), ("", "partly-night", 0, "FR"));
-    assert_eq!(n.hours.iter().map(|h| (h.hour, h.degrees, h.rain)).collect::<Vec<_>>(), [(22, 11, Some(22)), (0, 12, Some(24)), (1, 13, None), (2, 13, None), (3, 14, None)]);
+    assert_eq!(n.hours.iter().take(3).map(|h| (h.hour, h.degrees, h.rain, h.day.as_deref())).collect::<Vec<_>>(), [(22, 11, Some(22), None), (0, 12, Some(24), Some("2026-12-28")), (1, 13, None, None)]);
+    assert_eq!((n.hours.len(), n.hours.iter().filter(|h| h.day.is_some()).count(), n.hours[11].hour), (12, 1, 10));
     assert_eq!(n.days, [Day { date: "2026-12-28".into(), icon: "snow", min: -4, max: 3 }]);
-    assert_eq!(hours(&v["hourly"], "2026-12-27T09:00").len(), 13);
+    assert!(hours(&v["hourly"], "2026-12-27T09:00").iter().all(|h| h.day.is_none()));
     // Neither hours nor days, or no weather at all.
     let n = parse(&serde_json::json!({ "current": { "temperature_2m": 20, "weather_code": 0, "is_day": 1 } }), "", "").unwrap();
     assert!(n.sky == "sunny" && n.hours.is_empty() && n.days.is_empty() && parse(&Value::Null, "", "").is_none());

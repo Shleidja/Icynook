@@ -33,6 +33,9 @@
   /* While its application opens. */
   .opening .face { animation: hop .7s cubic-bezier(.3,0,.7,1) infinite; } @keyframes hop { 45% { translate: var(--hop, 0 -22%); } 85%, 100% { translate: 0 0; } }
   .top { --hop: 0 22%; } .left { --hop: 22% 0; } .right { --hop: -22% 0; }
+  .when { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; line-height: 1.15; font-size: calc(var(--s) * .26); font-variant-numeric: tabular-nums; white-space: nowrap; } .when small { font-size: .8em; opacity: .8; }
+  .news::after { content: ""; position: absolute; top: 8%; right: 8%; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  nav { cursor: default; } .dragged { opacity: .6; }
   .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: #e0567a; }
   .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,31,.6), 0 0 3px rgba(0,0,0,.5); }
   .active .dot { width: 14px; }
@@ -62,6 +65,7 @@
 <script src="locales/fr.js"></script>
 <script src="icons.js"></script>
 <script src="icy.js"></script>
+<script src="symbols.js"></script>
 <script>
   const SPLIT = 16, EDGE = 8;
   const nav = $('nav'), tip = $('.tip'), menu = $('menu');
@@ -76,10 +80,19 @@
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
+    const drawn = ELEMENT[it.kind];
+    if (drawn) {
+      const inner = drawn();
+      face.classList.add('tile', 'drawn'); face.classList.toggle('news', it.kind === 'date' && dock.status.notices > 0);
+      if (face.inner !== inner) face.innerHTML = face.inner = inner;
+      return;
+    }
     if (it.kind === 'search') { if (!face.firstChild) { face.classList.add('tile', 'drawn'); face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; } return; }
     if (it.kind === 'music') {
-      if (face.track === it.name) return;
-      face.track = it.name; const url = await coverUrl();
+      const track = [it.name, dock.cfg.cover].join('\n');
+      if (face.track === track) return;
+      face.track = track; const url = dock.cfg.cover ? await coverUrl() : '';
+      if (face.track !== track) return URL.revokeObjectURL(url);
       URL.revokeObjectURL(face.url); face.url = url; face.classList.toggle('tile', !url);
       face.replaceChildren(url ? el('img', { src: url, alt: '' }) : el('b', { textContent: '♪' }));
       return;
@@ -96,7 +109,18 @@
       face.classList.add('tile'); face.replaceChildren(el('b', { textContent: it.name.slice(0, 1).toUpperCase() }));
     }
   }
-  setInterval(() => { if (dock && !document.hidden) for (const b of nav.children) { const it = item(b); if (it && it.kind !== 'app') draw(b.firstChild, it); } }, 10000);
+  const symbol = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  /** What an element of the bar shows when its place is in the dock. */
+  const ELEMENT = {
+    net: () => symbol(`<g transform="translate(4.8 4.8) scale(.6)" stroke-width="2.4">${connection(dock.status.net)}</g>`),
+    sound: () => symbol(`<path transform="translate(4.8 4.8) scale(.6)" stroke-width="2.4" d="${speaker(dock.status.volume, dock.status.muted)}"/>`),
+    display: () => symbol('<path d="M5 6.500h14V15H5zM9 18h6M12 15v3"/>'),
+    background: () => symbol('<path d="M7.500 14l4.500-4.500 4.500 4.500"/>'),
+    date: () => { const d = new Date(), time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); return `<span class="when"><strong>${time}</strong>${dock.cfg.date_full ? `<small>${d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</small>` : ''}</span>`; },
+  };
+  const redraw = (all) => { if (dock && !document.hidden) for (const b of nav.children) { const it = item(b); if (it && it.kind !== 'app' && (all || it.kind === 'date')) draw(b.firstChild, it); } };
+  setInterval(() => redraw(true), 10000);
+  setInterval(() => redraw(false), 1000); // the time
 
   /** Called by the application on every change. Existing buttons are kept: no flicker. */
   window.setState = (s) => {
@@ -107,21 +131,21 @@
     const sign = JSON.stringify([cfg, s.look]); if (s.outlined && seen && sign !== seen) { stay = performance.now() + 2000; setTimeout(() => wake(), 2050); } seen = sign;
     document.body.className = `${cfg.position} ${cfg.tile}-tile ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''} ${flat || aside.flat ? 'flat' : ''}`;
     document.body.style.setProperty('--at', { start: 'flex-start', center: 'center', end: 'flex-end' }[cfg.align]);
-    const old = new Map([...nav.children].map((b) => [b.dataset.key, b])), first = s.items.findIndex((i) => i.right);
+    const old = new Map([...nav.children].map((b) => [b.dataset.key, b]));
     const buttons = s.items.map((it, n) => {
       let b = old.get(it.key);
       if (!b) {
         b = el('button', {}, el('span', { className: 'face' }), el('span', { className: 'dot' })); b.dataset.key = it.key; b.grown = old.size ? 0 : 1;
         draw(b.firstChild, it);
-        b.onpointerdown = (e) => { const it = item(b); if (e.button === 0 && menu.hidden && it?.pinned && (it.kind === 'folder' || it.kind === 'app' && !it.right)) drag = { b, kind: it.kind, from: along(e), moved: false }; };
-        b.onclick = () => { if (dropped) return; closeMenu(); hideViews(); opening(b); act(it.key, 'open'); };
+        b.onpointerdown = (e) => { if (e.button === 0 && menu.hidden && !b.leaving) drag = { b, from: along(e), moved: false }; };
+        b.onclick = () => { if (dropped) return; closeMenu(); hideViews(); opening(b); const now = item(b); if (PANELS.includes(now.kind)) return summon(b, now.kind); act(it.key, 'open'); };
         b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b); };
         b.onmouseenter = () => { hovered = b; askViews(); showTip(); };
       }
-      if (it.kind === 'music') draw(b.firstChild, it); // the cover changes with the track
+      if (it.kind === 'music' || ELEMENT[it.kind]) draw(b.firstChild, it); // the cover changes with the track, the symbols with the computer
       b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '');
       if (it.count) settle(b);
-      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', n === first && n > 0); b.classList.toggle('update', it.kind === 'icy' && !!s.update && !cfg.bar);
+      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', it.split); b.classList.toggle('update', it.kind === 'icy' && !!s.update && (!cfg.bar || cfg.icy === 'dock'));
       b.leaving = b.inert = false;
       return b;
     });
@@ -159,7 +183,7 @@
 
   /** `onlyBar`: only the bar changed. Its own size follows ours, so one pixel more would go back and forth for ever. */
   function measure(onlyBar) {
-    const s = dock, cfg = s.cfg, vertical = upright(), first = s.items.findIndex((i) => i.right), middle = cfg.align === 'center';
+    const s = dock, cfg = s.cfg, vertical = upright(), first = s.items.findIndex((i) => i.split), middle = cfg.align === 'center';
     nav.style.margin = vertical ? middle ? '' : `${aside.low ? 0 : aside.band}px 0 ${aside.low ? aside.band : 0}px` : `0 ${aside.right}px 0 ${aside.left}px`; // the whole is centred, not the dock alone
     // Too many icons for the screen: they all shrink rather than stick out.
     const n = s.items.length, split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
@@ -175,25 +199,47 @@
     render();
   }
 
-  // An icon follows the mouse among its own kind: applications together, folders together.
+  // Any icon goes anywhere, and the line between them too.
   let drag = null, dropped = false;
   const along = (e) => upright() ? e.clientY : e.clientX;
+  const span = (b) => { const r = b.getBoundingClientRect(); return upright() ? [r.top, r.height] : [r.left, r.width]; };
+  const middle = (b) => span(b)[0] + span(b)[1] / 2;
+  /** Where the line is drawn: in the room before its icon. */
+  const lineAt = (b) => span(b)[0] - (SPLIT + dock.cfg.gap) / 2;
+  const shown = () => [...nav.children].filter((b) => !b.leaving);
+  function cut(b) { for (const o of nav.children) o.classList.toggle('split', o === b); }
+  nav.onpointerdown = (e) => {
+    const b = nav.querySelector('.split');
+    // On the line itself, even where it is part of an icon: it wins over that icon.
+    if (e.button === 0 && menu.hidden && b && Math.abs(along(e) - lineAt(b)) <= (SPLIT + dock.cfg.gap) / 2) drag = { b: null, from: along(e), moved: false };
+  };
   addEventListener('pointermove', (e) => {
     if (!drag || !drag.moved && Math.abs(along(e) - drag.from) < 8) return;
-    drag.moved = true; drag.b.style.opacity = .6; hideViews();
-    const others = [...nav.children].filter((b) => { const it = item(b); return b !== drag.b && !b.leaving && it?.kind === drag.kind && it.pinned && !(it.kind === 'app' && it.right); });
-    const middle = (b) => { const r = b.getBoundingClientRect(); return upright() ? r.top + r.height / 2 : r.left + r.width / 2; };
-    const next = others.find((b) => middle(b) > along(e));
-    if (next) { if (drag.b.nextSibling !== next) nav.insertBefore(drag.b, next); } else if (others.length && others.at(-1).nextSibling !== drag.b) others.at(-1).after(drag.b);
+    const at = along(e), { b } = drag;
+    drag.moved = true; hideViews();
+    // The line itself: it goes before the first icon past the mouse, never at an end.
+    if (!b) { const list = shown(), n = list.findIndex((o) => middle(o) > at); return cut(list[n < 0 ? list.length - 1 : Math.max(1, n)]); }
+    b.classList.add('dragged');
+    if (b.classList.contains('split')) cut(shown()[shown().indexOf(b) + 1]); // the line stays where it is
+    const others = shown().filter((o) => o !== b), line = others.find((o) => o.classList.contains('split'));
+    // The places it may take: before each icon, and on both sides of the line.
+    const stops = others.flatMap((o) => o === line ? [[lineAt(o), o, false], [middle(o), o, true]] : [[middle(o), o, false]]);
+    const [, next, after] = stops.find(([m]) => m > at) ?? [0, null, false];
+    if (nav.lastChild !== b || next) { if (b.nextSibling !== next) nav.insertBefore(b, next); }
+    if (after) cut(b); // past the line: it now comes first after it
   });
   addEventListener('pointerup', () => {
     if (!drag) return;
-    const { b, moved } = drag; drag = null; b.style.opacity = '';
+    const { b, moved } = drag; drag = null; b?.classList.remove('dragged');
     if (!moved) return;
     dropped = true; setTimeout(() => { dropped = false; }); // the click that follows is not a click
-    invoke('reorder', { keys: [...nav.children].filter((c) => !c.leaving).map((c) => c.dataset.key) }).catch(console.error).then(() => invoke('ready'));
+    const keys = shown().flatMap((o) => o.classList.contains('split') ? ['|', o.dataset.key] : [o.dataset.key]);
+    invoke('reorder', { keys, moved: b?.dataset.key ?? '|' }).catch(console.error).then(() => invoke('ready'));
   });
 
+  // The panels of the bar, opened from their icon.
+  const PANELS = ['net', 'display', 'sound', 'date', 'background'];
+  const summon = (b, panel) => invoke('summon', { panel, at: middle(b) }).catch(console.error);
   const act = (key, action) => invoke('act', { key, action }).catch(console.error);
   /** The icon hops until its application shows a window, or for five seconds: some never show any. */
   function opening(b) { const it = item(b); if (it?.kind !== 'app' || it.count) return; b.classList.add('opening'); clearTimeout(b.hopping); b.hopping = setTimeout(() => settle(b), 5000); }
@@ -219,11 +265,12 @@
       app: () => [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')], ['new', it.count ? t('New window') : t('Open')],
         ...shut],
       search: () => [['open', t('Search')]],
+      net: () => [['panel', t('Open')]], display: () => [['panel', t('Open')]], sound: () => [['panel', t('Open')]], date: () => [['panel', t('Open')]], background: () => [['panel', t('Open')]],
       music: () => [['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],
       folder: () => [it.count ? ['new', t('New window')] : ['open', t('Open')], ...shut, ['remove', t('Remove from the dock')]],
       trash: () => [['open', t('Open')], ...shut, ['empty', t('Empty')], ['remove', t('Remove from the dock')]],
     }[it.kind]();
-    menu.replaceChildren(...choices.map(([action, textContent]) => el('button', { textContent, onclick: () => { closeMenu(); act(it.key, action); } })));
+    menu.replaceChildren(...choices.map(([action, textContent]) => el('button', { textContent, onclick: () => { closeMenu(); if (action === 'panel') summon(b, it.kind); else act(it.key, action); } })));
     menu.hidden = false; tip.hidden = true; attach(menu, b, dock.cfg.padding + 6); report();
   }
   function closeMenu() { menu.hidden = true; report(); wake(); }
@@ -251,7 +298,7 @@
     const p = dock.cfg.position, flat = !upright(), r = nav.getBoundingClientRect(), n = list.length, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) - dock.cfg.padding) + 8;
     // As large as the screen allows. Too many windows: their names only.
     const tw = Math.floor(Math.min(200, flat ? (innerWidth - 2 * EDGE - 12 + 4) / n - 16 : innerWidth - r.width - out - 2 * EDGE - 24));
-    const th = Math.floor(Math.min(tw * .6, flat ? (p === 'top' ? innerHeight - r.bottom : r.top) - out - EDGE - 48 : (innerHeight - 2 * EDGE - 12 + 4) / n - 40)), plain = tw < 90 || th < 50;
+    const th = Math.floor(Math.min(tw * .6, flat ? (p === 'top' ? innerHeight - r.bottom : r.top) - out - EDGE - 48 : (innerHeight - 2 * EDGE - 12 + 4) / n - 40)), plain = n > 6 || tw < 90 || th < 50;
     views.style.setProperty('--tw', (plain ? 220 : tw) + 'px'); views.style.setProperty('--th', th + 'px'); views.classList.toggle('plain', plain);
     views.replaceChildren(...list.map((v) => {
       const run = (action) => invoke('view_action', { key, id: v.id, action }).catch(console.error), shot = el('span', { className: 'shot' });
@@ -321,7 +368,7 @@
       const d = Math.abs(spot - (centres.get(b.dataset.key) ?? 1e9)), f = d < influence ? (Math.cos(Math.PI * d / influence) + 1) / 2 : 0;
       b.style.width = b.style.height = size * (1 + zoom * f * open) * b.grown + 'px';
       b.style[upright() ? 'marginBottom' : 'marginRight'] = b.grown === 1 ? '' : -dock.cfg.gap * (1 - b.grown) + 'px';
-      b.style.opacity = drag?.moved && drag.b === b ? .6 : b.grown === 1 ? '' : b.grown;
+      b.style.opacity = b.grown === 1 ? '' : b.grown;
     }
     const p = dock.cfg.position, far = away * (size + 2 * dock.cfg.padding + 2 * EDGE) * (p === 'left' || p === 'top' ? -1 : 1);
     nav.style.transform = away ? (!upright() ? `translateY(${far}px)` : `translateX(${far}px)`) : '';

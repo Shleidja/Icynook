@@ -6,6 +6,10 @@
 <style>
   body { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px; box-sizing: border-box; }
   .card { box-sizing: border-box; border-radius: 18px; background: rgba(244,246,251,.82); box-shadow: 0 8px 26px rgba(8,12,28,.28), inset 0 0 0 1px var(--rim); } .dark .card { background: rgba(31,30,39,.82); }
+  /* As the dock: nothing behind when transparent, a plain colour when solid. */
+  .solid .card { background: #f4f6fb; } .solid.dark .card { background: #1f1e27; }
+  .clear .card { background: none; box-shadow: none; color: #fff; text-shadow: 0 1px 3px rgba(8,10,24,.8); --muted: #fff; } .clear .card svg { filter: drop-shadow(0 1px 2px rgba(8,10,24,.8)); }
+  #search.glyph { width: 54px; padding: 0; justify-content: center; } .glyph span { display: none; }
   svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   #search { width: 480px; height: 54px; padding: 0 20px; display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 16px; }
   #music { width: 380px; padding: 14px; display: flex; align-items: center; gap: 14px; } #music img, #music i { flex: none; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--well); display: grid; place-items: center; font: 28px sans-serif; }
@@ -19,10 +23,12 @@
 <script src="locales/fr.js"></script>
 <script>
   let track = '', picture = null, last = '';
-  $('#search').onclick = () => invoke('open_search').catch(console.error);
+  // The search opens over its field, with its results under it.
+  $('#search').onclick = () => invoke('summon', { panel: 'search', top: $('#search').getBoundingClientRect().top }).catch(console.error);
   /** Called by the application on every change. */
   window.setState = ({ cfg, look, music: m }) => {
     applyLook(look);
+    $('#search').classList.toggle('glyph', !cfg.search_field);
     $('#search').hidden = cfg.search !== 'desktop'; $('#search span').textContent = t('Application, file, setting…');
     $('#music').hidden = cfg.music !== 'desktop' || !m;
     if (m && !$('#music').hidden) {

@@ -85,7 +85,9 @@ pub fn push(app: &AppHandle) {
         places.sort();
         places.dedup();
         let folders = places.into_iter().map(|f| { let name = s.names.entry(f.clone()).or_insert_with(|| apps::folder_name(&f)).clone(); Item::place(&f, name, "folder") }).collect::<Vec<_>>();
-        let list: Vec<Item> = s.known.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(Item::from).chain(folders).collect();
+        // Those two have their own place, and their icon in the drawing of the dock.
+        let own = [Item::place(dock::EXPLORER, i18n::t("File Explorer"), "explorer"), Item::place(dock::TRASH, i18n::t("Recycle Bin"), "trash")];
+        let list: Vec<Item> = s.known.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(Item::from).chain(folders).chain(own).collect();
         let candidates = json!(list);
         // Those of the start menu, offered since, can still be chosen.
         let before = s.items.insert(LABEL.into(), list);
@@ -145,6 +147,13 @@ pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(),
     let known: Vec<Pin> = { let d = app.state::<Docks>(); let s = d.get(); s.cfg.apps(&screen).pins.iter().chain(&s.known).cloned().collect() };
     let pins = keys.iter().map(|c| known.iter().find(|p| p.exe == *c).cloned()).collect::<Option<Vec<_>>>().ok_or_else(|| i18n::t("unknown application"))?;
     dock::update(&app, |c| { c.apps_mut(&screen).pins = pins; Ok(()) })
+}
+
+/// The order of the icons of a dock, as its drawing in the settings shows it.
+#[tauri::command]
+pub fn set_layout(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(), String> {
+    known_screen(&app, &screen)?;
+    dock::update(&app, |c| { dock::rearrange(c, &screen, keys); c.sanitize(); Ok(()) })
 }
 
 /// Takes over the applications pinned in Windows, in their order. The other ones of the dock stay, after them.

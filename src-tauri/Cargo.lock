@@ -1331,7 +1331,7 @@ dependencies = [
 
 [[package]]
 name = "icynook"
-version = "0.8.1"
+version = "0.8.3"
 dependencies = [
  "minisign-verify",
  "serde",

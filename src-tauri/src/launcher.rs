@@ -206,22 +206,23 @@ pub fn keyboard(app: AppHandle, win: WebviewWindow, on: bool) -> std::result::Re
     }
 }
 
-/// Opens a panel on the screen where the mouse is. Again, and it closes. Not over a full screen application.
+/// Opens a panel on the screen where the mouse is. Again, and it closes. Over a full screen application,
+/// the dock and the bar of that screen come with it.
 pub fn open(app: &AppHandle, panel: &str) -> bool {
     if !shell::is_active() { return false }
     let mut p = POINT::default();
     let _ = unsafe { GetCursorPos(&mut p) };
-    let label = {
+    let screen = {
         let docks = app.state::<Docks>();
         let s = docks.get();
         let at = |r: (i32, i32, i32, i32)| p.x >= r.0 && p.x < r.0 + r.2 && p.y >= r.1 && p.y < r.1 + r.3;
-        s.screens.iter().find(|x| at(x.rect)).or(s.screens.first()).filter(|x| !s.full.contains(&x.label)).map(|x| x.bar.clone())
+        s.screens.iter().find(|x| at(x.rect)).or(s.screens.first()).map(|x| (x.bar.clone(), x.label.clone(), s.full.contains(&x.label)))
     };
-    label.and_then(|l| app.get_webview_window(&l)).is_some_and(|w| w.eval(format!("window.summon && summon('{panel}')")).is_ok())
+    let Some((bar, label, full)) = screen else { return false };
+    let Some(win) = app.get_webview_window(&bar) else { return false };
+    if full { dock::call_over(app, &label) }
+    win.eval(format!("window.summon && summon('{panel}')")).is_ok()
 }
-
-#[tauri::command]
-pub fn open_search(app: AppHandle) { open(&app, "search"); }
 
 // ---- Keys
 
@@ -265,7 +266,7 @@ pub fn watch_keys(app: AppHandle) {
         match m.message {
             WM_HOTKEY => { open(&app, "search"); }
             MASK => shell::press(&[NOTHING]),
-            // Over a game, the Windows key does what it always did.
+            // No screen to open it on: the Windows key does what it always did.
             START => if !open(&app, "start") { shell::press(&[VK_LWIN.0]) },
             _ => {}
         }

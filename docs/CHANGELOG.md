@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.3 — 27 December 2026
+
+- **Every icon where you want it**: drag any icon of the dock to any place, open applications, File Explorer, the Recycle Bin, the search and the line included. An application that was only open then stays in the dock.
+- **The time, the sound, the network, the brightness and the applications in the background can go into the dock**, and their panels open above their icon.
+- **Six sections of settings**: Layout, Elements, Appearance, Start menu, Icy, General. In Elements, everything is on a drawing of the screen: a click gives its place, its style and its order.
+- **Styles to choose**: the music as a symbol, a cover, or a cover and title; the search as a magnifying glass or a field; the date with or without the day. Icy can go to the right or into the dock.
+- **Dock on a side**: still there, in the middle of the edge, in Layout > More options.
+- **Windows key in a game**: over a full screen application, the Windows key and the search shortcut show the dock, the bar and the menu of Icynook, which leave again when you go back to the game.
+- **Weather**: always twelve hours, with a mark where the next day begins.
+- **Desktop search**: it opens over its field, and the widgets follow the transparent or solid background.
+- **Finishing touches**: a more even sound panel, dimmed texts easier to read, a list of windows from seven of them, a start menu that says when it is empty.
+
+## 0.8.2 — 27 December 2026
+
+- **Place everything on a drawing**: in Settings > Bar, drag the search, the music, the network, the sound, the date… to the left, to the right, into the dock, onto the desktop or out of sight, and in the order you like. A click gives the same choices as a list.
+- **Settings without repeats**: one place for each thing, plainer names, the same buttons and sizes everywhere. Showing the dock or not, screen by screen, is now in Settings > Dock.
+- **The cover of the track in the bar**, as in the dock, with the pause over it. The search next to Icy is as large as the one of the dock.
+- **Icy in the installer**: on its pages, and as the icon of the uninstaller.
+
 ## 0.8.1 — 27 December 2026
 
 - **Test builds step aside**: a version tried before it was out now says so in Settings > General, with its date, and offers the published one as an update.

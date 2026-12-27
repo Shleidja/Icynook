@@ -545,12 +545,14 @@ pub fn look(c: &Config) -> serde_json::Value {
 }
 
 /// The front-most window of a screen covers it: the dock goes away, even when clicking on the other screen.
+/// Also for every screen covered by the window in front, listed in the taskbar or not.
 /// Before everything else, which may be slow while a game starts.
-fn hide_behind_full(app: &AppHandle, wins: &[apps::Win]) {
+fn hide_behind_full(app: &AppHandle, wins: &[apps::Win], front: isize) {
+    let over = apps::full_front(front);
     let docks = app.state::<Docks>();
     let mut s = docks.get();
     let next: HashSet<String> = s.screens.iter()
-        .filter(|sc| wins.iter().find(|w| w.screen == sc.device).is_some_and(|w| w.full))
+        .filter(|sc| wins.iter().find(|w| w.screen == sc.device).is_some_and(|w| w.full) || over.is_some_and(|w| apps::covers_screen(w, sc.rect)))
         .map(|sc| sc.label.clone()).collect();
     if next == s.full { return }
     s.full = next;
@@ -573,7 +575,7 @@ fn name_new(app: &AppHandle, wins: &[apps::Win]) {
 /// Reads the open windows again and tells the pages concerned.
 pub fn refresh(app: &AppHandle) {
     let (wins, front) = (apps::windows(), apps::foreground());
-    hide_behind_full(app, &wins);
+    hide_behind_full(app, &wins, front);
     back_to_full(app, &wins, front);
     name_new(app, &wins);
     let mut send = vec![];

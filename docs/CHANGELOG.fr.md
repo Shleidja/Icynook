@@ -7,6 +7,7 @@
 - **Les applications ouvertes** sont aussi sur le dessin, entourées de pointillés, et se gardent de là.
 - **Le dessin est grand et proche du vrai dock**, et grandit avec la fenêtre.
 - **Le raccourci de la recherche** est maintenant dans Général, avec l’autre.
+- **Le dock se cache sous un éditeur de capture en plein écran** (ShareX), sur chaque écran couvert.
 
 ## 0.11.1 — 27 décembre 2026
 

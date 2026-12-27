@@ -171,6 +171,31 @@ fn full_screen(maximized: bool, style: WINDOW_STYLE) -> bool {
     !maximized || (!style.contains(WS_CAPTION) && !style.contains(WS_THICKFRAME))
 }
 
+/// Windows own surfaces that may be as large as the screen: desktop, task view, start menu, search, panels.
+const SHELL_HOSTS: [&str; 6] = ["explorer.exe", "searchhost.exe", "searchapp.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe", "shellhost.exe"];
+
+/// Where the window in front is, if it is full screen. It may not be in `windows()`: the editor of a
+/// screenshot tool has no button in the taskbar, and one window covers several screens. Left, top, right, bottom.
+pub fn full_front(front: isize) -> Option<(i32, i32, i32, i32)> {
+    if front == 0 { return None }
+    let h = hwnd(front);
+    let pid = pid_of(h);
+    if pid == std::process::id() { return None }
+    let exe = app_of(pid).unwrap_or_default().to_lowercase();
+    if SHELL_HOSTS.iter().any(|s| exe.rsplit('\\').next() == Some(*s)) { return None }
+    unsafe {
+        if !IsWindowVisible(h).as_bool() || WINDOW_EX_STYLE(GetWindowLongPtrW(h, GWL_EXSTYLE) as u32).contains(WS_EX_TRANSPARENT) { return None }
+        let mut r = Default::default();
+        GetWindowRect(h, &mut r).ok()?;
+        full_screen(IsZoomed(h).as_bool(), WINDOW_STYLE(GetWindowLongPtrW(h, GWL_STYLE) as u32)).then_some((r.left, r.top, r.right, r.bottom))
+    }
+}
+
+/// Does a window (left, top, right, bottom) cover a whole screen (left, top, width, height)?
+pub fn covers_screen(window: (i32, i32, i32, i32), screen: (i32, i32, i32, i32)) -> bool {
+    window.0 <= screen.0 && window.1 <= screen.1 && window.2 >= screen.0 + screen.2 && window.3 >= screen.1 + screen.3
+}
+
 /// Open windows, most recent first.
 pub fn windows() -> Vec<Win> {
     unsafe extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
@@ -375,6 +400,10 @@ pub fn merged(windows: Vec<Pin>, mut mine: Vec<Pin>) -> Vec<Pin> {
 }
 
 pub fn check_rules() {
+    let (left, right) = ((0, 0, 1920, 1080), (1920, 0, 1920, 1080));
+    assert!(covers_screen((0, 0, 3840, 1080), left) && covers_screen((0, 0, 3840, 1080), right), "one window over two screens");
+    assert!(covers_screen((0, 0, 1920, 1080), left) && !covers_screen((0, 0, 1920, 1080), right), "one screen only");
+    assert!(!covers_screen((0, 0, 1920, 1032), left), "room left for the dock");
     assert!(full_screen(false, WS_POPUP), "a game without a frame");
     assert!(full_screen(true, WS_POPUP), "a maximised browser gone full screen");
     assert!(!full_screen(true, WS_CAPTION | WS_THICKFRAME), "a maximised window");

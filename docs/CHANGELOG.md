@@ -7,6 +7,7 @@
 - **Open applications** show on the drawing too, with a dashed outline, and can be kept from there.
 - **The drawing is large and close to the real dock**, and grows with the window.
 - **The search shortcut** is now under General, next to the other one.
+- **The dock hides under a full screen screenshot editor** (ShareX), on every screen it covers.
 
 ## 0.11.1 — 27 December 2026
 

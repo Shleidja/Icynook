@@ -103,7 +103,7 @@ pub fn push(app: &AppHandle) {
         }).collect();
         let json = json!({
             "mode": shell::is_active(), "startup": at_startup(), "same_apps": s.cfg.same_apps, "all_windows": s.cfg.all_windows,
-            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "start_all": s.cfg.start_all, "came_from": s.cfg.came_from, "presets": s.cfg.presets, "welcomed": s.cfg.welcomed, "update": s.update, "version": app.package_info().version.to_string(),
+            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "start_all": s.cfg.start_all, "came_from": s.cfg.came_from, "presets": s.cfg.presets, "welcomed": s.cfg.welcomed, "update": s.update, "version": app.package_info().version.to_string(), "test": crate::update::TEST,
             "screens": screens, "docks": docks, "candidates": candidates,
         }).to_string();
         if s.sent.get(LABEL) == Some(&json) { return }

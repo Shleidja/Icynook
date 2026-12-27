@@ -205,6 +205,7 @@ LOCALES.fr = {
   "Failed: {0}": "Échec : {0}",
   "Version {0} is ready": "La version {0} est prête",
   "Version {0}": "Version {0}",
+  "{0}, test build of {1}": "{0}, version de test du {1}",
   "Installation": "Installation",
   "A pink dot shows on Icy": "Un point rose apparaît sur Icy",
   "At startup, or after ten minutes away from the computer": "Au démarrage, ou après dix minutes sans toucher au PC",

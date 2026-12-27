@@ -15,7 +15,7 @@
 | Build | It compiles from `Cargo.lock` without a warning, the installer is made, `icynook.exe --check` passes: rules, settings, a French text for every English one |
 | Install, on Windows 11 | The published version installs, the new one replaces it and keeps the settings, starts and quits, then uninstalls |
 
-The comment links to the installer that was built, to try it before merging.
+The comment links to the installer that was built, to try it before merging. It is a test build: Settings > General shows its date, and once the same version is published, Icynook offers it as an update.
 
 **What it cannot see:** how it looks, two screens, desktop icons staying in place, games, Bluetooth, real audio outputs. Say in the description what you tried by hand.
 

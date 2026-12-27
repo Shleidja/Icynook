@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — 27 December 2026
+
+- **Test builds step aside**: a version tried before it was out now says so in Settings > General, with its date, and offers the published one as an update.
+
 ## 0.8.0 — 27 December 2026
 
 - **The dock on any edge**: left, right, bottom, and now the top. On each one, at the start, in the middle or at the end: click the place on a drawing of the screen, in Settings > Layout. In one piece with the bar, both go together.

@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.10.1 — 27 décembre 2026
+
+- **Une icône que tu déplaces reste dans ta main** : elle suit la souris, un peu soulevée, les autres s’écartent en glissant, puis elle se pose à sa place.
+
 ## 0.10.0 — 27 décembre 2026
 
 - **La même musique et la même recherche partout** : dans le dock comme dans la barre, la pochette avec son titre, et la recherche en champ. Un clic ouvre le lecteur ou la recherche à côté de l’icône. Un dock vertical garde des icônes carrées.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 — 27 December 2026
+
+- **A dragged icon stays in your hand**: it follows the mouse, lifted a little, while the other icons glide aside, then settles into its place.
+
 ## 0.10.0 — 27 December 2026
 
 - **The same music and the same search everywhere**: in the dock as in the bar, the cover with its title, and the search as a field. A click opens the player or the search next to the icon. A vertical dock keeps square icons.

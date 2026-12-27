@@ -14,6 +14,8 @@ pub struct Status {
     net: Option<crate::network::Link>,
     /// Notifications waiting.
     notices: usize,
+    #[serde(skip)]
+    pub waiting: Vec<crate::notices::Waiting>,
     pub music: Option<crate::music::Track>,
 }
 
@@ -26,5 +28,6 @@ pub fn read() -> Status {
             Ok(((v.GetMasterVolumeLevelScalar()? * 100.0).round() as u32, v.GetMute()?.as_bool()))
         }
     }();
-    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), net: crate::network::current(), notices: crate::notices::count(), music: crate::music::read() }
+    let waiting = crate::notices::waiting();
+    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), net: crate::network::current(), notices: waiting.len(), waiting, music: crate::music::read() }
 }

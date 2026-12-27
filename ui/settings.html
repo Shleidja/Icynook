@@ -139,6 +139,15 @@
   const setDock = (values) => run('set_options', { screen: screen_, values });
   const setIcy = (values) => run('set_icy', { values });
 
+  /** A group of choices takes one Tab stop, on the current one. The arrows move inside it. */
+  const oneStop = (buttons) => { const on = Math.max(0, buttons.findIndex((b) => String(b.ariaPressed) === 'true')); buttons.forEach((b, i) => { b.tabIndex = i === on ? 0 : -1; }); };
+  addEventListener('keydown', (e) => {
+    const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key], group = e.target.closest?.('.choice, .tiles');
+    if (!by || !group || e.altKey || e.ctrlKey || e.metaKey) return;
+    const buttons = [...group.querySelectorAll('button')], next = buttons[buttons.indexOf(e.target) + by];
+    e.preventDefault(); next?.focus();
+  });
+
   // Each row is built once, then `followers` update its value: nothing jumps under the mouse.
   const follow = (f) => followers.push(f);
   /** Moves a mark under the chosen element. The first time, it is simply there. */
@@ -164,7 +173,7 @@
   }
   function choice(title, help, options, read, write) {
     const group = el('div', { className: 'choice', role: 'group' }, el('i', { className: 'mark' }), ...options.map(([v, textContent]) => el('button', { textContent, onclick: () => write(v) })));
-    follow(() => { const now = mixed(read) ? -1 : options.findIndex(([v]) => v === read()); options.forEach((_, i) => { group.children[i + 1].ariaPressed = i === now; }); slideTo(group.firstChild, group.children[now + 1 || 99]); });
+    follow(() => { const now = mixed(read) ? -1 : options.findIndex(([v]) => v === read()); options.forEach((_, i) => { group.children[i + 1].ariaPressed = i === now; }); oneStop([...group.querySelectorAll('button')]); slideTo(group.firstChild, group.children[now + 1 || 99]); });
     return varies(row(title, help, group), read);
   }
   // Pieces of glass on a small screen: left, top, width, and height when it is a vertical dock.
@@ -172,12 +181,14 @@
   const drawing = (d) => { const n = el('i'); n.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; return n.firstChild; };
   const TOP = [[5, 5, 26, 7], [94, 5, 29, 7]], DOCK = [38, 58, 52];
   function tiles(label, options, read, write) {
-    return varies(el('div', { className: 'tiles', role: 'group', ariaLabel: label }, ...options.map(([v, name, pieces]) => {
+    const group = el('div', { className: 'tiles', role: 'group', ariaLabel: label }, ...options.map(([v, name, pieces]) => {
       const b = el('button', { onclick: () => write(v) });
       b.innerHTML = drawn(pieces); b.append(name);
       follow(() => { b.ariaPressed = !mixed(read) && read() === v; });
       return b;
-    })), read);
+    }));
+    follow(() => oneStop([...group.children]));
+    return varies(group, read);
   }
   const FLAGS = {
     auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg>',
@@ -380,7 +391,7 @@
     const strip = (className, ...zones) => el('div', { className: 'strip ' + className }, ...zones);
 
     /** A few buttons, the current one pressed. */
-    const pick = (title, options, now, write) => row(title, '', el('div', { className: 'choice plain', role: 'group' }, ...options.map(([v, label, look]) => el('button', { className: look ? 'styled' : '', ariaPressed: v === now, onclick: () => write(v) }, ...(look ? [look, el('span', { textContent: label })] : [label])))));
+    const pick = (title, options, now, write) => { const group = el('div', { className: 'choice plain', role: 'group' }, ...options.map(([v, label, look]) => el('button', { className: look ? 'styled' : '', ariaPressed: v === now, onclick: () => write(v) }, ...(look ? [look, el('span', { textContent: label })] : [label])))); oneStop([...group.children]); return row(title, '', group); };
     /** Under the drawing: where the chosen element is, how it looks, and its place among its neighbours. */
     function setUp(key) {
       const c = dock(), spot = spotOf(c, key), places = placesOf(c, key), list = spot === 'hidden' || spot === 'desktop' || spot === 'panel' ? [] : group(spot), i = list.indexOf(key), inBar = ['left', 'center', 'right'].includes(spot);
@@ -656,6 +667,7 @@
           choice(t('Dock on a side'), t('In the middle of the edge'), [['none', t('No')], ['left', t('Left')], ['right', t('Right')]], () => sided() ? dock().position : 'none', (v) => setDock(v === 'none' ? { position: 'bottom' } : { dock: true, position: v, align: 'center' })),
           when(() => !dock().auto_hide && s.look.material !== 'clear', toggle(t('Glass up to a maximised window'), t('When a window fills the screen, the glass goes from edge to edge: no strip of wallpaper around the dock'), () => dock().flush, (flush) => setDock({ flush })), t('Not with a dock that hides, nor with the transparent background')),
           when(() => dock().bar, choice(t('Menus'), () => dock().joined ? t('The menu extends the glass') : t('The menu opens next to it'), [[true, t('Joined')], [false, t('Detached')]], () => dock().joined, (joined) => setDock({ joined })), t('Not with the dock alone')),
+          toggle(t('Notification dots'), t('On the icon of an application with a notification. Windows must let Icynook read them: the clock asks the first time.'), () => dock().badges, (badges) => setDock({ badges })),
           choice(t('Window previews'), t('When hovering an icon'), [['always', t('Always')], ['several', t('Several windows')], ['never', t('Never')]], () => dock().previews, (previews) => setDock({ previews })),
           ...(s.screens.length > 1 ? [choice(t('Open applications'), t('The ones each dock shows'), [[false, t('On its screen')], [true, t('All')]], () => s.all_windows, (all_windows) => set({ all_windows }))] : []))];
     }],
@@ -754,7 +766,7 @@
   }
 
   // Other words people look for, by the English title.
-  const ALSO = { Dock: 'position top bottom haut bas masquer screen écran', 'Its place along the edge': 'left right centre align gauche droite centré aligner bord', 'Dock on a side': 'left right vertical gauche droite côté', 'What shows, and where': 'move drag order déplacer placer ordre corbeille explorateur trash explorer', 'Background applications': 'tray icons notification area système zone de notification', 'Start menu of Icynook': 'démarrer windows key touche', 'Pinned in the start menu': 'épinglées démarrer', 'Glass up to a maximised window': 'full width fullscreen bande plein largeur agrandie wallpaper', 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'The bar': 'layout disposition position barre haut', 'Icon size': 'bigger smaller grand petit taille', Language: 'langue english français' };
+  const ALSO = { Dock: 'position top bottom haut bas masquer screen écran', 'Its place along the edge': 'left right centre align gauche droite centré aligner bord', 'Dock on a side': 'left right vertical gauche droite côté', 'What shows, and where': 'move drag order déplacer placer ordre corbeille explorateur trash explorer', 'Background applications': 'tray icons notification area système zone de notification', 'Start menu of Icynook': 'démarrer windows key touche', 'Pinned in the start menu': 'épinglées démarrer', 'Glass up to a maximised window': 'full width fullscreen bande plein largeur agrandie wallpaper', 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', 'Notification dots': 'badge pastille point rond', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'The bar': 'layout disposition position barre haut', 'Icon size': 'bigger smaller grand petit taille', Language: 'langue english français' };
   /** Every row of every section, read from the rows themselves. */
   function everything() {
     const kept = followers, all = new Map(), english = new Map(Object.entries(LOCALES[language] ?? {}).map(([en, own]) => [own, en]));
@@ -806,7 +818,7 @@
     const every = [...(tab === 'elements' ? [] : [{ id: '*', name: t('All screens') }]), ...s.screens];
     const group = el('div', { className: 'choice', role: 'group', ariaLabel: t('Screen to set up') }, el('i', { className: 'mark' }), ...every.map((x) => el('button', { textContent: x.name, title: [x.detail, x.main && t('main screen')].filter(Boolean).join(', '), onclick: () => { screen_ = x.id; wasAll = false; follow_(); shown(); } })));
     // Changing screen only changes the values.
-    follow(() => { every.forEach((x, i) => { group.children[i + 1].ariaPressed = x.id === screen_; }); slideTo(group.firstChild, group.children[1 + every.findIndex((x) => x.id === screen_)]); });
+    follow(() => { every.forEach((x, i) => { group.children[i + 1].ariaPressed = x.id === screen_; }); slideTo(group.firstChild, group.children[1 + every.findIndex((x) => x.id === screen_)]); oneStop([...group.querySelectorAll('button')]); });
     return group;
   }
   const follow_ = () => { nav.follow?.(); followers.forEach((f) => f()); };

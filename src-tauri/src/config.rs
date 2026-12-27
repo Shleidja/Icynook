@@ -83,6 +83,8 @@ pub struct DockCfg {
     pub shape: Shape,
     pub tile: Tile,
     pub previews: Previews,
+    /// A dot on the icons of the applications with a notification.
+    pub badges: bool,
     pub pins: Vec<Pin>,
     pub folders: Vec<String>,
     /// On both sides of the folders. Without its icon, File Explorer still shows while a window of it is open.
@@ -133,7 +135,7 @@ pub struct DockCfg {
 impl Default for DockCfg {
     fn default() -> Self {
         Self {
-            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several,
+            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several, badges: true,
             pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, fuse: false, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
             icy: Place::Left, music: Place::Right, music_text: true, cover: true, search: Place::Left, search_field: false, date_full: true, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel, order: String::new(), arrangement: vec![],
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,

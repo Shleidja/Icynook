@@ -237,12 +237,14 @@
   };
 
   PANELS.search = ({ apps }) => {
-    const inside = inBar('search'), found = el('div', { className: 'found', role: 'listbox', hidden: true });
+    const inside = inBar('search'), found = el('div', { className: 'found', id: 'found', role: 'listbox', hidden: true });
     const input = Object.assign(inside ? $('#field input') : el('input'), { placeholder: t('Application, file, setting…'), ariaLabel: t('Search'), value: PANELS.search.first ?? '', spellcheck: false });
+    // A screen reader stays in the field, and hears the selected result.
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-controls', 'found');
     const pages = PAGES.map((p) => ({ ...p, english: p.name, name: t(p.name) }));
     let files = [], waiting = 0, at = 0;
     PANELS.search.first = '';
-    const rows = () => [...found.querySelectorAll('button')], select = (n) => { const l = rows(); at = Math.max(0, Math.min(n, l.length - 1)); l.forEach((b, i) => { b.ariaSelected = i === at; }); l[at]?.scrollIntoView({ block: 'nearest' }); };
+    const rows = () => [...found.querySelectorAll('button')], select = (n) => { const l = rows(); at = Math.max(0, Math.min(n, l.length - 1)); l.forEach((b, i) => { b.id = 'hit-' + i; b.ariaSelected = i === at; }); input.ariaExpanded = !!l.length; if (l.length) input.setAttribute('aria-activedescendant', 'hit-' + at); else input.removeAttribute('aria-activedescendant'); l[at]?.scrollIntoView({ block: 'nearest' }); };
     const line = (picture, name, detail, onclick) => { const b = el('button', { role: 'option', onclick, onmousemove: () => { const i = rows().indexOf(b); if (i !== at) select(i); } }, picture, el('b', { textContent: name }), el('small', { textContent: detail, title: detail })); return b; };
     const tile = (d) => { const n = el('i'); n.append(drawing(d)); return n; };
     const show = () => {
@@ -422,6 +424,12 @@
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if (opened === 'date' && forecast) turnTo(false); else close(); }
     else if (opened === 'start' && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); PANELS.search.first = e.key; open('search'); } // typing searches
+    else if (opened === 'start' && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+      // From anywhere in the start menu to the first application, then around the grid, row by row.
+      const apps = [...menu.querySelectorAll('.apps .app')], at = apps.indexOf(e.target.closest?.('.apps > div')?.firstChild);
+      const columns = apps.filter((a) => a.getBoundingClientRect().top === apps[0].getBoundingClientRect().top).length;
+      e.preventDefault(); apps[at < 0 ? 0 : at + { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[e.key]]?.focus();
+    }
   });
   /** The same picture as long as the track is the same: no flicker. */
   function cover(m) {

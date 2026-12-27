@@ -50,7 +50,7 @@ If the taskbar did not come back:
 
 Every pull request is checked, built and installed by GitHub Actions, and every new version merged into `main` is signed and published the same way. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-What comes next is in [TODO.md](TODO.md), and the reasons behind the choices in [PLAN.md](PLAN.md) (both in French).
+What comes next is in the [issues](https://github.com/Shleidja/Icynook/issues), the rules of the interface in [TODO.md](TODO.md), and the reasons behind the first choices in [PLAN.md](PLAN.md) (in French).
 
 ## License
 

@@ -199,7 +199,7 @@ pub fn foreground() -> isize {
 pub fn same_app(pin: &str, exe: &str) -> bool {
     let (pin, exe) = (pin.to_lowercase(), exe.to_lowercase());
     if pin == exe { return true }
-    let Some(own) = pin.strip_suffix(".exe") else { return false };
+    if !pin.ends_with(".exe") { return false }
     let Some(dir) = Path::new(&pin).parent().and_then(Path::to_str) else { return false };
     // Folders shared by several applications: being neighbours proves nothing there.
     let depth = dir.split('\\').count();
@@ -207,15 +207,20 @@ pub fn same_app(pin: &str, exe: &str) -> bool {
     let Some(rest) = exe.strip_prefix(&format!("{dir}\\")) else { return false };
     // Steam games live under Steam, but they are other applications.
     if rest.contains('\\') { return !rest.starts_with("steamapps\\") }
-    // soffice.bin holds the windows of LibreOffice, and "Battle.net Launcher.exe" opens "Battle.net.exe".
-    rest.strip_suffix(".exe").is_none_or(|name| own.strip_suffix(" launcher") == Some(format!("{dir}\\{name}").as_str()))
+    // soffice.bin holds the windows of LibreOffice.
+    let (Some(name), Some(own)) = (rest.strip_suffix(".exe"), Path::new(&pin).file_stem().and_then(|s| s.to_str())) else { return true };
+    // "Battle.net Launcher.exe" opens "Battle.net.exe", and blender-launcher.exe opens blender.exe. Others chose two names.
+    own.strip_suffix("launcher").is_some_and(|s| s.trim_end_matches([' ', '-', '_']) == name)
+        || [("ealauncher", "eadesktop"), ("ubisoftconnect", "upc"), ("launcherpatcher", "launcher"), ("launcher", "opera")].contains(&(own, name))
 }
 
 /// The pin a window belongs to: the program itself first. One window never counts under two icons.
 pub fn owner(pins: &[&Pin], exe: &str) -> Option<usize> {
     let first = |test: &dyn Fn(&str) -> bool| pins.iter().position(|p| test(&p.exe));
-    // A web application is pinned as chrome_proxy.exe, and the browser itself shows its window.
-    let proxy = |p: &str| p.to_lowercase().strip_suffix("_proxy.exe").is_some_and(|own| exe.eq_ignore_ascii_case(&format!("{own}.exe")));
+    // A web application is pinned as chrome_proxy.exe, and the browser itself shows its window. Last: the browser may be pinned too.
+    let window = exe.to_lowercase();
+    let proxy = |p: &str| [("chrome_proxy.exe", "chrome.exe"), ("chrome_proxy.exe", "brave.exe"), ("msedge_proxy.exe", "msedge.exe"), ("private_browsing.exe", "firefox.exe")].iter()
+        .any(|(from, to)| p.to_lowercase().strip_suffix(from).is_some_and(|dir| window.strip_prefix(dir) == Some(*to)));
     first(&|p| p.eq_ignore_ascii_case(exe)).or_else(|| first(&|p| same_app(p, exe))).or_else(|| first(&proxy))
 }
 

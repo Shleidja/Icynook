@@ -146,8 +146,9 @@ pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(),
 pub async fn take_pins(app: AppHandle, screen: String) -> Result<usize, String> {
     known_screen(&app, &screen)?;
     let pins = apps::taskbar_pins();
-    let n = pins.len();
-    if n > 0 { dock::update(&app, |c| { let d = c.apps_mut(&screen); d.pins = apps::merged(pins, std::mem::take(&mut d.pins)); Ok(()) })? }
+    // File Explorer has its own place in the dock.
+    let n = pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).count();
+    if !pins.is_empty() { dock::update(&app, |c| { let d = c.apps_mut(&screen); d.pins = apps::merged(pins, std::mem::take(&mut d.pins)); Ok(()) })? }
     Ok(n)
 }
 

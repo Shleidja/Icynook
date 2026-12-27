@@ -338,7 +338,7 @@ LOCALES.fr = {
   "Your presets": "Tes ambiances",
   "Keeps the settings and the look of this dock, not its applications": "Garde les réglages et l’apparence de ce dock, pas ses applications",
   "a name is needed": "il faut un nom",
-  "20 presets at most: delete one first": "20 préréglages au plus : supprimes-en un d'abord",
+  "20 presets at most: delete one first": "20 ambiances au plus : supprimes-en une d'abord",
   "All screens": "Tous les écrans",
   "Not the same everywhere": "Différent selon l’écran",
   "Same applications on every dock": "Mêmes applications sur tous les docks",

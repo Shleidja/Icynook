@@ -404,6 +404,9 @@ pub fn check_rules() {
     assert_eq!(crate::apps::stable_exe(r"C:\P\Steam\bin\cef\cef.win64\steamwebhelper.exe"), r"C:\P\Steam\steam.exe");
     assert!(!same_app("", r"C:\a\b\c.exe"));
     assert!(same_app(r"C:\Program Files\LibreOffice\program\swriter.exe", r"C:\Program Files\LibreOffice\program\soffice.bin"));
+    for (pin, exe) in [("blender-launcher", "blender"), ("UbisoftConnect", "upc"), ("EALauncher", "EADesktop"), ("LauncherPatcher", "Launcher"), ("launcher", "opera")] {
+        assert!(same_app(&format!(r"C:\P\x\{pin}.exe"), &format!(r"C:\P\x\{exe}.exe")), "{pin}");
+    }
     assert!(same_app(r"C:\P\Battle.net\Battle.net Launcher.exe", r"C:\P\Battle.net\Battle.net.exe"));
     assert!(!same_app(r"C:\Users\a\Downloads\tool.exe", r"C:\Users\a\Downloads\x\other.exe"));
     assert!(!same_app(r"C:\Users\a\Work\notes.txt", r"C:\Users\a\Work\dev\app.exe")); // a pinned document has no window of its own

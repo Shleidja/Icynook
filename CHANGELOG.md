@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — 27 December 2026
+
+- **Everything together, in the centre**: Icy, the search, the dock, the icons and the clock now share a single piece of glass. This is the new starting layout. An update keeps the one you have: to switch, open Settings > Presets > Centred.
+- **Five layouts, with a picture of each**: one piece, three pieces, at both ends, top bar, or dock alone. All in Settings > Layout, together with the place of each element.
+- **Settings sorted out**: each setting has a single place, and the ones that have no effect fold away.
+- **Language list**, with its flags.
+- **Smoother everywhere**: icons that come and go, menus that close as softly as they open, settings that slide from one page to the next. Same speed on a 60 Hz and on a 144 Hz screen.
+
 ## 0.6.0 — 27 December 2026
 
 - **Without a top bar**: everything can live beside the dock, in two groups. Icy and the search on the left, the rest on the right, and panels that open upwards. In Settings, Top bar, Location.

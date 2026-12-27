@@ -34,6 +34,7 @@
   .glued header { justify-content: center; } .glued #right { margin: 0; } .glued #middle { display: block; flex: none; position: static; translate: none; padding: 0; box-shadow: none; visibility: hidden; }
   .glued #music span { display: none; } .one .island { box-shadow: none; position: relative; }
   .one.beside .island:not(#middle)::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 1px; background: rgba(255,255,255,.45); box-shadow: 0 0 2px rgba(0,0,0,.35); } .one .island:first-of-type::after { right: 0; } .one #right::after { left: 0; }
+  #sheet.outlined { outline: 3px solid var(--accent); }
   #sheet { position: fixed; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear #sheet { box-shadow: none; }
   /* A button that comes or goes takes its width with it, and the rest follows. */
   header button { interpolate-size: allow-keywords; transition: width .25s, padding .25s, opacity .2s, background .15s, display .25s allow-discrete; } header button[hidden] { width: 0; padding: 0; opacity: 0; } @starting-style { header button { width: 0; padding: 0; opacity: 0; } }
@@ -325,11 +326,12 @@
     if (fresh) grown = 0;
     unroll();
   }
+  const unrolling = pace(.3), leaving = pace(.25);
   /** Opens or closes the drawn menu, step by step. */
-  function unroll() {
+  function unroll(now = performance.now()) {
     cancelAnimationFrame(unroll.next);
     const to = opened ? 1 : 0;
-    grown = still.matches || Math.abs(to - grown) < .02 ? to : grown + (to - grown) * .3;
+    grown = still.matches || Math.abs(to - grown) < .02 ? to : grown + (to - grown) * unrolling(now);
     if (!to && !grown) { drawn = null; menu.hidden = true; }
     layout();
     if (grown !== to) unroll.next = requestAnimationFrame(unroll);
@@ -384,13 +386,14 @@
   function slide() {
     if (sliding || !s || shape().beside) return; // the dock slides, and the groups with it
     sliding = true;
-    const step = () => {
+    const step = (now) => {
+      const part = leaving(now);
       const to = shape().low && s.cfg.auto_hide && gone && !opened ? 1 : 0;
-      away = still.matches || Math.abs(to - away) < .01 ? to : away + (to - away) * .25;
+      away = still.matches || Math.abs(to - away) < .01 ? to : away + (to - away) * part;
       layout();
       if (away !== to && !shape().beside) requestAnimationFrame(step); else sliding = false;
     };
-    step();
+    requestAnimationFrame(step);
   }
 
   /** Called by the application on every change. */
@@ -436,7 +439,7 @@
     if (one && panes.length) panes.splice(0, 9, [Math.min(...panes.map((p) => p[0]), ...(beside ? [$('#middle').getBoundingClientRect().left] : [])), m, Math.max(...panes.map((p) => p[2]), ...(beside ? [$('#middle').getBoundingClientRect().right] : [])), bottom, [r, r, r, r], glass]);
     islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && (one || i.contains(button(opened)))));
     const sheet = $('#sheet'), rim = one && panes.length && !(drawn && joined);
-    sheet.hidden = !rim; if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${h}px;bottom:${m - drop}px`;
+    sheet.hidden = !rim; sheet.classList.toggle('outlined', beside && !!dock.outlined); if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${h}px;bottom:${m - drop}px`;
     ears.forEach((e) => { e.hidden = true; });
     if (drawn) {
       const from = button(drawn), home = one ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], b = from.getBoundingClientRect();

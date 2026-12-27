@@ -12,14 +12,23 @@ La 0.1.0 est la base. On reste en 0.x jusqu'à ce que tout soit bien débogué ;
 
 | Chose | Son seul endroit |
 |---|---|
-| Applications, réglages, veille, arrêt | Menu démarrer, bouton en haut à gauche |
-| Recherche | Barre du haut, dock ou bureau, au choix |
-| Son, réseau, luminosité, musique | Une icône chacun, dans la barre du haut |
-| Date, calendrier, notifications | L'heure, dans la barre du haut |
+| Applications, réglages, veille, arrêt | Menu démarrer, sur Icy |
+| Recherche | Avec Icy, avec l'heure, dans le dock ou sur le bureau, au choix |
+| Son, réseau, luminosité, musique | Une icône chacun, à côté de l'heure |
+| Date, calendrier, notifications | L'heure, au bout du verre |
 | Applications gardées et ouvertes | Dock, à gauche du séparateur |
 | Explorateur, dossiers choisis, corbeille | Dock, à droite du séparateur |
 
 Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les réglages en double du menu en haut à gauche.
+
+## Version 0.7 : tout au centre
+
+- [x] Sans barre du haut au départ : tout dans un seul verre, collé au dock.
+- [x] Disposition choisie sur des dessins, avec la place de chaque élément au même endroit.
+- [x] Réglages passés en revue : un seul endroit par chose, ce qui n'a pas d'effet se replie.
+- [x] Langue en liste déroulante, avec les drapeaux.
+- [x] Animations : dock, menus, réglages.
+- [ ] Vitesse des animations réglable (douces, rapides, aucune).
 
 ## Version 0.2 : le dock et l'apparence
 

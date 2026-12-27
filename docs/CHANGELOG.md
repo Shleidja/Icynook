@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2 — 27 December 2026
+
+- **Icy in the installer**: on its pages, and as the icon of the uninstaller.
+
 ## 0.8.1 — 27 December 2026
 
 - **Test builds step aside**: a version tried before it was out now says so in Settings > General, with its date, and offers the published one as an update.

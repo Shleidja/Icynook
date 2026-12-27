@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.8.2 — 27 décembre 2026
+
+- **Icy dans l'installateur** : sur ses pages, et comme icône du désinstallateur.
+
 ## 0.8.1 — 27 décembre 2026
 
 - **Les versions de test laissent la place** : une version essayée avant sa sortie le dit maintenant dans Paramètres > Général, avec sa date, et propose la version publiée comme mise à jour.

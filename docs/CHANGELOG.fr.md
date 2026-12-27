@@ -2,6 +2,7 @@
 
 ## 0.8.2 — 27 décembre 2026
 
+- **La pochette du morceau dans la barre**, comme dans le dock, avec la pause par-dessus. La loupe à côté d'Icy est aussi grande que celle du dock.
 - **Icy dans l'installateur** : sur ses pages, et comme icône du désinstallateur.
 
 ## 0.8.1 — 27 décembre 2026

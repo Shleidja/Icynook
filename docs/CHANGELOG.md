@@ -2,6 +2,7 @@
 
 ## 0.8.2 — 27 December 2026
 
+- **The cover of the track in the bar**, as in the dock, with the pause over it. The search next to Icy is as large as the one of the dock.
 - **Icy in the installer**: on its pages, and as the icon of the uninstaller.
 
 ## 0.8.1 — 27 December 2026

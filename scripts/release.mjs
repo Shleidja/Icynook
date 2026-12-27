@@ -19,8 +19,9 @@ const notesFrom = (file) => {
   if (!notes) throw Error(`${file} has no notes for ${version}`);
   return notes;
 };
-// update.rs splits the languages on this title.
-const notes = `${notesFrom('docs/CHANGELOG.md')}\n\n# Français\n\n${notesFrom('docs/CHANGELOG.fr.md')}\n`;
+// A release is in English only. The French notes are inside the application.
+notesFrom('docs/CHANGELOG.fr.md');
+const notes = notesFrom('docs/CHANGELOG.md') + '\n';
 const target = join(process.env.CARGO_TARGET_DIR ?? join(root, 'src-tauri/target'), 'release');
 const setup = join(target, `bundle/nsis/Icynook_${version}_x64-setup.exe`);
 

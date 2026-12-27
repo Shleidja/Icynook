@@ -22,7 +22,7 @@ const NO_WINDOW: u32 = 0x0800_0000;
 /// The notes of every version, this one included.
 const NOTES: &str = include_str!("../../docs/CHANGELOG.md");
 const NOTES_FR: &str = include_str!("../../docs/CHANGELOG.fr.md");
-/// A release on GitHub carries its notes in English, then in French under this title.
+/// Up to 0.8.1, a release on GitHub also carries its notes in French, under this title. Then in English only.
 const FRENCH: &str = "\n# Français\n";
 
 fn notes_for(body: &str, french: bool) -> &str {

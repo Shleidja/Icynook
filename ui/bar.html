@@ -97,6 +97,10 @@
   .track div { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; } .track b { font-size: 17px; line-height: 22px; font-weight: 600; } .track b, .track span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .track span { color: var(--muted); }
   .panel .keys { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; } .panel .keys button { width: 46px; height: 46px; border-radius: 14px; } .panel .keys .main { width: 56px; height: 56px; border-radius: 18px; } .keys button:disabled { opacity: .35; }
   #music span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; } #music b { font-weight: 600; } #music small { font-size: inherit; opacity: .75; } #music small:not(:empty)::before { content: " · "; }
+  /* As in the dock: the cover of the track, with the note until it comes and the pause over it, and a search as large as an icon. */
+  #art { flex: none; position: relative; width: var(--art); height: var(--art); border-radius: 22%; display: grid; place-items: center; overflow: hidden; } #art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #art svg { position: relative; } #art img + svg { display: none; } .paused #art img { filter: brightness(.5); } .paused #art img + svg { display: block; color: #fff; }
+  #art:has(img) { box-shadow: 0 1px 4px rgba(8,10,24,.35); } .low #search svg { width: calc(var(--art) * .68); height: calc(var(--art) * .68); }
   /* The width goes by steps: the dock hardly moves from one song to the next. */
   .low #music span { display: grid; width: 128px; transition: width .25s; text-align: left; line-height: 1.35; } .low #music b, .low #music small { overflow: hidden; text-overflow: ellipsis; } .low #music small::before { content: none; }
   /* Without an artist, a page of a browser for example, a long title takes both lines. */
@@ -117,7 +121,7 @@
   <div class="island" id="right">
     <button id="search" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
     <div id="field" hidden><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><input spellcheck="false"></div>
-    <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span><b></b><small></small></span></button>
+    <button id="music" aria-expanded="false" hidden><i id="art"><svg viewBox="0 0 24 24"><path/></svg></i><span><b></b><small></small></span></button>
     <button id="background" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <button id="net" aria-expanded="false"><svg viewBox="0 0 24 24"></svg></button>
     <button id="display" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg></button>
@@ -426,6 +430,19 @@
     }
     return cover.node;
   }
+  /** The cover on the button. The player may announce the title before the picture: a second look, a little later. */
+  function art(m) {
+    const track = m.title + m.artist, box = $('#art');
+    if (art.track === track) return;
+    art.track = track; clearTimeout(art.timer);
+    const look = async () => {
+      const src = await coverUrl(), img = el('img', { src, alt: '' });
+      if (src) await img.decode().catch(() => { img.src = ''; });
+      if (art.track !== track) return URL.revokeObjectURL(src);
+      URL.revokeObjectURL(art.src); art.src = src; box.querySelector('img')?.remove(); if (img.getAttribute('src')) box.prepend(img);
+    };
+    look(); art.timer = setTimeout(look, 2000);
+  }
   /** Keeps the open panel up to date, except under a pressed button. */
   async function feed(id) {
     clearTimeout(feeding);
@@ -572,7 +589,7 @@
     document.body.style.setProperty('--at', { start: 'flex-start', center: 'center', end: 'flex-end' }[s.cfg.align]);
     const c = s.cfg, style = document.body.style;
     const g = shape();
-    for (const [k, v] of [['--h', g.h], ['--font', c.bar_font], ['--icon', c.bar_icons + (g.low ? 4 : 0)], ['--m', g.floating ? 8 : 0], ['--r', g.floating ? g.r : 10]]) style.setProperty(k, v + 'px');
+    for (const [k, v] of [['--h', g.h], ['--font', c.bar_font], ['--icon', c.bar_icons + (g.low ? 4 : 0)], ['--art', g.low ? Math.min(c.size * .85, g.h - 14) : g.h - 10], ['--m', g.floating ? 8 : 0], ['--r', g.floating ? g.r : 10]]) style.setProperty(k, v + 'px');
     arrange(); if (!g.low) away = 0;
     $('#logo').classList.toggle('update', !!s.update);
     $('#app').hidden = g.low || !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
@@ -580,7 +597,7 @@
     $('#date').title = t('Notifications and calendar');
     $('#search').ariaLabel = $('#search').title = $('#search span').textContent = t('Search'); $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#background').ariaLabel = $('#background').title = t('Running in the background'); $('#date').classList.toggle('news', s.status.notices > 0);
     const { volume, muted, net, music } = s.status;
-    if (music) { $('#music').title = [music.title, music.artist].filter(Boolean).join(', '); $('#music b').textContent = music.title; $('#music small').textContent = music.artist; steps(); $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
+    if (music) { $('#music').title = [music.title, music.artist].filter(Boolean).join(', '); $('#music b').textContent = music.title; $('#music small').textContent = music.artist; steps(); art(music); $('#music').classList.toggle('paused', !music.playing); $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
     $('#net svg').innerHTML = connection(net);
     $('#sound path').setAttribute('d', speaker(volume, muted));
     $('#net').ariaLabel = $('#net').title = net ? `${net.name}, ${net.internet ? t('Connected') : t('No Internet access')}` : t('No connection');

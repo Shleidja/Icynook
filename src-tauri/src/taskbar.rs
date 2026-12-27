@@ -24,7 +24,7 @@ pub struct Mark {
 
 impl Mark {
     /// `help` is the text the application gave with its badge: "Unread messages", or "0 notifications" for none.
-    fn new(id: &str, name: &str, help: &str) -> Option<Self> {
+    pub fn new(id: &str, name: &str, help: &str) -> Option<Self> {
         let help = help.trim();
         let digits: String = help.chars().take_while(char::is_ascii_digit).collect();
         let count = digits.parse().ok();

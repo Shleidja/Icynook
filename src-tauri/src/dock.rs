@@ -537,14 +537,18 @@ fn placed(mut list: Vec<Item>, order: &[String]) -> Vec<Item> {
 
 /// How many notifications an application has not shown yet, as Windows keeps them. In front, it has: its dot goes,
 /// even if Windows keeps the notification. A badge of the taskbar stays as long as the application leaves it there.
+/// Open on another screen only, the dot is over there. Open nowhere, every dock that keeps it shows it.
 fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], marks: &[taskbar::Mark], seen: &mut HashSet<u32>) {
     for i in list.iter_mut().filter(|i| i.kind == "app") {
         let mine = waiting.iter().filter(|n| notices::from_app(n, &i.key, &i.name));
         if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = if on { mine.filter(|n| !seen.contains(&n.id)).count() } else { 0 } }
-        // One screen may give the number and the other only say there is something.
-        let mark = marks.iter().filter(|m| on && m.of(&i.key, &i.name)).map(|m| m.count).max();
-        i.badge = i.badge.max(mark.unwrap_or(0));
-        i.dot = i.badge > 0 || mark.is_some();
+        let theirs: Vec<usize> = marks.iter().filter(|m| on && m.of(&i.key, &i.name)).map(|m| m.count).collect();
+        // A badge the application drew itself has a number Windows does not tell ("Unread messages" for Discord's
+        // "3"): the count of notifications would be wrong there.
+        let drawn = theirs.contains(&0);
+        i.badge = if drawn { 0 } else { theirs.iter().copied().fold(i.badge, usize::max) };
+        i.dot = i.badge > 0 || drawn;
+        if i.count == 0 && !i.elsewhere.is_empty() { (i.badge, i.dot) = (0, false) }
     }
 }
 
@@ -1070,6 +1074,17 @@ pub fn check_rules() {
     cfg.dock_mut("one").hide_over = vec![exe.into()];
     let hides = |id: &str| { let at = Screen { id: id.into(), ..screen.clone() }; items(&cfg, &at, &[win(9, "1")], 0, None, &mut HashMap::new(), |_| vec![]).iter().any(|i| i.hides) };
     assert!(hides("one") && !hides("two"));
+    // The dot: a plain one for a badge the application drew, and only on the screen where it is open.
+    let marks = |help| [help, "2 notifications"].into_iter().filter_map(|h| taskbar::Mark::new("chat", "Chat", h)).collect::<Vec<_>>();
+    let dot = |wins: &[apps::Win], help| {
+        let mut list = items(&cfg, &screen, wins, 0, None, &mut HashMap::new(), |_| vec![]);
+        badge(&mut list, true, &[], &marks(help), &mut HashSet::new());
+        list.into_iter().find(|i| i.key == exe).map(|i| (i.dot, i.badge))
+    };
+    assert_eq!(dot(&[win(8, "1")], "Unread messages"), Some((true, 0)));
+    assert_eq!(dot(&[win(8, "1")], "0 notifications"), Some((true, 2)));
+    assert_eq!(dot(&[win(7, "2")], "Unread messages"), Some((false, 0)));
+    assert_eq!(dot(&[], "Unread messages"), Some((true, 0)));
     // A dock at the bottom keeps its room only while the work area stops above it.
     let band = (0, 996, 1920, 1080);
     assert!(room_kept(ABE_BOTTOM, band, (0, 0, 1920, 996)));

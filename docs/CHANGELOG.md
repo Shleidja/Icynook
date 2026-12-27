@@ -2,7 +2,7 @@
 
 ## 0.13.1 — 27 December 2026
 
-- **Discord’s dot**: a badge that an application puts on its Windows taskbar button now shows on its icon in the dock, as a plain dot when Windows gives no number.
+- **Discord’s dot**: a badge that an application puts on its Windows taskbar button now shows on its icon in the dock, on the screen where the application is open. It is a plain dot when Windows does not give the number.
 
 ## 0.13.0 — 27 December 2026
 

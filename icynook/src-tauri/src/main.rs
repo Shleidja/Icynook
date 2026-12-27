@@ -126,6 +126,8 @@ fn run() {
     // A snapshot still there: the computer stopped abruptly. Start again from a clean Windows.
     let _ = shell::restore();
     tauri::Builder::default()
+        // Otherwise Windows stops telling us about the Windows key as soon as one of our windows has the keyboard.
+        .device_event_filter(tauri::DeviceEventFilter::Always)
         .manage(dock::Docks::load())
         .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, dock::reorder, settings::save_preset, settings::delete_preset, bar::bar_action,
             audio::sound, audio::set_sound, audio::use_output, launcher::start, launcher::open_search, launcher::pin_start, launcher::find_files, launcher::open_link, launcher::power, launcher::keyboard,

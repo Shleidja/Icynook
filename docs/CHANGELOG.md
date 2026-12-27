@@ -17,6 +17,7 @@
 - **Make a screen like another one**, in one button, with an Undo.
 - **A click beside the bar no longer makes it vanish**: the glass stays behind the icons.
 - **A video in full screen hides the dock**: it stayed over it when the browser was maximised beforehand.
+- **A magnified icon stays whole**: with the bar and the dock in one piece, the edge of the glass no longer runs across it.
 
 ## 0.9.1 — 27 December 2026
 

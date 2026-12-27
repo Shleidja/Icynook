@@ -17,6 +17,7 @@
 - **Faire un écran comme un autre**, en un bouton, avec Annuler.
 - **Un clic à côté de la barre ne la fait plus disparaître** : le verre reste derrière les icônes.
 - **Une vidéo en plein écran cache le dock** : il restait par-dessus quand le navigateur était agrandi avant.
+- **Une icône agrandie reste entière** : avec la barre et le dock d’un seul tenant, le bord du verre ne la traverse plus.
 
 ## 0.9.1 — 27 décembre 2026
 

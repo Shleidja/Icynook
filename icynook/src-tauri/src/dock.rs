@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Config, Pin, Position, Theme}, glass::{self, Pane}, i18n, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Config, Music, Pin, Position, Theme}, glass::{self, Pane}, i18n, music::Track, settings, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -12,6 +12,7 @@ use windows_sys::Win32::{
     Foundation::{POINT, RECT},
     Graphics::Gdi::{EnumDisplayDevicesW, DISPLAY_DEVICEW},
     UI::{
+        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON},
         Shell::{ABE_BOTTOM, ABE_LEFT, ABE_RIGHT, ABE_TOP},
         WindowsAndMessaging::{GetCursorPos, EDD_GET_DEVICE_INTERFACE_NAME},
     },
@@ -19,8 +20,8 @@ use windows_sys::Win32::{
 
 /// Depth of the icon window: dock, magnification, label and menu.
 const BAND: i32 = 340;
-/// Height of the top bar window, menus included.
-const BAR_BAND: i32 = 340;
+/// Height of the top bar window, menus and panels included.
+const BAR_BAND: i32 = 760;
 /// Space between the dock and the screen edge, and as much above.
 const MARGIN: i32 = 8;
 const TRASH: &str = "shell:RecycleBinFolder";
@@ -40,7 +41,7 @@ impl Screen {
 pub struct Item {
     pub key: String,
     pub name: String,
-    /// app, folder, trash or icy
+    /// app, folder, trash, icy or music
     pub kind: &'static str,
     count: usize,
     active: bool,
@@ -163,9 +164,9 @@ struct Surface<'a> { label: &'a str, page: &'a str, window: Rect, reserve: Optio
 fn place_bar(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
     let (on, high) = { let d = app.state::<Docks>(); let d = d.get(); let c = d.cfg.dock(&s.id); (shell::is_active() && c.bar, c.bar_band() as i32) };
     let px = |v: i32| (v as f64 * s.scale).round() as i32;
-    let (x, y, w, _) = s.rect;
+    let (x, y, w, h) = s.rect;
     settle(app, Surface {
-        label: &s.bar, page: "bar.html", window: (x, y, w, px(BAR_BAND)),
+        label: &s.bar, page: "bar.html", window: (x, y, w, px(BAR_BAND).min(h)),
         reserve: on.then_some((ABE_TOP, (x, y, x + w, y + px(high)))),
     })
 }
@@ -257,7 +258,7 @@ fn show(app: &AppHandle) {
     }
 }
 
-fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, names: &mut HashMap<String, String>) -> Vec<Item> {
+fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track: Option<&Track>, names: &mut HashMap<String, String>) -> Vec<Item> {
     let here: Vec<&apps::Win> = wins.iter().filter(|w| cfg.all_windows || w.screen == screen.device).collect();
     let mut used = HashSet::new();
     // File Explorer belongs on the right, with the folders.
@@ -282,6 +283,10 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, names:
     }
     others.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.key.cmp(&b.key)));
     list.append(&mut others);
+    if let Some(t) = track.filter(|_| cfg.dock(&screen.id).music == Music::Dock) {
+        let name = if t.artist.is_empty() { t.title.clone() } else { format!("{}, {}", t.title, t.artist) };
+        list.push(Item { active: t.playing, ..Item::place("music", name, "music") });
+    }
     list.push(Item {
         count: explorer.len(), active: explorer.iter().any(|w| w.hwnd == front), windows: explorer.iter().map(|w| w.hwnd).collect(),
         ..Item::place(EXPLORER, i18n::t("File Explorer"), "app")
@@ -338,7 +343,7 @@ pub fn refresh(app: &AppHandle) {
         let mut guard = docks.get();
         let s = &mut *guard;
         for sc in &s.screens {
-            let list = items(&s.cfg, sc, &wins, front, &mut s.names);
+            let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); }
             let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list }).to_string();
@@ -400,6 +405,8 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
     let i = find(&app, win.label(), &key)?;
     match (i.kind, action.as_str()) {
         ("icy", _) => return crate::bar::bar_action(app, win, if action == "open" { "settings".into() } else { action }),
+        ("music", "open") => { tauri::async_runtime::spawn(crate::music::music_action("toggle".into(), None)); }
+        ("music", "next" | "previous") => { tauri::async_runtime::spawn(crate::music::music_action(action, None)); }
         ("app", "open") if !i.windows.is_empty() => {
             // Like the Windows taskbar: bring to front, minimise, or go to the next one if there are several.
             if !i.windows.contains(&apps::foreground()) { apps::focus(i.windows[0]) }
@@ -545,7 +552,10 @@ pub fn watch_mouse(app: AppHandle) {
                 (k.clone(), inside, s.edges.get(k).map(|e| inside || within(e)))
             }).collect()
         };
+        // A slider being dragged keeps the mouse, even outside.
+        let held = unsafe { GetAsyncKeyState(VK_LBUTTON as i32) } < 0;
         for (label, inside, near) in now {
+            let inside = inside || held && over.get(&label) == Some(&true);
             let (moved, came) = (over.insert(label.clone(), inside) != Some(inside), near.is_some() && close.insert(label.clone(), near == Some(true)) != near);
             if !moved && !came { continue }
             let Some(win) = app.get_webview_window(&label) else { continue };

@@ -1,4 +1,4 @@
-//! Volume and network, for the icons of the top bar.
+//! Volume, network and music, for the icons of the top bar.
 use serde::Serialize;
 use windows::Win32::{
     Media::Audio::{eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator, MMDeviceEnumerator},
@@ -12,6 +12,7 @@ pub struct Status {
     volume: Option<u32>,
     muted: bool,
     internet: bool,
+    pub music: Option<crate::music::Track>,
 }
 
 /// COM must be ready on this thread.
@@ -26,5 +27,5 @@ pub fn read() -> Status {
     let net = || -> windows::core::Result<bool> {
         unsafe { Ok(CoCreateInstance::<_, INetworkListManager>(&NetworkListManager, None, CLSCTX_ALL)?.IsConnectedToInternet()?.as_bool()) }
     }();
-    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), internet: net.unwrap_or(false) }
+    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), internet: net.unwrap_or(false), music: crate::music::read() }
 }

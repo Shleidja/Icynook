@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 27 December 2026
+
+- **Sound panel**: click the speaker in the top bar. Volume and mute of each output, and of each application.
+- Choose the main output, or send one application to another output.
+- Scroll over the speaker to change the volume.
+- **Music**: the current track shows in the top bar, with its cover, its progress and its controls. Spotify first, other players follow.
+- The music can also live in the dock: one click plays or pauses. Or nowhere, as you like.
+- Fix: the last row of desktop icons keeps its place when the desktop refreshes, whatever you are doing with the mouse elsewhere, and when you change the settings.
+
 ## 0.2.2 — 27 December 2026
 
 - **Softer magnification**: the hovered icon grows by 25%, its neighbours barely. You choose the strength and the number of neighbours.

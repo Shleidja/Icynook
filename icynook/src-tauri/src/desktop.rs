@@ -8,7 +8,7 @@ use windows::{
         Foundation::{E_FAIL, LPARAM, POINT, RECT, TRUE},
         Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO},
         System::{Com::{CoCreateInstance, CoTaskMemFree, IServiceProvider, CLSCTX_ALL}, Variant::VARIANT},
-        UI::{Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON}, WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN}, Shell::{
+        UI::{Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON}, WindowsAndMessaging::{GetAncestor, GetClassNameW, GetCursorPos, GetSystemMetrics, WindowFromPoint, GA_ROOT, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN}, Shell::{
             Common::ITEMIDLIST, IFolderView, IShellBrowser, IShellFolder, IShellWindows, SID_STopLevelBrowser, ShellWindows, StrRetToStrW,
             CSIDL_DESKTOP, SHGDN_FORPARSING, SVGIO_ALLVIEW, SVSI_POSITIONITEM, SWC_DESKTOP, SWFO_NEEDDISPATCH,
         }},
@@ -187,10 +187,8 @@ fn settle(app: &AppHandle) {
         let mut guard = keeper();
         let k = &mut *guard;
         let Some((places, old, pitch, _)) = &k.before else { return };
-        match &mut k.home {
-            Some(h) => rehome(h, &k.last, places, (old, *pitch)),
-            None => k.home = Some((places.clone(), old.clone(), *pitch)),
-        }
+        let (places, old, pitch) = (places.clone(), old.clone(), *pitch);
+        if k.home.is_some() { k.absorb(&places, &old, pitch); } else { k.home = Some((places, old, pitch)) }
         k.home.clone().unwrap()
     };
     for _ in 0..6 {
@@ -218,10 +216,27 @@ fn cell() -> (i32, i32) {
 }
 
 /// The icons Windows has just pushed. None if it was the user: a drag, or a sort that moves others.
-fn pushed(kept: &Places, last: &Places, now: &Places, dragged: bool) -> Option<Places> {
-    let moved: Vec<&String> = now.iter().filter(|(n, p)| last.get(*n).is_some_and(|l| l != *p)).map(|(n, _)| n).collect();
-    if dragged || moved.is_empty() || !moved.iter().all(|n| kept.contains_key(*n)) { return None }
-    Some(moved.into_iter().map(|n| (n.clone(), kept[n])).collect())
+/// `out` tells whether a place sticks out of the work area: an icon under the dock is not held, but Windows pushes it all the same.
+fn pushed(kept: &Places, last: &Places, now: &Places, dragged: bool, out: impl Fn((i32, i32)) -> bool) -> Option<Vec<String>> {
+    let moved: Vec<String> = now.iter().filter(|(n, p)| last.get(*n).is_some_and(|l| l != *p)).map(|(n, _)| n.clone()).collect();
+    (!dragged && !moved.is_empty() && moved.iter().all(|n| kept.contains_key(n) || out(last[n]))).then_some(moved)
+}
+
+impl Keeper {
+    /// Takes note of where the icons are now, and returns the ones to put back.
+    fn absorb(&mut self, now: &Places, all: &Areas, cell: (i32, i32)) -> Places {
+        let dragged = clock() - DRAGGED.load(Ordering::Relaxed) < 4000;
+        let Some(moved) = pushed(&self.kept, &self.last, now, dragged, |p| outside(p, cell, all)) else {
+            if let Some(h) = &mut self.home { rehome(h, &self.last, now, (all, cell)) }
+            // During a refresh the desktop is empty for a moment: a missing icon is not a moved one.
+            self.kept.retain(|n, p| now.get(n).is_none_or(|q| q == p));
+            self.last.extend(now.clone());
+            return Places::new();
+        };
+        let (back, gone): (Vec<_>, Vec<_>) = moved.into_iter().partition(|n| self.kept.contains_key(n));
+        for n in gone { let p = now[&n]; self.last.insert(n, p); }
+        back.into_iter().map(|n| { let p = self.kept[&n]; (n, p) }).collect()
+    }
 }
 
 pub fn watch(app: AppHandle) {
@@ -236,34 +251,39 @@ pub fn watch(app: AppHandle) {
             Some(_) => {}
             // ponytail: reads again every two seconds, only when there are icons to hold
             None if turn % 8 == 0 && shell::is_active() && !keeper().kept.is_empty() => {
+                // Read twice: half-way through a refresh, icons are not where they will end up.
+                let Ok(first) = read() else { continue };
+                std::thread::sleep(Duration::from_millis(200));
                 let Ok(now) = read() else { continue };
+                if now != first { continue }
                 let mut k = keeper();
                 if k.before.is_some() { continue }
-                match pushed(&k.kept, &k.last, &now, clock() - DRAGGED.load(Ordering::Relaxed) < 4000) {
-                    Some(back) => { let _ = put(&back); }
-                    None => {
-                        let k = &mut *k;
-                        if let Some(h) = &mut k.home { rehome(h, &k.last, &now, (&areas(), cell())) }
-                        k.kept.retain(|n, p| now.get(n) == Some(p));
-                        k.last = now;
-                    }
-                }
+                let back = k.absorb(&now, &areas(), cell());
+                drop(k);
+                if !back.is_empty() { let _ = put(&back); }
             }
             None => {}
         }
     }
 }
 
-/// Records drags: left button held while moving.
+/// Is this point of the screen on the desktop itself, not on a window?
+fn on_desktop(p: POINT) -> bool {
+    let mut class = [0u16; 32];
+    let n = unsafe { GetClassNameW(GetAncestor(WindowFromPoint(p), GA_ROOT), &mut class) } as usize;
+    matches!(String::from_utf16_lossy(&class[..n]).as_str(), "Progman" | "WorkerW")
+}
+
+/// Records drags of the desktop icons: left button held while moving, from the desktop. Elsewhere, it is none of our business.
 fn watch_drag() {
-    let mut from: Option<(i32, i32)> = None;
+    let mut from: Option<(i32, i32, bool)> = None;
     loop {
         std::thread::sleep(Duration::from_millis(40));
         let (mut p, down) = (POINT::default(), unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0);
         let _ = unsafe { GetCursorPos(&mut p) };
         match (down, from) {
-            (true, None) => from = Some((p.x, p.y)),
-            (true, Some(f)) if (p.x - f.0).abs() + (p.y - f.1).abs() > 8 => DRAGGED.store(clock(), Ordering::Relaxed),
+            (true, None) => from = Some((p.x, p.y, on_desktop(p))),
+            (true, Some(f)) if f.2 && (p.x - f.0).abs() + (p.y - f.1).abs() > 8 => DRAGGED.store(clock(), Ordering::Relaxed),
             (false, _) => from = None,
             _ => {}
         }
@@ -290,7 +310,15 @@ pub fn check_rules() {
     assert_eq!(home.0, all(&[("top", (120, 102)), ("bottom", (24, 902)), ("middle", (600, 902))]));
     let (kept, back) = (all(&[("bottom", (24, 966))]), all(&[("top", (24, 30)), ("bottom", (408, 862))]));
     let last = all(&[("top", (24, 30)), ("bottom", (24, 966))]);
-    assert_eq!(pushed(&kept, &last, &back, false), Some(kept.clone()));
-    assert_eq!(pushed(&kept, &last, &back, true), None);
-    assert_eq!(pushed(&kept, &last, &all(&[("top", (120, 30)), ("bottom", (408, 862))]), false), None);
+    let out = |p| outside(p, cell, &icynook);
+    assert_eq!(pushed(&kept, &last, &back, false, out), Some(vec!["bottom".to_string()]));
+    assert_eq!(pushed(&kept, &last, &back, true, out), None);
+    assert_eq!(pushed(&kept, &last, &all(&[("top", (120, 30)), ("bottom", (408, 862))]), false, out), None);
+    // An icon under the dock is pushed along with the others: only the held one comes back, and nobody forgets its home.
+    let mut k = Keeper { home: Some((start.clone(), windows, tight)), last: on, kept: kept.clone(), before: None };
+    let now = all(&[("top", (24, 30)), ("bottom", (408, 862)), ("middle", (504, 862))]);
+    assert_eq!(k.absorb(&now, &icynook, cell), kept);
+    // The desktop is read while empty: nothing is forgotten.
+    assert!(k.absorb(&Places::new(), &icynook, cell).is_empty() && k.kept == kept);
+    assert_eq!((k.last["middle"], k.home.unwrap().0), ((504, 862), start));
 }

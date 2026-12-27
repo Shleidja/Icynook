@@ -23,6 +23,21 @@
   #app { font-weight: 700; max-width: 280px; } #app span { overflow: hidden; text-overflow: ellipsis; }
   #date { font-variant-numeric: tabular-nums; }
   menu { position: fixed; font-size: 13px; }
+  /* Panels: sound and music. */
+  .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
+  .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
+  .panel button:hover { background: var(--hover); color: inherit; } .panel button.main, .panel button.main:hover { background: var(--accent); color: var(--on-accent); }
+  .panel svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .panel .solid-icon { fill: currentColor; stroke: none; width: 24px; height: 24px; }
+  .panel input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); }
+  .panel .line { display: flex; align-items: center; gap: 12px; min-height: 44px; } .panel .line b { flex: 1; font-weight: 600; }
+  .panel .line span { width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .panel .line output, .panel .line .time { width: auto; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .panel .line .mute { width: 34px; padding: 0; } .mute img { width: 26px; height: 26px; } .mute[aria-pressed=true] { opacity: .4; }
+  .panel .line:not(:first-child).out { margin-top: 10px; } .panel .to { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px 46px; } .panel .to button { background: var(--well); }
+  .panel .link { width: 100%; justify-content: start; margin-top: 8px; }
+  .panel .track { display: flex; gap: 16px; align-items: center; } .track img, .track i { flex: none; width: 104px; height: 104px; border-radius: 16px; object-fit: cover; background: var(--well); display: grid; place-items: center; font: 40px sans-serif; }
+  .track div { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; } .track b { font-size: 17px; line-height: 22px; font-weight: 600; } .track b, .track span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .track span { color: var(--muted); }
+  .panel .keys { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; } .panel .keys button { width: 46px; height: 46px; border-radius: 14px; } .panel .keys .main { width: 56px; height: 56px; border-radius: 18px; } .keys button:disabled { opacity: .35; }
+  #music span { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
   .detached menu { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rim), 0 12px 32px rgba(8,12,28,.35); }
   .ear { position: fixed; width: 14px; height: 14px; background: rgba(244,246,251,.87); } .dark .ear { background: rgba(31,30,39,.87); }
   .solid .ear { background: #f4f6fb; } .solid.dark .ear { background: #1f1e27; }
@@ -36,7 +51,9 @@
   </div>
   <div class="island">
     <button id="tray"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-    <button id="quick"><svg id="net" viewBox="0 0 24 24"><path/></svg><svg id="sound" viewBox="0 0 24 24"><path/></svg></button>
+    <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span></span></button>
+    <button id="net"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="sound" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
     <button id="date"></button>
   </div>
 </header>
@@ -44,12 +61,13 @@
 <i class="ear" hidden></i><i class="ear" hidden></i>
 <script src="common.js"></script>
 <script src="locales/fr.js"></script>
+<script src="icons.js"></script>
 <script src="icy.js"></script>
 <script>
   const menu = $('menu'), ears = document.querySelectorAll('.ear'), islands = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
   const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
   const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
-  let s = null, opened = null, grown = 1, timer = 0, last = '';
+  let s = null, opened = null, asked = null, shown = '', feeding = 0, grown = 1, timer = 0, last = '';
 
   // An entry: [action, text, shortcut]. null separates two groups.
   const MENUS = {
@@ -59,33 +77,108 @@
     window: () => [['minimize', t('Minimise')], ['maximize', s.maximized ? t('Restore') : t('Maximise')], null, ['close', t('Close the window')]],
   };
 
-  function open(id) {
+  const drawing = (d, className = '') => { const n = el('i'); n.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="${className}"><path d="${d}"/></svg>`; return n.firstChild; };
+  const speaker = (volume, off) => 'M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z' + (off || !volume ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.500 9a4.500 4.500 0 0 1 0 6' + (volume > 50 ? 'M18 6.500a8 8 0 0 1 0 11' : ''));
+
+  /** Sends only the latest value: a slider moves faster than Windows answers. */
+  async function setSound(values) {
+    setSound.next = values;
+    if (setSound.busy) return;
+    setSound.busy = true;
+    while (setSound.next) { const n = setSound.next; setSound.next = null; await invoke('set_sound', n).catch(console.error); }
+    setSound.busy = false;
+  }
+  const again = (done) => done.catch(console.error).then(() => feed(opened));
+  function volumeRow(o, a) {
+    const it = a ?? o, name = !a ? t('Volume') : a.key === 'system' ? t('Windows sounds') : a.name, to = { output: o.id, key: a?.key };
+    const value = el('output', { textContent: it.volume }), range = el('input', { type: 'range', min: 0, max: 100, value: it.volume, ariaLabel: t('Volume of {0}', a ? name : o.name) });
+    range.oninput = () => { value.textContent = range.value; setSound({ ...to, volume: Number(range.value) }); };
+    const mute = el('button', { className: 'mute', ariaPressed: it.muted, title: it.muted ? t('Unmute') : t('Mute'), onclick: () => again(invoke('set_sound', { ...to, muted: !it.muted })) }, drawing(speaker(it.volume, it.muted)));
+    if (a && a.key !== 'system') iconUrl(a.key).then((src) => mute.replaceChildren(el('img', { src, alt: '' })), () => {});
+    return el('div', { className: 'line' }, mute, el('span', { textContent: name, title: name }), range, value);
+  }
+  // A panel: from what the application answers to the command of the same name, its content.
+  const PANELS = {
+    sound: (outputs) => [...outputs.flatMap((o) => [
+      el('div', { className: 'line out' }, el('b', { textContent: o.name, title: o.detail }),
+        el('button', { className: o.main ? 'main' : '', ariaPressed: o.main, textContent: o.main ? t('Main output') : t('Use'), onclick: () => o.main || again(invoke('use_output', { output: o.id })) })),
+      volumeRow(o),
+      ...o.apps.flatMap((a) => {
+        const row = volumeRow(o, a), others = outputs.filter((x) => x !== o);
+        if (a.key === 'system' || !others.length) return [row];
+        const go = (x) => again(invoke('use_output', { output: x.id, key: a.key })), one = others.length === 1;
+        const list = el('div', { className: 'to', hidden: true }, ...others.map((x) => el('button', { textContent: x.name, onclick: () => go(x) }))), label = one ? t('Play on {0}', others[0].name) : t('Play on another output');
+        row.append(el('button', { className: 'mute', title: label, ariaLabel: label, onclick: () => { if (one) go(others[0]); else { list.hidden = !list.hidden; layout(); } } }, drawing('M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4')));
+        return [row, list];
+      })]), ...(outputs.length ? [] : [el('div', { className: 'line', textContent: t('no audio output') })]), el('button', { className: 'link', textContent: t('Windows sound settings'), onclick: () => act('sound-settings') })],
+    music: (m) => {
+      if (!m) return [el('div', { className: 'line', textContent: t('Nothing is playing') })];
+      const time = (v) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`, go = (action, position) => again(invoke('music_action', { action, position }).then(() => new Promise((r) => setTimeout(r, 250))));
+      const key = (label, d, action, on) => el('button', { title: label, ariaLabel: label, disabled: !on, className: action === 'toggle' ? 'main' : '', onclick: () => go(action) }, drawing(d, 'solid-icon'));
+      const at = el('span', { className: 'time', textContent: time(m.position) }), range = el('input', { type: 'range', min: 0, max: Math.round(m.duration), value: Math.round(m.position), disabled: !m.can_seek, ariaLabel: t('Position in the track') });
+      range.oninput = () => { at.textContent = time(range.value); }; range.onchange = () => go('seek', Number(range.value));
+      return [el('div', { className: 'track' }, cover(m), el('div', {}, el('b', { textContent: m.title }), el('span', { textContent: m.artist }))),
+        ...(m.duration ? [el('div', { className: 'line' }, at, range, el('span', { className: 'time', textContent: time(m.duration) }))] : []),
+        el('div', { className: 'keys' }, key(t('Previous'), 'M6 5h2.500v14H6zM20 5v14L9.500 12z', 'previous', m.can_previous), key(m.playing ? t('Pause') : t('Play'), m.playing ? 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z' : 'M8 5l11 7-11 7z', 'toggle', true), key(t('Next'), 'M15.500 5H18v14h-2.500zM4 5l10.500 7L4 19z', 'next', m.can_next))];
+    },
+  };
+  /** The same picture as long as the track is the same: no flicker. */
+  function cover(m) {
+    const track = m.title + m.artist;
+    if (cover.track !== track) {
+      cover.track = track; cover.node = el('i', { textContent: '♪' });
+      coverUrl().then((src) => { if (!src || cover.track !== track) return; const old = cover.node; URL.revokeObjectURL(cover.src); cover.node = el('img', { src: cover.src = src, alt: '' }); old.replaceWith(cover.node); });
+    }
+    return cover.node;
+  }
+  /** Keeps the open panel up to date, except under a pressed button. */
+  async function feed(id) {
+    clearTimeout(feeding);
+    if (!PANELS[id]) return;
+    const data = await invoke(id).catch(console.error), sign = JSON.stringify(data);
+    if (opened !== id) return;
+    if (data !== undefined && sign !== shown && !menu.querySelector(':active')) { shown = sign; const top = menu.scrollTop; menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = top; layout(); }
+    clearTimeout(feeding); feeding = setTimeout(() => feed(id), 1000);
+  }
+
+  async function open(id) {
+    asked = id;
+    const data = PANELS[id] && await invoke(id).catch(() => id === 'sound' ? [] : null);
+    if (asked !== id) return;
     const fresh = !opened;
     if (opened) $('#' + opened).ariaExpanded = false;
     opened = id; $('#' + id).ariaExpanded = true;
-    menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { onclick: () => act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
+    menu.classList.toggle('panel', !!PANELS[id]);
+    if (PANELS[id]) { shown = JSON.stringify(data); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = 0; feeding = setTimeout(() => feed(id), 1000); }
+    else menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { onclick: () => act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
     menu.hidden = false;
     if (fresh) { grown = still.matches ? 1 : 0; requestAnimationFrame(unroll); }
     layout();
   }
   function unroll() { if (!opened || grown === 1) return; grown = 1 - grown < .02 ? 1 : grown + (1 - grown) * .3; layout(); requestAnimationFrame(unroll); }
   function close() {
+    asked = null; clearTimeout(feeding);
     if (!opened) return;
     $('#' + opened).ariaExpanded = false; opened = null; menu.hidden = true; layout();
   }
-  for (const id of Object.keys(MENUS)) {
+  for (const id of [...Object.keys(MENUS), ...Object.keys(PANELS)]) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
     // An open menu follows the mouse from one button to the next.
     $('#' + id).onmouseenter = () => { if (opened && opened !== id) open(id); };
   }
   $('#tray').onclick = () => act('tray');
-  $('#quick').onclick = () => act('quick-settings');
+  $('#net').onclick = () => act('quick-settings');
   $('#date').onclick = () => act('notifications');
+  $('#sound').addEventListener('wheel', (e) => {
+    if (s.status.volume === null) return;
+    s.status.volume = Math.max(0, Math.min(100, s.status.volume - 2 * Math.sign(e.deltaY)));
+    setSound({ volume: s.status.volume }); window.setState(s);
+  }, { passive: true });
   menu.onclick = (e) => e.stopPropagation();
   addEventListener('click', close);
   addEventListener('mousemove', () => clearTimeout(timer));
   /** Called by the application: the mouse left the bar and its menu. It may come right back. */
-  window.leave = () => { clearTimeout(timer); timer = setTimeout(close, 350); };
+  window.leave = () => { clearTimeout(timer); timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
 
   /** Called by the application on every change. */
   window.setState = (n) => {
@@ -96,13 +189,16 @@
     $('#app').hidden = !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
     $('#window').hidden = !s.app; $('#window').textContent = t('Window');
     $('#tray').ariaLabel = $('#tray').title = t('Notification icons'); $('#date').title = t('Notifications and calendar');
-    const { volume, muted, internet } = s.status, off = muted || !volume;
+    const { volume, muted, internet, music } = s.status;
+    $('#music').hidden = !music || c.music !== 'bar';
+    if (music) { $('#music span').textContent = $('#music').title = music.title; $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
     $('#net path').setAttribute('d', internet ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.800 12.800');
-    $('#sound path').setAttribute('d', 'M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z' + (off ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.500 9a4.500 4.500 0 0 1 0 6' + (volume > 50 ? 'M18 6.500a8 8 0 0 1 0 11' : '')));
-    $('#quick').ariaLabel = $('#quick').title = `${internet ? t('Connected to the Internet') : t('No Internet access')}, ${volume === null ? t('no audio output') : muted ? t('sound muted') : t('volume {0}%', volume)}`;
+    $('#sound path').setAttribute('d', speaker(volume, muted));
+    $('#net').ariaLabel = $('#net').title = internet ? t('Connected to the Internet') : t('No Internet access');
+    $('#sound').ariaLabel = $('#sound').title = volume === null ? t('no audio output') : muted ? t('sound muted') : t('volume {0}%', volume);
     clock();
     // An open menu does not keep the commands of an application that is no longer in front.
-    if (opened && $('#' + opened).hidden) close(); else if (opened) open(opened); else layout();
+    if (opened && $('#' + opened).hidden) close(); else if (MENUS[opened]) open(opened); else layout();
   };
 
   /** Places the open menu, then tells Windows where the glass goes and which zones take clicks. */
@@ -121,7 +217,7 @@
       const w = menu.offsetWidth, H = menu.offsetHeight;
       let x = Math.max(m, Math.min(b.left, W - m - w));
       // Too close to the end of the island for a clean joint: line up with it.
-      if (Math.abs(x - base[0]) < 2 * ROUND + r) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
+      if (Math.abs(x - base[0]) < 2 * ROUND + r && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
       if (!joined) {
         menu.style.cssText = `left:${x}px;top:${bottom + 8}px;opacity:${grown}`;
         panes.push([x, bottom + 8, x + w, bottom + 8 + H, [ROUND, ROUND, ROUND, ROUND], panel]);

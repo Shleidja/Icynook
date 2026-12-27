@@ -29,6 +29,10 @@ choices! {
     Updates { Ask, Auto, Never }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Music { Bar, Dock, Hidden }
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DockCfg {
@@ -57,6 +61,8 @@ pub struct DockCfg {
     pub bar_height: u32,
     pub bar_font: u32,
     pub bar_icons: u32,
+    /// Where the current track shows.
+    pub music: Music,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -70,7 +76,7 @@ impl Default for DockCfg {
     fn default() -> Self {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft,
-            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16,
+            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, music: Music::Bar,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }

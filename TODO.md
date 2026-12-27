@@ -75,12 +75,13 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 ## Version 0.3 : le son et la musique
 
-- [ ] Une seule fenêtre de panneau par écran, réutilisée par tous les panneaux, pour limiter la mémoire.
+- [x] Une seule fenêtre de panneau par écran, réutilisée par tous les panneaux, pour limiter la mémoire.
 - [x] Menus reliés à la barre par défaut, ou détachés : relié, le panneau prolonge la barre avec un raccord arrondi et se déroule. Vaut pour la barre complète et les éléments flottants.
-- [ ] Panneau Son sur le modèle d'EarTrumpet : volume général, volume et coupure de chaque application, rangées par sortie audio.
-- [ ] Changer de sortie, et envoyer une application vers une autre sortie.
-- [ ] Musique en cours : pochette, titre, artiste, avancement, commandes. Spotify d'abord, les autres lecteurs suivent.
-- [ ] Placer la musique dans la barre, près du dock ou en widget sur le bureau.
+- [x] Panneau Son sur le modèle d'EarTrumpet : volume général, volume et coupure de chaque application, rangées par sortie audio.
+- [x] Changer de sortie, et envoyer une application vers une autre sortie.
+- [x] Musique en cours : pochette, titre, artiste, avancement, commandes. Spotify d'abord, les autres lecteurs suivent.
+- [x] Placer la musique dans la barre ou dans le dock, ou la masquer. Le widget sur le bureau vient avec la 0.6.
+- [ ] Essayer le changement de sortie avec deux sorties audio : le PC de test n'en a qu'une.
 
 ## Version 0.4 : le menu démarrer et la recherche
 

@@ -1,5 +1,14 @@
 # Nouveautés
 
+## 0.3.0 — 27 décembre 2026
+
+- **Panneau Son** : clique sur le haut-parleur de la barre. Volume et coupure de chaque sortie, et de chaque application.
+- Choisis la sortie principale, ou envoie une application vers une autre sortie.
+- La molette sur le haut-parleur change le volume.
+- **Musique** : le morceau en cours apparaît dans la barre, avec sa pochette, son avancement et ses commandes. Spotify d'abord, les autres lecteurs suivent.
+- La musique peut aussi vivre dans le dock : un clic lance ou met en pause. Ou nulle part, au choix.
+- Correction : la dernière rangée d'icônes du bureau garde sa place quand le bureau s'actualise, même si tu te sers de la souris ailleurs, et quand tu changes les réglages.
+
 ## 0.2.2 — 27 décembre 2026
 
 - **La loupe est plus douce** : l'icône survolée grandit de 25 %, ses voisines à peine. Tu choisis la force et le nombre de voisines.

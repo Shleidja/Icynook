@@ -179,6 +179,7 @@
       slider(t('Height'), 'bar_height', 24, 56, 'px'),
       slider(t('Text size'), 'bar_font', 10, 20, 'px'),
       slider(t('Icon size'), 'bar_icons', 12, 28, 'px'),
+      choice(t('Music'), t('Shows up when something is playing'), [['bar', t('In the bar')], ['dock', t('In the dock')], ['hidden', t('Hidden')]], () => dock().music, (music) => setDock({ music })),
       toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name }))]],
     look: [() => t('Appearance'), false, () => {
       const custom = el('input', { type: 'color', title: t('Other colour'), ariaLabel: t('Other colour'), onchange: () => set({ accent: custom.value }) });

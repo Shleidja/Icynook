@@ -40,7 +40,7 @@ fn text(buf: &[u16]) -> String {
 }
 
 /// What identifies the application of a process: its package name if it comes from the Store, its path otherwise.
-fn app_of(pid: u32) -> Option<String> {
+pub fn app_of(pid: u32) -> Option<String> {
     unsafe {
         let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
         let (mut id, mut n) = ([0u16; 512], 512u32);

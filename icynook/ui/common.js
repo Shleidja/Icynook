@@ -21,4 +21,6 @@ function applyLook(look) {
 }
 /** Opacity of a glass pane for the chosen material. */
 const paneOpacity = (look, glass) => ({ glass, clear: 0, solid: 1 })[look.material];
+/** The cover of the current track as a picture address, or nothing. */
+const coverUrl = () => invoke('cover').then((b) => b.byteLength ? URL.createObjectURL(new Blob([b])) : '', () => '');
 addEventListener('contextmenu', (e) => e.preventDefault());

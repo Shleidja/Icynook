@@ -1,5 +1,6 @@
 // Prepares application icons, for the dock and the settings.
 const ICON = 128;
+const urls = new Map();
 
 /** Trims the empty margins and tells whether the icon fills its whole square. */
 function prepareIcon(rgba) {
@@ -14,4 +15,10 @@ function prepareIcon(rgba) {
   // Corners at 9 %: when opaque, the icon already is a full tile and gets clipped; otherwise it sits on a tile.
   const d = g.getImageData(0, 0, ICON, ICON).data, i = Math.round(ICON * .09), j = ICON - 1 - i;
   return { image, full: [[i, i], [j, i], [i, j], [j, j]].every(([x, y]) => d[(y * ICON + x) * 4 + 3] > 200) };
+}
+
+/** The icon of an application as a picture address, read only once. */
+function iconUrl(key) {
+  if (!urls.has(key)) urls.set(key, invoke('icon', { key }).then((rgba) => prepareIcon(rgba).image.convertToBlob()).then((b) => URL.createObjectURL(b)));
+  return urls.get(key);
 }

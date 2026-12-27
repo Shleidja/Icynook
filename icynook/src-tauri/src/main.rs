@@ -2,12 +2,14 @@
 
 mod adopt;
 mod apps;
+mod audio;
 mod bar;
 mod config;
 mod desktop;
 mod dock;
 mod glass;
 mod i18n;
+mod music;
 mod settings;
 mod shell;
 mod status;
@@ -120,6 +122,7 @@ fn run() {
     tauri::Builder::default()
         .manage(dock::Docks::load())
         .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, bar::bar_action,
+            audio::sound, audio::set_sound, audio::use_output, music::music, music::cover, music::music_action,
             settings::set_options, settings::set_pins, settings::highlight, settings::set_folders, settings::add_folder, settings::set_icy,
             settings::toggle_mode, settings::set_startup, update::update, update::release_notes])
         .setup(|app| {

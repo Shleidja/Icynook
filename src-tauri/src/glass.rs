@@ -40,6 +40,9 @@ pub struct Pane { rect: [i32; 4], corners: [f32; 4], opacity: f32 }
 /// A screen was plugged, unplugged or changed.
 pub static SCREENS_CHANGED: AtomicBool = AtomicBool::new(false);
 
+/// We are moving a pane ourselves: the only time it may change place among the windows.
+static PLACING: AtomicBool = AtomicBool::new(false);
+
 // The compositor belongs to the main thread: everything goes through it.
 thread_local! {
     static ENGINE: RefCell<Option<(DispatcherQueueController, Compositor)>> = const { RefCell::new(None) };
@@ -65,6 +68,9 @@ fn compositor() -> Result<Compositor> {
 /// Windows is shutting down or the session is closing: give the taskbar back before leaving,
 /// otherwise Windows would remember auto-hide.
 unsafe extern "system" fn on_message(h: *mut c_void, msg: u32, w: usize, l: isize) -> isize {
+    // A click on the bare glass must not bring it forward: it would cover the icons and blur them away.
+    if msg == WM_MOUSEACTIVATE { return MA_NOACTIVATE as isize }
+    if msg == WM_WINDOWPOSCHANGING && !PLACING.load(Ordering::Relaxed) { unsafe { (*(l as *mut WINDOWPOS)).flags |= SWP_NOZORDER } }
     if msg == WM_DISPLAYCHANGE { SCREENS_CHANGED.store(true, Ordering::Relaxed); }
     if msg == WM_ENDSESSION && w != 0 { let _ = shell::restore(); }
     unsafe { DefWindowProcW(h, msg, w, l) }
@@ -97,7 +103,9 @@ pub fn show(label: &str, on: bool) {
     ALL.with_borrow_mut(|a| if let Some(g) = a.get_mut(label) {
         // Unused panes are one pixel wide, off screen.
         g.shown = on;
+        PLACING.store(true, Ordering::Relaxed);
         for p in &g.panes { unsafe { ShowWindow(p.hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) }; }
+        PLACING.store(false, Ordering::Relaxed);
     });
 }
 
@@ -170,6 +178,13 @@ fn create() -> Result<Sheet> {
 /// Places the panes right under the `icons` window, whose corner is at `at`. `below`: another window to
 /// keep between the two.
 pub fn place(label: &str, icons: isize, below: Option<isize>, at: (i32, i32), want: &[Pane]) -> Result<()> {
+    PLACING.store(true, Ordering::Relaxed);
+    let placed = arrange(label, icons, below, at, want);
+    PLACING.store(false, Ordering::Relaxed);
+    placed
+}
+
+fn arrange(label: &str, icons: isize, below: Option<isize>, at: (i32, i32), want: &[Pane]) -> Result<()> {
     if let Some(b) = below { unsafe { SetWindowPos(b as _, icons as _, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }; }
     let icons = below.unwrap_or(icons);
     ALL.with_borrow_mut(|a| {

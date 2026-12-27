@@ -98,7 +98,7 @@ pub fn push(app: &AppHandle) {
         }).collect();
         let json = json!({
             "mode": shell::is_active(), "startup": at_startup(), "same_apps": s.cfg.same_apps, "all_windows": s.cfg.all_windows,
-            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "presets": s.cfg.presets, "update": s.update, "version": app.package_info().version.to_string(),
+            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "presets": s.cfg.presets, "welcomed": s.cfg.welcomed, "update": s.update, "version": app.package_info().version.to_string(),
             "screens": screens, "docks": docks, "candidates": s.items[LABEL],
         }).to_string();
         if s.sent.get(LABEL) == Some(&json) { return }
@@ -134,24 +134,29 @@ pub fn set_options(app: AppHandle, screen: Option<String>, values: Map<String, V
 #[tauri::command]
 pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(), String> {
     known_screen(&app, &screen)?;
-    let known = app.state::<Docks>().get().known.clone();
+    // Those of this dock first: another shortcut may open the same application differently.
+    let known: Vec<Pin> = { let d = app.state::<Docks>(); let s = d.get(); s.cfg.apps(&screen).pins.iter().chain(&s.known).cloned().collect() };
     let pins = keys.iter().map(|c| known.iter().find(|p| p.exe == *c).cloned()).collect::<Option<Vec<_>>>().ok_or_else(|| i18n::t("unknown application"))?;
     dock::update(&app, |c| { c.apps_mut(&screen).pins = pins; Ok(()) })
 }
 
 /// Takes over the applications pinned in Windows, in their order. The other ones of the dock stay, after them.
+/// Returns how many Windows has.
 #[tauri::command]
-pub async fn take_pins(app: AppHandle, screen: String) -> Result<(), String> {
+pub async fn take_pins(app: AppHandle, screen: String) -> Result<usize, String> {
     known_screen(&app, &screen)?;
     let pins = apps::taskbar_pins();
-    dock::update(&app, |c| { let d = c.apps_mut(&screen); d.pins = apps::merged(pins, std::mem::take(&mut d.pins)); Ok(()) })
+    let n = pins.len();
+    if n > 0 { dock::update(&app, |c| { let d = c.apps_mut(&screen); d.pins = apps::merged(pins, std::mem::take(&mut d.pins)); Ok(()) })? }
+    Ok(n)
 }
 
 /// The folders on the right of the dock, in order. A new one comes from the page's list or from the Windows picker.
 #[tauri::command]
 pub fn set_folders(app: AppHandle, screen: String, list: Vec<String>) -> Result<(), String> {
     known_screen(&app, &screen)?;
-    let now = app.state::<Docks>().get().cfg.apps(&screen).folders.clone();
+    // The page offers the folders of every dock.
+    let now: Vec<String> = { let d = app.state::<Docks>(); let s = d.get(); s.cfg.screens.values().chain(Some(&s.cfg.shared)).flat_map(|d| d.folders.clone()).collect() };
     if list.iter().any(|f| !FOLDERS.contains(&f.as_str()) && !now.contains(f)) { return Err(i18n::t("unknown folder")) }
     dock::update(&app, |c| { c.apps_mut(&screen).folders = list; c.sanitize(); Ok(()) })
 }
@@ -159,10 +164,10 @@ pub fn set_folders(app: AppHandle, screen: String, list: Vec<String>) -> Result<
 const FOLDERS: [&str; 7] = ["shell:Desktop", "shell:Personal", "shell:Downloads", "shell:My Pictures", "shell:My Music", "shell:My Video", "shell:MyComputerFolder"];
 
 #[tauri::command]
-pub async fn add_folder(app: AppHandle, screen: String) -> Result<(), String> {
-    known_screen(&app, &screen)?;
+pub async fn add_folder(app: AppHandle, screens: Vec<String>) -> Result<(), String> {
+    for x in &screens { known_screen(&app, x)? }
     let Some(f) = std::thread::spawn(apps::pick_folder).join().ok().flatten() else { return Ok(()) };
-    dock::update(&app, |c| { let d = &mut c.apps_mut(&screen).folders; if !d.contains(&f) { d.push(f) } c.sanitize(); Ok(()) })
+    dock::update(&app, |c| { for x in &screens { let d = &mut c.apps_mut(x).folders; if !d.contains(&f) { d.push(f.clone()) } } c.sanitize(); Ok(()) })
 }
 
 /// Changes the settings of Icy.
@@ -258,7 +263,11 @@ pub fn save_preset(app: AppHandle, name: String, preset: config::Preset) -> Resu
     if name.is_empty() { return Err(i18n::t("a name is needed")) }
     config::patched(&config::DockCfg::default(), &preset.dock)?;
     config::patched(&config::Config::default(), &preset.look)?;
-    dock::update(&app, |c| { c.presets.insert(name, preset); while c.presets.len() > 20 { c.presets.pop_first(); } Ok(()) })
+    dock::update(&app, |c| {
+        if c.presets.len() >= 20 && !c.presets.contains_key(&name) { return Err(i18n::t("20 presets at most: delete one first")) }
+        c.presets.insert(name, preset);
+        Ok(())
+    })
 }
 
 #[tauri::command]

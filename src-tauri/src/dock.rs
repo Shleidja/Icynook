@@ -151,6 +151,13 @@ pub fn apply(app: &AppHandle) {
     let gone: Vec<Screen> = {
         let mut s = docks.get();
         let old = mem::replace(&mut s.screens, now.clone());
+        let main = now.iter().find(|x| (x.rect.0, x.rect.1) == (0, 0)).map(|x| x.id.clone()).unwrap_or_default();
+        let mut news = false;
+        for n in &now {
+            // Those there from the start keep following the shared settings, as before.
+            if old.is_empty() || old.iter().any(|o| o.id == n.id) { s.cfg.keep(&n.id) } else { news |= s.cfg.welcome(&n.id, &main) }
+        }
+        if news { let _ = s.cfg.save(); }
         old.into_iter().filter(|o| !now.iter().any(|n| n.label == o.label)).collect()
     };
     for label in gone.into_iter().flat_map(|s| [s.label, s.bar]) {
@@ -351,8 +358,9 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     // File Explorer belongs on the right, with the folders.
     let explorer: Vec<&apps::Win> = here.iter().filter(|w| w.exe.eq_ignore_ascii_case(EXPLORER)).copied().collect();
     used.extend(explorer.iter().map(|w| w.hwnd));
-    let mut list: Vec<Item> = cfg.apps(&screen.id).pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(EXPLORER)).map(|p| {
-        let mine: Vec<isize> = here.iter().filter(|w| apps::same_app(&p.exe, &w.exe)).map(|w| w.hwnd).collect();
+    let pins: Vec<&Pin> = cfg.apps(&screen.id).pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(EXPLORER)).collect();
+    let mut list: Vec<Item> = pins.iter().enumerate().map(|(n, &p)| {
+        let mine: Vec<isize> = here.iter().filter(|w| apps::owner(&pins, &w.exe) == Some(n)).map(|w| w.hwnd).collect();
         used.extend(mine.iter().copied());
         Item { count: mine.len(), active: mine.contains(&front), windows: mine, ..p.into() }
     }).collect();
@@ -441,11 +449,12 @@ pub fn refresh(app: &AppHandle) {
         let docks = app.state::<Docks>();
         let mut guard = docks.get();
         let s = &mut *guard;
+        let update = s.update.available.as_ref().map(|f| &f.version);
         for sc in &s.screens {
             let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); }
-            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list }).to_string();
+            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list, "update": update }).to_string();
             // The front-most application of this screen, even when working on the other one.
             let top = wins.iter().find(|w| w.screen == sc.device && !w.minimized).map(|w| w.hwnd);
             let front_name = top.and_then(|h| list.iter().find(|i| i.windows.contains(&h))).map(|i| (i.name.clone(), i.windows.len()));
@@ -453,7 +462,7 @@ pub fn refresh(app: &AppHandle) {
             let bar = serde_json::json!({
                 "app": front_name.as_ref().map(|a| &a.0), "windows": front_name.as_ref().map_or(0, |a| a.1),
                 "maximized": top.is_some_and(apps::is_maximized), "active": top == Some(front),
-                "cfg": cfg, "look": look(&s.cfg), "status": s.status, "update": s.update.available.as_ref().map(|f| &f.version),
+                "cfg": cfg, "look": look(&s.cfg), "status": s.status, "update": update,
             }).to_string();
             s.items.insert(sc.label.clone(), list);
             let widgets = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "music": s.status.music }).to_string();

@@ -1,5 +1,30 @@
 # Nouveautés
 
+## 0.8.0 — 27 décembre 2026
+
+- **Les paramètres en six sections** au lieu de dix : Disposition, Dock, Applis et dossiers, Apparence, Icy, Général. Ce qui sert rarement est derrière une ligne à déplier, et les applications, dossiers et costumes ne montrent que ceux qui servent.
+- **Recherche dans les paramètres** : tape un mot en haut, ou fais Ctrl+F. Elle t'amène à la bonne ligne et la déplie. Si un réglage n'a pas d'effet pour le moment, elle dit pourquoi.
+- **Un accueil en trois étapes** à la première installation : la disposition, les applications épinglées dans Windows, les couleurs. Passe-le quand tu veux, et retrouve-le dans Paramètres > Général.
+- **Météo** : le panneau de la date montre le drapeau du pays et une petite icône du ciel. Clique sur la ligne pour voir les prochaines heures, avec le risque de pluie, et les prochains jours.
+- **Couleurs principales** : bleu, violet, rose, et le bleu, le blanc et le rouge du drapeau français. Notre propre sélecteur pour toutes les autres.
+- **Couleur des symboles** du dock et de la barre : automatique, blanc, noir ou la couleur principale.
+- **Animations** : douces, rapides ou coupées.
+- **Une icône sautille** pendant que son application s'ouvre.
+- **Petits écrans** : avec la barre aux deux bouts, le dock ne rétrécit plus jusqu'à des icônes minuscules. Sur le côté, il ne recouvre plus la barre.
+
+## 0.7.4 — 27 décembre 2026
+
+- **Épinglées dans Windows, pour chaque dock** : reprendre Word n'enlève plus Excel. Les applications installées dans le même dossier restent séparées, et une fenêtre n'allume qu'une seule icône. Les paramètres disent maintenant combien d'applications ont été reprises.
+- **Deux raccourcis du même nom** ouvrent chacun la bonne chose. Le deuxième remplaçait le premier.
+- **Un nouvel écran** commence avec les applications et les dossiers de l'écran principal, et non avec ceux du premier jour.
+- **Changer l'ordre du dock** ne change plus ce qu'une icône ouvre.
+- **Dossiers sur deux écrans** : un dossier choisi sur l'un peut être ajouté à l'autre, et « Tous les écrans » l'ajoute vraiment à tous.
+- **Paramètres bloqués un instant par un autre programme**, comme un antivirus : ils sont relus au lieu d'être remplacés par des neufs.
+- **Plus facile à voir** : les points sous les applications ouvertes et les traits entre les groupes sur un verre clair, le texte de la barre avec le fond transparent, et la section choisie dans une petite fenêtre de paramètres.
+- **Réglage refusé** : le message reste visible, et le curseur revient à sa vraie valeur.
+- **Dock seul** : le point rose d'une mise à jour s'affiche aussi sur Icy.
+- **Tes préréglages** : un vingt et unième n'en efface plus un autre. Icynook te demande d'en supprimer un d'abord.
+
 ## 0.7.3 — 27 décembre 2026
 
 - **Le gestionnaire des tâches revient** : un clic sur son icône le remontre quand il est réduit, et le réduit. C'est pareil pour toutes les applications qui tournent en administrateur.

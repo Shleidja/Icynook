@@ -163,7 +163,8 @@ fn run() {
             let h3 = h.clone();
             std::thread::spawn(move || dock::watch_mouse(h3));
             settings::startup_as_wanted(&h);
-            if dock::first_run_of_version(&h) { settings::open(h.clone(), None, "updates") }
+            if !app.state::<dock::Docks>().get().cfg.welcomed { settings::open(h.clone(), None, "welcome") }
+            else if dock::first_run_of_version(&h) { settings::open(h.clone(), None, "updates") }
             let h6 = h.clone();
             std::thread::spawn(move || launcher::watch_keys(h6));
             std::thread::spawn(|| { apps::com(); let _ = launcher::all_apps(); });

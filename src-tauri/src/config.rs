@@ -185,6 +185,8 @@ pub struct Config {
     pub updates: Updates,
     /// Start with Windows is wanted: put it back if a reinstall removed it.
     pub startup: bool,
+    /// The welcome was shown. Settings from before it exist without this: they need none.
+    pub welcomed: bool,
     /// Last version whose release notes were shown.
     pub seen_version: String,
     /// Settings kept under a name: those of a dock, then the looks.
@@ -201,7 +203,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             same_apps: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
-            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(), presets: BTreeMap::new(),
+            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, welcomed: true, seen_version: String::new(), presets: BTreeMap::new(),
         }
     }
 }
@@ -246,6 +248,16 @@ impl Config {
     pub fn keep(&mut self, screen: &str) {
         let shared = &self.shared;
         self.screens.entry(screen.into()).or_insert_with(|| shared.clone());
+    }
+
+    /// A screen that has just been plugged in, never seen before, starts with the applications and folders of the main one.
+    /// True if there is something to save.
+    pub fn welcome(&mut self, screen: &str, main: &str) -> bool {
+        if self.screens.contains_key(screen) { return false }
+        let from = self.dock(main);
+        let d = DockCfg { pins: from.pins.clone(), folders: from.folders.clone(), ..self.shared.clone() };
+        self.screens.insert(screen.into(), d);
+        true
     }
 
     pub fn save(&self) -> io::Result<()> {
@@ -323,14 +335,18 @@ fn path() -> io::Result<PathBuf> { Ok(shell::data_dir()?.join("config.json")) }
 /// On first run, the dock takes over the applications pinned to the taskbar.
 pub fn load() -> Config {
     let Ok(path) = path() else { return Config::default() };
-    let bytes = fs::read(&path).ok();
-    if let Some(c) = bytes.as_ref().and_then(|b| Config::parse(b).ok()) { return c }
+    // Held for a moment by another program, such as an antivirus: this is not a first run.
+    let mut bytes = fs::read(&path);
+    for _ in 0..20 { if bytes.is_ok() || !path.exists() { break } std::thread::sleep(std::time::Duration::from_millis(100)); bytes = fs::read(&path); }
+    if let Some(c) = bytes.as_ref().ok().and_then(|b| Config::parse(b).ok()) { return c }
+    let new = !path.exists();
     // Unreadable file: set it aside instead of overwriting it.
-    if bytes.is_some() { let _ = fs::rename(&path, path.with_extension("json.broken")); }
-    let mut c = Config { seen_version: env!("CARGO_PKG_VERSION").into(), ..Default::default() };
+    let free = !path.exists() || fs::rename(&path, path.with_extension("json.broken")).is_ok();
+    let mut c = Config { welcomed: !new, seen_version: env!("CARGO_PKG_VERSION").into(), ..Default::default() };
     // On its own thread: the shell sets COM up differently from the window thread.
     c.shared.pins = std::thread::spawn(apps::taskbar_pins).join().unwrap_or_default();
-    let _ = c.save();
+    // Still held: the settings in it are worth more than these.
+    if free { let _ = c.save(); }
     c
 }
 
@@ -342,6 +358,9 @@ pub fn check_rules() {
     assert_eq!((c.dock("A").size, c.dock("B").size), (96, 40));
     c.all_mut().for_each(|d| d.gap = 3);
     assert_eq!((c.dock("A").gap, c.dock("B").gap, c.dock("A").size, c.dock("B").size), (3, 3, 96, 40));
+    let mut later = c.clone();
+    later.dock_mut("A").folders.clear();
+    assert!(later.welcome("C", "A") && later.apps("C").folders.is_empty() && !later.welcome("B", "A") && later.apps("B").folders.len() == 1);
     c.same_apps = true;
     c.apps_mut("B").folders.clear();
     assert_eq!((c.apps("A").folders.len(), c.apps("B").folders.len(), c.dock("B").folders.len()), (0, 0, 1));

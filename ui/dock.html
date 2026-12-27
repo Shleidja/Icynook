@@ -13,7 +13,7 @@
   .right { justify-content: flex-end; align-items: center; } .right nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-end; }
   nav button { flex: none; position: relative; width: var(--s); height: var(--s); border-radius: var(--shape, 24%); color: #fff; }
   .bottom .split { margin-left: 16px; } .left .split, .right .split { margin-top: 16px; }
-  .split::before { content: ""; position: absolute; background: rgba(255,255,255,.45); box-shadow: 0 0 2px rgba(0,0,0,.35); }
+  .split::before { content: ""; position: absolute; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(20,22,31,.35), 0 0 2px rgba(0,0,0,.35); }
   .bottom .split::before { width: 1px; height: calc(var(--s) * .7); bottom: calc(var(--s) * .15); left: calc(-8px - var(--g) / 2); }
   .left .split::before, .right .split::before { height: 1px; width: calc(var(--s) * .7); top: calc(-8px - var(--g) / 2); left: 15%; }
   .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; box-shadow: 0 2px 6px rgba(8,10,24,.3); }
@@ -21,6 +21,8 @@
   .face.tile { background: var(--tile, #f7f6f9); color: var(--on-tile, #1c1b22); } .dark-tile { --tile: #23222b; --on-tile: #f5f4f9; } .accent-tile { --tile: var(--accent); --on-tile: var(--on-accent); }
   .none-tile { --tile: none; --on-tile: #fff; } .none-tile .face.tile { box-shadow: none; filter: drop-shadow(0 1px 3px rgba(8,10,24,.4)); } .none-tile .face.tile canvas { inset: 4%; width: 92%; height: 92%; }
   [data-symbols=white] .drawn { color: #fff; } [data-symbols=dark] .drawn { color: #14161f; } [data-symbols=accent] .drawn { color: var(--accent); }
+  /* Never white on white, nor black on black. */
+  [data-symbols=white] .white-tile .drawn { background: #23222b; } [data-symbols=dark] .dark-tile .drawn { background: #f7f6f9; } [data-symbols=accent] .accent-tile .drawn { color: var(--on-accent); }
   .face canvas { width: 100%; height: 100%; display: block; }
   .face.tile canvas { position: absolute; inset: 14%; width: 72%; height: 72%; }
   .face.bare { box-shadow: none; overflow: visible; } .face svg { width: 100%; height: 100%; display: block; }
@@ -29,7 +31,8 @@
   /* While its application opens. */
   .opening .face { animation: hop .7s cubic-bezier(.3,0,.7,1) infinite; } @keyframes hop { 45% { translate: var(--hop, 0 -22%); } 85%, 100% { translate: 0 0; } }
   .left { --hop: 22% 0; } .right { --hop: -22% 0; }
-  .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.7); }
+  .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: #e0567a; }
+  .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,31,.6), 0 0 3px rgba(0,0,0,.5); }
   .active .dot { width: 14px; }
   .bottom .dot { bottom: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
   .left .dot { left: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; } .right .dot { right: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; }
@@ -64,8 +67,8 @@
   let mouse = null, spot = 0, open = 0, away = 0, busy = false, last = '', hovered = null; // open: magnification, away: hiding, both 0 to 1
   let near = false, hideNow = true, timer = 0, told = null, seen = '', stay = 0; // stay: shown until then, after a change of settings
   // The groups of the bar beside the dock: their widths, and whether one of their menus is open.
-  let aside = { left: 0, right: 0, hold: false };
-  const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right; aside = m; if (!dock) return; if (moved) measure(); wake(); });
+  let aside = { left: 0, right: 0, band: 0, hold: false }, full = 0;
+  const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right || m.band !== aside.band; aside = m; if (!dock) return; if (moved) measure(); wake(); });
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
@@ -112,7 +115,8 @@
       }
       if (it.kind === 'music') draw(b.firstChild, it); // the cover changes with the track
       b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '');
-      if (it.count) settle(b); b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', n === first && n > 0);
+      if (it.count) settle(b);
+      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', n === first && n > 0); b.classList.toggle('update', it.kind === 'icy' && !!s.update && !cfg.bar);
       b.leaving = b.inert = false;
       return b;
     });
@@ -132,7 +136,8 @@
     nav.style.margin = vertical ? '' : `0 ${aside.right}px 0 ${aside.left}px`; // the whole is centred, not the dock alone
     // Too many icons for the screen: they all shrink rather than stick out.
     const n = s.items.length, split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
-    const room = (vertical ? innerHeight : innerWidth - aside.left - aside.right) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
+    const room = (vertical ? innerHeight - 2 * aside.band : innerWidth - aside.left - aside.right) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
+    full = Math.ceil(cfg.size * (n + spread * (cfg.zoom / 100 - 1)) + 2 * EDGE + 2 * cfg.padding + split + (n - 1) * cfg.gap);
     size = Math.min(cfg.size, Math.floor(room / (n + spread * (cfg.zoom / 100 - 1))));
     step = size + cfg.gap; influence = spread * step;
     for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
@@ -182,7 +187,7 @@
     hideViews();
     const shut = it.count ? [['close', it.count > 1 ? t('Close the {0} windows', it.count) : t('Close')]] : [];
     const choices = {
-      icy: () => [['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
+      icy: () => [...(dock.update ? [['updates', t('Install Icynook {0}', dock.update)]] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
       app: () => [...(it.right ? [] : [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')]]), ['new', it.count ? t('New window') : t('Open')],
         ...shut],
       search: () => [['open', t('Search')]],
@@ -274,7 +279,7 @@
     const rect = px(Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q;
     const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) }], zones: away === 1 ? [] : [px(l, t, d, b), ...more] }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
-    tell({ width: r.width, height: r.height, away, outlined: !!dock.outlined });
+    tell({ width: r.width, height: r.height, away, full: dock.cfg.position === 'bottom' ? full : 0, outlined: !!dock.outlined });
   }
   window.reposition = () => { last = ''; report(); };
 

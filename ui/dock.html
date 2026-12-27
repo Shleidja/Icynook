@@ -116,7 +116,7 @@
     sound: () => symbol(`<path transform="translate(4.8 4.8) scale(.6)" stroke-width="2.4" d="${speaker(dock.status.volume, dock.status.muted)}"/>`),
     display: () => symbol('<path d="M5 6.500h14V15H5zM9 18h6M12 15v3"/>'),
     background: () => symbol('<path d="M7.500 14l4.500-4.500 4.500 4.500"/>'),
-    date: () => { const d = new Date(), time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); return `<span class="when"><b>${time}</b>${dock.cfg.date_full ? `<small>${d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</small>` : ''}</span>`; },
+    date: () => { const d = new Date(), time = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); return `<span class="when"><strong>${time}</strong>${dock.cfg.date_full ? `<small>${d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}</small>` : ''}</span>`; },
   };
   const redraw = (all) => { if (dock && !document.hidden) for (const b of nav.children) { const it = item(b); if (it && it.kind !== 'app' && (all || it.kind === 'date')) draw(b.firstChild, it); } };
   setInterval(() => redraw(true), 10000);
@@ -210,7 +210,8 @@
   function cut(b) { for (const o of nav.children) o.classList.toggle('split', o === b); }
   nav.onpointerdown = (e) => {
     const b = nav.querySelector('.split');
-    if (e.target === nav && e.button === 0 && menu.hidden && b && Math.abs(along(e) - lineAt(b)) <= (SPLIT + dock.cfg.gap) / 2) drag = { b: null, from: along(e), moved: false };
+    // On the line itself, even where it is part of an icon: it wins over that icon.
+    if (e.button === 0 && menu.hidden && b && Math.abs(along(e) - lineAt(b)) <= (SPLIT + dock.cfg.gap) / 2) drag = { b: null, from: along(e), moved: false };
   };
   addEventListener('pointermove', (e) => {
     if (!drag || !drag.moved && Math.abs(along(e) - drag.from) < 8) return;

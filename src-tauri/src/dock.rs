@@ -26,7 +26,7 @@ const BAR_BAND: i32 = 760;
 const MARGIN: i32 = 8;
 /// Start of the label of the windows laid on the desktop.
 const WIDGETS: &str = "widgets-";
-const TRASH: &str = "shell:RecycleBinFolder";
+pub const TRASH: &str = "shell:RecycleBinFolder";
 pub const EXPLORER: &str = r"C:\Windows\explorer.exe";
 
 type Rect = (i32, i32, i32, i32);

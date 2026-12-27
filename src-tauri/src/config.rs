@@ -336,7 +336,8 @@ fn keep_top_bar(raw: &mut Value) {
             d.entry("edge").or_insert("top".into());
             d.entry("search").or_insert("right".into());
             // Up to 0.8.2, the search of the middle of the bar was always a field.
-            let middle = d.get("search") == Some(&"center".into());
+            // The one of the desktop too.
+            let middle = d.get("search").is_some_and(|p| p == "center" || p == "desktop");
             d.entry("search_field").or_insert(middle.into());
         }
     }

@@ -101,7 +101,7 @@
   /* As in the dock: the cover of the track, with the note until it comes and the pause over it, and a search as large as an icon. */
   #art { flex: none; position: relative; width: var(--art); height: var(--art); border-radius: 22%; display: grid; place-items: center; overflow: hidden; } #art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   #art svg { position: relative; } #art img + svg { display: none; } .paused #art img { filter: brightness(.5); } .paused #art img + svg { display: block; color: #fff; }
-  #art:has(img) { box-shadow: 0 1px 4px rgba(8,10,24,.35); } .note #art img { display: none; } .note #art img + svg { display: block; color: inherit; } .note #art:has(img) { box-shadow: none; } .low #search svg { width: calc(var(--art) * .68); height: calc(var(--art) * .68); }
+  #art:has(img) { box-shadow: 0 1px 4px rgba(8,10,24,.35); } .no-cover #art img { display: none; } .no-cover #art img + svg { display: block; color: inherit; } .no-cover #art:has(img) { box-shadow: none; } .low #search svg { width: calc(var(--art) * .68); height: calc(var(--art) * .68); }
   /* The width goes by steps: the dock hardly moves from one song to the next. */
   .low #music span { display: grid; width: 128px; transition: width .25s; text-align: left; line-height: 1.35; } .low #music b, .low #music small { overflow: hidden; text-overflow: ellipsis; } .low #music small::before { content: none; }
   /* Without an artist, a page of a browser for example, a long title takes both lines. */
@@ -605,7 +605,7 @@
     $('#sound path').setAttribute('d', speaker(volume, muted));
     $('#net').ariaLabel = $('#net').title = net ? `${net.name}, ${net.internet ? t('Connected') : t('No Internet access')}` : t('No connection');
     $('#sound').ariaLabel = $('#sound').title = volume === null ? t('no audio output') : muted ? t('sound muted') : t('volume {0}%', volume);
-    $('#search').classList.toggle('field', c.search_field); $('#music').classList.toggle('note', !c.cover);
+    $('#search').classList.toggle('field', c.search_field); $('#music').classList.toggle('no-cover', !c.cover);
     clock();
     // An open menu does not keep the commands of an application that is no longer in front.
     if (opened && !held(opened) && button(opened).hidden) close(); else if (MENUS[opened]) open(opened); else layout();

@@ -85,7 +85,9 @@ pub fn push(app: &AppHandle) {
         places.sort();
         places.dedup();
         let folders = places.into_iter().map(|f| { let name = s.names.entry(f.clone()).or_insert_with(|| apps::folder_name(&f)).clone(); Item::place(&f, name, "folder") }).collect::<Vec<_>>();
-        let list: Vec<Item> = s.known.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(Item::from).chain(folders).collect();
+        // Those two have their own place, and their icon in the drawing of the dock.
+        let own = [Item::place(dock::EXPLORER, i18n::t("File Explorer"), "explorer"), Item::place(dock::TRASH, i18n::t("Recycle Bin"), "trash")];
+        let list: Vec<Item> = s.known.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(Item::from).chain(folders).chain(own).collect();
         let candidates = json!(list);
         // Those of the start menu, offered since, can still be chosen.
         let before = s.items.insert(LABEL.into(), list);

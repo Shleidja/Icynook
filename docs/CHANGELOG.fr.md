@@ -1,5 +1,17 @@
 # Nouveautés
 
+## 0.8.3 — 27 décembre 2026
+
+- **Chaque icône où tu veux** : glisse n’importe quelle icône du dock à n’importe quelle place, les applications ouvertes, l’Explorateur, la Corbeille, la recherche et le trait compris. Une application qui n’était qu’ouverte reste alors dans le dock.
+- **L’heure, le son, le réseau, la luminosité et les applications en arrière-plan peuvent aller dans le dock**, et leurs panneaux s’ouvrent au-dessus de leur icône.
+- **Six rubriques de réglages** : Disposition, Éléments, Apparence, Menu Démarrer, Icy, Général. Dans Éléments, tout est sur un dessin de l’écran : un clic donne la place, le style et l’ordre.
+- **Des styles au choix** : la musique en symbole, pochette ou pochette et titre ; la recherche en loupe ou en champ ; la date avec ou sans le jour. Icy peut aller à droite ou dans le dock.
+- **Dock sur un côté** : toujours possible, au milieu du bord, dans Disposition > Plus d’options.
+- **Touche Windows en jeu** : sur une application en plein écran, la touche Windows et le raccourci de recherche affichent le dock, la barre et le menu d’Icynook, qui repartent quand tu reviens au jeu.
+- **Météo** : toujours douze heures, avec une marque là où commence le lendemain.
+- **Recherche du bureau** : elle s’ouvre sur son champ, et les widgets suivent le fond transparent ou plein.
+- **Finitions** : panneau du son plus régulier, textes grisés plus lisibles, liste des fenêtres à partir de sept, menu Démarrer qui dit quand il est vide.
+
 ## 0.8.2 — 27 décembre 2026
 
 - **Tout se place sur un dessin** : dans Réglages > Barre, glisse la recherche, la musique, le réseau, le son, la date… à gauche, à droite, dans le dock, sur le bureau ou hors de vue, et dans l'ordre que tu veux. Un clic donne les mêmes choix en liste.

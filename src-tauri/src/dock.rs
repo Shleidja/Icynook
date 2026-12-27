@@ -151,6 +151,13 @@ pub fn apply(app: &AppHandle) {
     let gone: Vec<Screen> = {
         let mut s = docks.get();
         let old = mem::replace(&mut s.screens, now.clone());
+        let main = now.iter().find(|x| (x.rect.0, x.rect.1) == (0, 0)).map(|x| x.id.clone()).unwrap_or_default();
+        let mut news = false;
+        for n in &now {
+            // Those there from the start keep following the shared settings, as before.
+            if old.is_empty() || old.iter().any(|o| o.id == n.id) { s.cfg.keep(&n.id) } else { news |= s.cfg.welcome(&n.id, &main) }
+        }
+        if news { let _ = s.cfg.save(); }
         old.into_iter().filter(|o| !now.iter().any(|n| n.label == o.label)).collect()
     };
     for label in gone.into_iter().flat_map(|s| [s.label, s.bar]) {
@@ -351,8 +358,9 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     // File Explorer belongs on the right, with the folders.
     let explorer: Vec<&apps::Win> = here.iter().filter(|w| w.exe.eq_ignore_ascii_case(EXPLORER)).copied().collect();
     used.extend(explorer.iter().map(|w| w.hwnd));
-    let mut list: Vec<Item> = cfg.apps(&screen.id).pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(EXPLORER)).map(|p| {
-        let mine: Vec<isize> = here.iter().filter(|w| apps::same_app(&p.exe, &w.exe)).map(|w| w.hwnd).collect();
+    let pins: Vec<&Pin> = cfg.apps(&screen.id).pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(EXPLORER)).collect();
+    let mut list: Vec<Item> = pins.iter().enumerate().map(|(n, &p)| {
+        let mine: Vec<isize> = here.iter().filter(|w| apps::owner(&pins, &w.exe) == Some(n)).map(|w| w.hwnd).collect();
         used.extend(mine.iter().copied());
         Item { count: mine.len(), active: mine.contains(&front), windows: mine, ..p.into() }
     }).collect();

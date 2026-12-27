@@ -1,6 +1,6 @@
 //! Applications: open windows, icons, launching.
 use crate::{config::Pin, settings, shell};
-use std::{collections::HashMap, ffi::c_void, fs, mem, path::Path};
+use std::{collections::HashMap, ffi::c_void, fs, io, mem, path::{Path, PathBuf}};
 use windows::{
     core::{Interface, BOOL, HSTRING, PCWSTR, PWSTR},
     Win32::{
@@ -194,17 +194,29 @@ pub fn foreground() -> isize {
 }
 
 /// Does the window of `exe` belong to the pinned application `pin`?
-/// Same path, or folder of the pin: Discord and GitHub Desktop change subfolder with every version.
+/// Same path, or a subfolder of the pin: Discord and GitHub Desktop change subfolder with every version.
+/// A program right next to it is another application, as Word and Excel are.
 pub fn same_app(pin: &str, exe: &str) -> bool {
     let (pin, exe) = (pin.to_lowercase(), exe.to_lowercase());
     if pin == exe { return true }
-    if pin.is_empty() || pin.starts_with("shell:") || exe.starts_with("shell:") { return false }
+    let Some(own) = pin.strip_suffix(".exe") else { return false };
     let Some(dir) = Path::new(&pin).parent().and_then(Path::to_str) else { return false };
     // Folders shared by several applications: being neighbours proves nothing there.
     let depth = dir.split('\\').count();
-    if depth < 3 || dir.starts_with("c:\\windows") { return false }
+    if depth < 3 || dir.starts_with("c:\\windows") || ["\\desktop", "\\downloads", "\\documents"].iter().any(|d| dir.ends_with(d)) { return false }
+    let Some(rest) = exe.strip_prefix(&format!("{dir}\\")) else { return false };
     // Steam games live under Steam, but they are other applications.
-    exe.strip_prefix(&format!("{dir}\\")).is_some_and(|rest| !rest.starts_with("steamapps\\"))
+    if rest.contains('\\') { return !rest.starts_with("steamapps\\") }
+    // soffice.bin holds the windows of LibreOffice, and "Battle.net Launcher.exe" opens "Battle.net.exe".
+    rest.strip_suffix(".exe").is_none_or(|name| own.strip_suffix(" launcher") == Some(format!("{dir}\\{name}").as_str()))
+}
+
+/// The pin a window belongs to: the program itself first. One window never counts under two icons.
+pub fn owner(pins: &[&Pin], exe: &str) -> Option<usize> {
+    let first = |test: &dyn Fn(&str) -> bool| pins.iter().position(|p| test(&p.exe));
+    // A web application is pinned as chrome_proxy.exe, and the browser itself shows its window.
+    let proxy = |p: &str| p.to_lowercase().strip_suffix("_proxy.exe").is_some_and(|own| exe.eq_ignore_ascii_case(&format!("{own}.exe")));
+    first(&|p| p.eq_ignore_ascii_case(exe)).or_else(|| first(&|p| same_app(p, exe))).or_else(|| first(&proxy))
 }
 
 fn item(path: &str) -> windows::core::Result<IShellItem2> {
@@ -281,10 +293,24 @@ pub fn pin_of(p: &Path) -> Option<Pin> {
     let exe = link_target(p).ok()?;
     let to = shell::data_dir().ok()?.join("shortcuts");
     let _ = fs::create_dir_all(&to);
-    let copy = to.join(p.file_name()?);
-    fs::copy(p, &copy).ok()?;
+    let copy = kept_copy(p, &to).ok()?;
     let name = if exe.to_lowercase().ends_with("\\explorer.exe") { "Explorer".into() } else { p.file_stem()?.to_string_lossy().replace('\u{2024}', ".") };
     Some(Pin { name, launch: copy.to_string_lossy().into_owned(), exe })
+}
+
+/// A copy of this shortcut. Another one may have the same name: it stays, and this one takes a number.
+fn kept_copy(from: &Path, dir: &Path) -> io::Result<PathBuf> {
+    let (bytes, stem) = (fs::read(from)?, from.file_stem().unwrap_or_default().to_string_lossy());
+    let mut n = 1;
+    loop {
+        let to = dir.join(if n == 1 { format!("{stem}.lnk") } else { format!("{stem} ({n}).lnk") });
+        match fs::read(&to) {
+            Ok(b) if b == bytes => return Ok(to),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => { fs::write(&to, &bytes)?; return Ok(to) }
+            Ok(_) => n += 1,
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 /// The list of the taskbar: shell items, each after a zero and its length, up to 0xFF.
@@ -345,6 +371,26 @@ pub fn check_rules() {
     assert!(pinned_items(&[0, 4, 0, 0, 0, 9, 0, 7, 7, 0xFF]).is_empty()); // a part larger than its item
     let pin = |exe: &str| Pin { name: exe.into(), launch: exe.into(), exe: exe.into() };
     assert_eq!(merged(vec![pin("b.exe"), pin("a.exe")], vec![pin("a.exe"), pin("c.exe")]), [pin("b.exe"), pin("a.exe"), pin("c.exe")]);
+    // Word taken over from Windows does not chase Excel away, and does not collect its windows.
+    let (word, excel) = (pin(r"C:\P\Office\WINWORD.EXE"), pin(r"C:\P\Office\EXCEL.EXE"));
+    assert_eq!(merged(vec![word.clone()], vec![excel.clone()]), [word.clone(), excel.clone()]);
+    assert_eq!((owner(&[&word, &excel], &excel.exe), owner(&[&word], &excel.exe)), (Some(1), None));
+    let (chrome, web) = (pin(r"C:\P\Chrome\chrome.exe"), pin(r"C:\P\Chrome\chrome_proxy.exe"));
+    assert_eq!((owner(&[&web, &chrome], &chrome.exe), owner(&[&web], &chrome.exe), merged(vec![web.clone()], vec![chrome.clone()]).len()), (Some(1), Some(0), 2));
+    // An application kept by its folder of the day is still the one of Windows.
+    assert_eq!(merged(vec![pin(r"C:\U\a\Discord\Update.exe")], vec![pin(r"C:\U\a\Discord\app-1.0.9\Discord.exe")]).len(), 1);
+}
+
+/// Writes in a temporary folder, unlike the other checks.
+pub fn check_copies() -> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("icynook-check-{}", std::process::id()));
+    let (a, b, to) = (dir.join("a"), dir.join("b"), dir.join("to"));
+    for d in [&a, &b, &to] { fs::create_dir_all(d)? }
+    fs::write(a.join("Chrome.lnk"), b"work")?;
+    fs::write(b.join("Chrome.lnk"), b"home")?;
+    let (first, second, again) = (kept_copy(&a.join("Chrome.lnk"), &to)?, kept_copy(&b.join("Chrome.lnk"), &to)?, kept_copy(&a.join("Chrome.lnk"), &to)?);
+    assert!(first != second && again == first && fs::read(&first)? == b"work");
+    fs::remove_dir_all(dir)
 }
 
 pub fn launch(target: &str) -> Result<(), String> { run(target, windows::core::w!("open")) }

@@ -76,6 +76,7 @@
     gaming: { size: 44, zoom: 115, neighbours: 0, position: 'bottom', opacity: 30, auto_hide: true, bar: false },
   };
   const ACCENTS = ['#2f62b5', '#b0405a', '#2f6f55', '#7a4fa8', '#9a5418'];
+  let took = null; // what the last import from Windows did
   let s = null, tab = 'layout', screen_ = null, shape = '', followers = [];
 
   // Settings go to one screen, or to all of them. Read for all, a value may not be the same everywhere.
@@ -267,7 +268,11 @@
       ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []),
       row(t('Kept in the dock'), t('Click to add or remove, drag to reorder (keyboard: Alt and arrow keys). A missing application shows up here as soon as you open it.')),
       keepGrid('app', 'pins', 'set_pins', 'keys'),
-      row(t('Pinned in Windows'), t('Takes over the applications of the Windows taskbar, in the same order. Yours stay after them.'), el('button', { className: 'button', textContent: t('Take over'), onclick: async () => { for (const screen of s.same_apps ? [main()] : ids()) await run('take_pins', { screen }); } })),
+      row(t('Pinned in Windows'), () => took ?? t('Takes over the applications of the Windows taskbar, in the same order. Yours stay after them.'), el('button', { className: 'button', textContent: t('Take over'), onclick: async () => {
+        let n = 0;
+        try { for (const screen of s.same_apps ? [main()] : ids()) n = await invoke('take_pins', { screen }); alertBox.textContent = ''; } catch (e) { alertBox.textContent = t('Setting refused: {0}', e); return; }
+        took = n ? t('Taken over: {0}', n) : t('No application pinned in the taskbar was found'); follow_(); setTimeout(() => { took = null; follow_(); }, 6000);
+      } })),
       row(t('Folders'), t('Between File Explorer and the Recycle Bin, which are always there'), el('button', { className: 'button', textContent: t('Other folder…'), onclick: () => run('add_folder', { screen: screen_ === '*' ? main() : screen_ }) })),
       keepGrid('folder', 'folders', 'set_folders', 'list')]],
     look: [() => t('Appearance'), false, () => {

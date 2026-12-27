@@ -46,6 +46,8 @@ LOCALES.fr = {
   "Pinned in Windows": "Épinglées dans Windows",
   "Takes over the applications of the Windows taskbar, in the same order. Yours stay after them.": "Reprend les applications de la barre des tâches de Windows, dans le même ordre. Les tiennes restent à la suite.",
   "Take over": "Reprendre",
+  "Taken over: {0}": "Applications reprises : {0}",
+  "No application pinned in the taskbar was found": "Aucune application épinglée trouvée dans la barre des tâches",
   "Symbol size": "Taille des symboles",
   "Dock, bar and menus": "Dock, barre et menus",
   "The menu extends the glass": "Le menu prolonge le verre",

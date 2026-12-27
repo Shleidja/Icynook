@@ -134,17 +134,21 @@ pub fn set_options(app: AppHandle, screen: Option<String>, values: Map<String, V
 #[tauri::command]
 pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(), String> {
     known_screen(&app, &screen)?;
-    let known = app.state::<Docks>().get().known.clone();
+    // Those of this dock first: another shortcut may open the same application differently.
+    let known: Vec<Pin> = { let d = app.state::<Docks>(); let s = d.get(); s.cfg.apps(&screen).pins.iter().chain(&s.known).cloned().collect() };
     let pins = keys.iter().map(|c| known.iter().find(|p| p.exe == *c).cloned()).collect::<Option<Vec<_>>>().ok_or_else(|| i18n::t("unknown application"))?;
     dock::update(&app, |c| { c.apps_mut(&screen).pins = pins; Ok(()) })
 }
 
 /// Takes over the applications pinned in Windows, in their order. The other ones of the dock stay, after them.
+/// Returns how many Windows has.
 #[tauri::command]
-pub async fn take_pins(app: AppHandle, screen: String) -> Result<(), String> {
+pub async fn take_pins(app: AppHandle, screen: String) -> Result<usize, String> {
     known_screen(&app, &screen)?;
     let pins = apps::taskbar_pins();
-    dock::update(&app, |c| { let d = c.apps_mut(&screen); d.pins = apps::merged(pins, std::mem::take(&mut d.pins)); Ok(()) })
+    let n = pins.len();
+    if n > 0 { dock::update(&app, |c| { let d = c.apps_mut(&screen); d.pins = apps::merged(pins, std::mem::take(&mut d.pins)); Ok(()) })? }
+    Ok(n)
 }
 
 /// The folders on the right of the dock, in order. A new one comes from the page's list or from the Windows picker.

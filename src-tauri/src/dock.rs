@@ -393,12 +393,12 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     }
     others.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.key.cmp(&b.key)));
     list.append(&mut others);
-    let apps_end = list.len();
-    if let Some(t) = track.filter(|_| cfg.dock(&screen.id).music == Place::Dock) {
+    let (apps_end, own) = (list.len(), cfg.dock(&screen.id));
+    if let Some(t) = track.filter(|_| own.music == Place::Dock) {
         let name = if t.artist.is_empty() { t.title.clone() } else { format!("{}, {}", t.title, t.artist) };
         list.push(Item { active: t.playing, ..Item::place("music", name, "music") });
     }
-    if cfg.dock(&screen.id).search == Place::Dock { list.push(Item::place("search", i18n::t("Search"), "search")) }
+    if own.search == Place::Dock { list.insert(if own.search_first() { apps_end } else { list.len() }, Item::place("search", i18n::t("Search"), "search")) }
     // A folder of the dock keeps its own windows, File Explorer has the other ones.
     let kept = cfg.apps(&screen.id);
     let place = |key: &str, name: String, kind| {

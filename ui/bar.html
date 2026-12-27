@@ -537,9 +537,9 @@
   const balance = $('#balance');
   let dimmable = false, arranged = '';
   function arrange() {
-    const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, ...PLACED.map((k) => c[k])]);
+    const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, c.order, ...PLACED.map((k) => c[k])]);
     // Moved only on change: a button that moves loses the mouse.
-    if (sign !== arranged) { arranged = sign; for (const k of PLACED) homes[c[k]]?.append($('#' + k), ...(k === 'search' ? [$('#field')] : [])); }
+    if (sign !== arranged) { arranged = sign; for (const k of c.order ? c.order.split(' ') : PLACED) homes[c[k]]?.append($('#' + k), ...(k === 'search' ? [$('#field')] : [])); }
     for (const k of PLACED) $('#' + k).hidden = !homes[c[k]] || k === 'music' && !s.status.music || k === 'display' && !dimmable;
     const wide = $('#search').offsetWidth, on = opened === 'search' && inBar('search');
     $('#field').hidden = !on; $('#search').hidden ||= on;

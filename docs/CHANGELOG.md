@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 — 27 December 2026
+
+- **Nothing darkens the bar any more**: menus and panels open next to it, and the glass keeps its opacity.
+- **The same glass** for the panels, the right-click menus, the window previews and the names of the icons.
+- **Right-click menus in one order**: open, then the dock, then close, empty or quit last, in red. The elements of the dock and of the bar have Settings and Remove, and the dock itself has its settings.
+- **One look**: the same hover, three corner sizes, one colour for what is new, the same switches.
+- **The drawing of the Elements tab stays on one line.**
+- **Fewer settings**: colour of the symbols, animations, magnified neighbours, spaces and corners of the dock, presets, dock on a side, menus, shape of the top bar and the title bar prototype are gone. What you had chosen stays in use.
+
 ## 0.12.0 — 27 December 2026
 
 - **Background applications have their own button**, placed like the network or the sound. If they were listed under the date, the button now sits where the date is.

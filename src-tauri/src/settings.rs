@@ -280,22 +280,3 @@ pub fn write_startup(on: bool) -> io::Result<()> {
     };
     if r == 0 || (!on && r == 2) { Ok(()) } else { Err(io::Error::from_raw_os_error(r as i32)) }
 }
-
-/// Keeps settings under a name. Only values the settings accept.
-#[tauri::command]
-pub fn save_preset(app: AppHandle, name: String, preset: config::Preset) -> Result<(), String> {
-    let name: String = name.trim().chars().take(40).collect();
-    if name.is_empty() { return Err(i18n::t("a name is needed")) }
-    config::patched(&config::DockCfg::default(), &preset.dock)?;
-    config::patched(&config::Config::default(), &preset.look)?;
-    dock::update(&app, |c| {
-        if c.presets.len() >= 20 && !c.presets.contains_key(&name) { return Err(i18n::t("20 presets at most: delete one first")) }
-        c.presets.insert(name, preset);
-        Ok(())
-    })
-}
-
-#[tauri::command]
-pub fn delete_preset(app: AppHandle, name: String) -> Result<(), String> {
-    dock::update(&app, |c| { c.presets.remove(&name); Ok(()) })
-}

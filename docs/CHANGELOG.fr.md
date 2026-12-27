@@ -1,5 +1,14 @@
 # Nouveautés
 
+## 0.13.0 — 27 décembre 2026
+
+- **Plus rien n’assombrit la barre** : les menus et panneaux s’ouvrent à côté, et le verre garde son opacité.
+- **Le même verre** pour les panneaux, les clics droits, les aperçus de fenêtres et les noms des icônes.
+- **Les clics droits dans le même ordre** : ouvrir, puis le dock, puis fermer, vider ou quitter tout en bas, en rouge. Les éléments du dock et de la barre ont « Réglages » et « Retirer », et le dock lui-même a ses réglages.
+- **Une seule apparence** : le même survol, trois arrondis, une couleur pour le nouveau, les mêmes interrupteurs.
+- **Le dessin de l’onglet Éléments tient sur une ligne.**
+- **Moins de réglages** : couleur des symboles, animations, voisines agrandies, espaces et arrondi du dock, ambiances, dock sur un côté, menus, forme de la barre du haut et le prototype des barres de titre ne sont plus là. Ce que tu avais choisi reste appliqué.
+
 ## 0.12.0 — 27 décembre 2026
 
 - **Les applis en arrière-plan ont leur propre bouton**, qui se place comme le réseau ou le son. Si elles étaient sous la date, le bouton est maintenant là où est la date.

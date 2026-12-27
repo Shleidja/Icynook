@@ -16,8 +16,6 @@
   :is(.dark, .clear)[data-symbols=dark] header { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 2px #fff; } :is(.dark, .clear)[data-symbols=dark] header svg { filter: drop-shadow(0 0 1.5px #fff); }
   .island { display: flex; align-items: center; gap: 2px; padding: 3px; box-sizing: border-box; height: var(--h); border-radius: var(--r); }
   .floating .island { box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear .floating .island { box-shadow: none; }
-  /* While a joined menu is open, the island and the menu are one shape: no rim between them. */
-  .island.joined, .full.opened header { --ink: var(--text) !important; text-shadow: none; box-shadow: none !important; color: var(--ink); } .island.joined svg { filter: none; }
   header button { position: relative; height: calc(var(--h) - 6px); padding: 0 10px; border-radius: calc(var(--r) - 3px); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   /* Clicks at the very top of the screen count too. */
   header button::before { content: ""; position: absolute; inset: calc(-3px - var(--m)) 0 -3px; }
@@ -27,7 +25,7 @@
   .fused header { left: var(--from-left); right: var(--from-right); } .fused #middle { display: none; }
   header svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #logo { padding: 0 6px; } #logo svg { width: calc(min(var(--h) - 6px, var(--icon) + 14px)); height: calc(min(var(--h) - 6px, var(--icon) + 14px)); stroke: none; filter: none; }
-  #logo.update::after { content: ""; position: absolute; top: 3px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #e0567a; }
+  #logo.update::after { content: ""; position: absolute; top: 3px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--alert); }
   #app { font-weight: 700; max-width: 280px; } #app span { overflow: hidden; text-overflow: ellipsis; }
   #date { font-variant-numeric: tabular-nums; }
   menu { position: fixed; font-size: 13px; }
@@ -58,27 +56,25 @@
   .panel.start { width: 584px; padding: 20px 0 0; overflow: hidden; } .panel.search { width: 640px; padding: 0; overflow: hidden; } .panel.search.under { width: 520px; } .under .found { border: 0; padding: 4px 8px 10px; }
   .start .head, .start footer { position: static; height: auto; display: flex; align-items: center; justify-content: space-between; color: inherit; }
   .start .head { padding: 0 20px 12px 24px; gap: 10px; } .start h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
-  .panel .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); } .panel .tabs button { height: 30px; border-radius: 7px; } .panel .tabs [aria-pressed=true] { background: var(--selected); }
+  .panel .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--well); } .panel .tabs button { height: 30px; border-radius: 8px; } .panel .tabs [aria-pressed=true] { background: var(--selected); }
   .start .apps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 4px 16px 16px; height: 288px; align-content: start; overflow-y: auto; scrollbar-width: thin; }
-  .start .apps .none { grid-column: 1 / -1; padding: 24px 8px; text-align: center; color: var(--muted); } .start .apps > div { position: relative; } .start .apps .app { width: 100%; height: 92px; padding: 0 4px; border-radius: 12px; flex-direction: column; font-size: 12px; font-weight: 400; } .apps .app img, .apps .app i { width: 44px; height: 44px; } .apps .app span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .start .apps .none { grid-column: 1 / -1; padding: 24px 8px; text-align: center; color: var(--muted); } .start .apps > div { position: relative; } .start .apps .app { width: 100%; height: 92px; padding: 0 4px; border-radius: 14px; flex-direction: column; font-size: 12px; font-weight: 400; } .apps .app img, .apps .app i { width: 44px; height: 44px; } .apps .app span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .start .apps .keep { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; opacity: 0; } .keep svg { width: 14px; height: 14px; } .start .apps > div:hover .keep, .keep:focus-visible { opacity: 1; } .keep[aria-pressed=true] svg { fill: currentColor; }
   .start footer { padding: 10px 16px; background: var(--well); } .start footer > div { display: flex; gap: 2px; } .start footer button { height: 44px; min-width: 44px; } .start footer .sure { background: var(--accent); color: var(--on-accent); }
   .search label { height: 60px; padding: 0 22px; display: flex; align-items: center; gap: 14px; } .search input { height: 40px; border: 0; outline: 0; background: none; color: inherit; font: 19px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; user-select: text; }
   .search .found { padding: 0 12px 14px; border-top: 1px solid var(--line); max-height: calc(100vh - var(--h) - 130px); overflow-y: auto; scrollbar-width: none; } .search h3 { margin: 0; padding: 12px 12px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .panel.search .found button { width: 100%; height: 46px; padding: 0 12px; gap: 12px; justify-content: start; font-size: 14px; } .found button[aria-selected=true] { background: var(--hover); }
   .found img, .found i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; } .found i { border-radius: 8px; background: var(--accent); color: var(--on-accent); } .found i.wait { background: var(--well); } .found b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: left; } .found small { max-width: 45%; overflow: hidden; text-overflow: ellipsis; direction: rtl; color: var(--muted); }
-  #date.news::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--rim); }
+  #date.news::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 1.5px var(--rim); }
   /* Network, screens, calendar and notifications. */
   .panel.date { width: 372px; max-height: 75vh; } .panel.background { width: 288px; } .panel.background .tray { margin: 0 -4px; } .panel h2 { margin: 0; font-size: 15px; font-weight: 600; flex: 1; }
   .panel .line > svg { flex: none; } .panel .line > b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .panel .line small { color: var(--muted); font-size: 13px; }
-  .panel input[type=checkbox] { appearance: none; flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: #767a8a; transition: background .2s; } .panel input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .2s; }
-  .panel input[type=checkbox]:checked { background: var(--accent); } .panel input[type=checkbox]:checked::after { left: 21px; }
   .notes { max-height: 200px; overflow-y: auto; scrollbar-width: thin; } .panel .note { display: flex; align-items: center; } .panel .note .open { flex: 1; min-width: 0; height: auto; padding: 8px 0 8px 4px; gap: 12px; justify-content: start; text-align: left; font-weight: 400; } .note img, .note i { flex: none; width: 34px; height: 34px; } .note div { min-width: 0; } .note b, .note span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .note b { font-weight: 600; } .note span { color: var(--muted); }
   .panel .square { width: 34px; padding: 0; } .panel .rule { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
-  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 10px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--mark); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--mark), inset 0 0 0 3.5px var(--on-accent); }
-  .tray { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -4px 0; } .panel .tray button { width: 40px; height: 40px; padding: 0; border-radius: 12px; } .tray img, .tray i { width: 24px; height: 24px; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 8px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--mark); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--mark), inset 0 0 0 3.5px var(--on-accent); }
+  .tray { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -4px 0; } .panel .tray button { width: 40px; height: 40px; padding: 0; border-radius: 14px; } .tray img, .tray i { width: 24px; height: 24px; }
   .panel .networks { max-height: 264px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; } .panel .networks > button { width: 100%; height: 42px; padding: 0 8px; gap: 12px; justify-content: start; font-weight: 400; } .networks b { flex: 1; text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .networks small { color: var(--muted); font-size: 13px; } .networks .lock { width: 14px; height: 14px; opacity: .7; } svg .weak { opacity: .35; }
-  .networks form { display: flex; gap: 8px; padding: 2px 8px 10px 40px; flex-wrap: wrap; animation: settle .22s; } .networks form input { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--well); color: inherit; font: inherit; user-select: text; } .networks form small { width: 100%; }
+  .networks form { display: flex; gap: 8px; padding: 2px 8px 10px 40px; flex-wrap: wrap; animation: settle .22s; } .networks form input { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--well); color: inherit; font: inherit; user-select: text; } .networks form small { width: 100%; }
   /* The weather: one line, then the next hours and days. */
   .panel .weather { width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; height: 44px; text-align: left; } .panel .weather small { font-variant-numeric: tabular-nums; } .panel .weather .chevron { width: 14px; height: 14px; opacity: .7; }
   .panel svg.sky { flex: none; width: 22px; height: 22px; stroke-width: 1.8; } .sky .sun { stroke: #b86e00; } .sky .drop { stroke: #2b74c9; } .dark .sky .sun { stroke: #ffc34d; } .dark .sky .drop { stroke: #7ab8ff; }
@@ -91,16 +87,16 @@
   .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
   .panel button:hover { background: var(--hover); color: inherit; } .panel button.main, .panel button.main:hover { background: var(--accent); color: var(--on-accent); } .panel button.use { background: var(--well); } .panel button.use:hover { background: var(--hover); }
   .panel svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .panel .solid-icon { fill: currentColor; stroke: none; width: 24px; height: 24px; }
-  .panel input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); }
+  .panel input[type=range] { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--mark); }
   .panel .line { display: flex; align-items: center; gap: 12px; min-height: 44px; } .panel .line b { flex: 1; font-weight: 600; }
   .panel .line span { width: 92px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; overflow-wrap: anywhere; } .panel .line .time { width: auto; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); } .panel .line output { width: 28px; flex: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
   .panel .line .mute { width: 34px; padding: 0; } .panel .line .room { flex: none; width: 34px; } .mute img { width: 26px; height: 26px; } .panel .line > :is(.mute, span, input, output) { transition: opacity .2s, filter .2s; } .panel .off > :is(.mute, input) { opacity: .4; filter: grayscale(1); } .panel .off > :is(span, output) { color: var(--muted); } .panel .off output svg { width: 18px; height: 18px; display: block; margin-left: auto; }
   .panel .master { margin: 6px -8px 10px; padding: 4px 8px; border-radius: 14px; background: var(--well); } .panel .master span { width: auto; display: block; white-space: nowrap; font-weight: 600; } .panel h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
   .panel .line:not(:first-child).out { margin-top: 10px; } .panel .to { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px 46px; } .panel .to button { background: var(--well); }
   .panel .link { width: 100%; justify-content: start; margin-top: 8px; }
-  .panel .track { display: flex; gap: 16px; align-items: center; } .track img, .track i { flex: none; width: 104px; height: 104px; border-radius: 16px; object-fit: cover; background: var(--well); display: grid; place-items: center; font: 40px sans-serif; }
+  .panel .track { display: flex; gap: 16px; align-items: center; } .track img, .track i { flex: none; width: 104px; height: 104px; border-radius: 14px; object-fit: cover; background: var(--well); display: grid; place-items: center; font: 40px sans-serif; }
   .track div { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; } .track b { font-size: 17px; line-height: 22px; font-weight: 600; } .track b, .track span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .track span { color: var(--muted); }
-  .panel .keys { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; } .panel .keys button { width: 46px; height: 46px; border-radius: 14px; } .panel .keys .main { width: 56px; height: 56px; border-radius: 18px; } .keys button:disabled { opacity: .35; }
+  .panel .keys { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; } .panel .keys button { width: 46px; height: 46px; border-radius: 14px; } .panel .keys .main { width: 56px; height: 56px; border-radius: 20px; } .keys button:disabled { opacity: .35; }
   #music span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; } #music b { font-weight: 600; } #music small { font-size: inherit; opacity: .75; } #music small:not(:empty)::before { content: " · "; }
   /* As in the dock: the cover of the track, with the note until it comes and the pause over it, and a search as large as an icon. */
   #art { flex: none; position: relative; width: var(--art); height: var(--art); border-radius: 22%; display: grid; place-items: center; overflow: hidden; } #art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -110,9 +106,6 @@
   .low #music span { display: grid; width: 128px; transition: width .25s; text-align: left; line-height: 1.35; } .low #music b, .low #music small { overflow: hidden; text-overflow: ellipsis; } .low #music small::before { content: none; }
   /* Without an artist, a page of a browser for example, a long title takes both lines. */
   .low #music .alone b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .detached menu { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rim), 0 12px 32px rgba(8,12,28,.35); }
-  .ear { position: fixed; width: 14px; height: 14px; background: rgba(244,246,251,.87); } .dark .ear { background: rgba(31,30,39,.87); }
-  .solid .ear { background: #f4f6fb; } .solid.dark .ear { background: #1f1e27; }
 </style>
 <body class="floating">
 <i id="sheet" hidden></i>
@@ -136,7 +129,6 @@
   <i id="balance"></i>
 </header>
 <menu hidden></menu>
-<i class="ear" hidden></i><i class="ear" hidden></i>
 <script src="common.js"></script>
 <script src="locales/fr.js"></script>
 <script src="icons.js"></script>
@@ -144,17 +136,20 @@
 <script src="symbols.js"></script>
 <script src="search.js"></script>
 <script>
-  const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')];
-  const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
+  const menu = $('menu'), all = [...document.querySelectorAll('.island')];
+  const ROUND = 14, OPEN = .87; // radius of the menus, their opacity
   const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
-  let s = null, opened = null, drawn = null, asked = null, shown = '', feeding = 0, grown = 1, tall = 0, rolling = false, timer = 0, last = ''; // of the drawn menu: how far it is open, and its height right now
+  let s = null, opened = null, drawn = null, asked = null, shown = '', feeding = 0, grown = 1, rolling = false, timer = 0, last = ''; // of the drawn menu: how far it is open
 
-  // An entry: [action, text, shortcut]. null separates two groups.
+  // An entry: [action, text, shortcut]. null separates two groups. An action may be a function of the page.
+  let target = null; // the element that was right-clicked
   const MENUS = {
-    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ...($('#background').hidden ? [['tray', t('Show notification icons')]] : []), null,
+    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['start', t('Start menu')], ['search', t('Search')], ...($('#background').hidden ? [['tray', t('Show notification icons')]] : []), null, ['settings', t('Icynook settings')], null,
       ['windows', t('Back to Windows'), t('Ctrl+Alt+Shift+M').replace(/M$/, s.look.emergency)], ['quit', t('Quit Icynook')]],
     app: () => [['new', t('New window')], ['hide', t('Hide {0}', s.app)], null, ['close-all', s.windows > 1 ? t('Close the {0} windows', s.windows) : t('Close {0}', s.app)]],
     window: () => [['minimize', t('Minimise')], ['maximize', s.maximized ? t('Restore') : t('Maximise')], null, ['close', t('Close the window')]],
+    context: () => { const id = target, music = (action) => () => invoke('music_action', { action }).catch(console.error); return [[() => open(id), t('Open')],
+      ...(id === 'music' ? [[music('toggle'), s.status.music?.playing ? t('Pause') : t('Play')], [music('previous'), t('Previous')], [music('next'), t('Next')]] : []), null, ['element-settings', t('Settings…')], ['hide:' + id, t('Remove from the bar')]]; },
   };
 
   const drawing = (d, className = '') => { const n = el('i'); n.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="${className}"><path d="${d}"/></svg>`; return n.firstChild; };
@@ -414,7 +409,7 @@
   const LIVE = ['sound', 'music', 'net', 'background', 'date'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
   const ASKS = { search: 'start', background: 'date' }; // the command that fills a panel, when it is not its own name
   /** The button a menu or panel hangs from. The start menu hangs from Icy. */
-  const button = (id) => $('#' + (id === 'start' ? 'logo' : id === 'search' && !$('#field').hidden ? 'field' : id));
+  const button = (id) => $('#' + (id === 'context' ? target : id === 'start' ? 'logo' : id === 'search' && !$('#field').hidden ? 'field' : id));
   /** Whether this element has a place in the bar. */
   const inBar = (id) => s.cfg.bar && ['left', 'center', 'right'].includes(s.cfg[id]);
   /** Called by the application: a shortcut, the dock or a menu asks for a panel. */
@@ -479,9 +474,9 @@
     opened = drawn = id; arrange(); button(id).ariaExpanded = true;
     menu.className = `${PANELS[id] ? `panel ${id}` : ''} ${id === 'search' && inBar('search') ? 'under' : ''} ${other ? 'fresh' : ''}`; clearTimeout(open.timer); open.timer = setTimeout(() => menu.classList.remove('fresh'), 300);
     if (PANELS[id]) { shown = JSON.stringify(data); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = 0; if (LIVE.includes(id)) feeding = setTimeout(() => feed(id), 1000); }
-    else menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { onclick: () => act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
+    else menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { className: ['quit', 'close', 'close-all'].includes(c[0]) ? 'danger' : '', onclick: () => typeof c[0] === 'function' ? (close(), c[0]()) : act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
     menu.hidden = false;
-    if (fresh) grown = tall = 0;
+    if (fresh) grown = 0;
     unroll();
   }
   const unrolling = pace(.3), leaving = pace(.25);
@@ -490,17 +485,15 @@
     if (rolling) return;
     rolling = true;
     const step = (now) => {
-      const part = unrolling(now), to = opened ? 1 : 0, ease = (v, to, near) => still.matches || Math.abs(to - v) < near ? to : v + (to - v) * part;
-      grown = ease(grown, to, .02); tall = ease(tall, height(), 1);
-      if (!to && !grown && !tall) { drawn = null; menu.hidden = true; }
+      const part = unrolling(now), to = opened ? 1 : 0;
+      grown = still.matches || Math.abs(to - grown) < .02 ? to : grown + (to - grown) * part;
+      if (!to && !grown) { drawn = null; menu.hidden = true; }
       layout();
-      rolling = grown !== (opened ? 1 : 0) || tall !== height();
+      rolling = grown !== (opened ? 1 : 0);
       if (rolling) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
-  /** Where the height of the drawn menu is going. */
-  const height = () => opened ? menu.offsetHeight : 0;
   function close() {
     asked = null; clearTimeout(feeding);
     if (!opened) return;
@@ -508,11 +501,12 @@
     if (typed(opened)) setTimeout(() => { if (!typed(opened)) invoke('keyboard', { on: false }).catch(console.error); }, s.cfg.bar && !anchor ? 0 : 250);
     button(opened).ariaExpanded = false; opened = null; arrange(); menu.classList.add('leaving'); unroll(); slide();
   }
-  for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'background', 'net', 'display', 'date']) {
+  for (const id of ['logo', 'app', 'window', 'search', 'sound', 'music', 'background', 'net', 'display', 'date']) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
     // An open menu follows the mouse from one button to the next.
-    $('#' + id).onmouseenter = () => { if (opened && opened !== id && !typed(opened) && id !== 'search') open(id); };
+    $('#' + id).onmouseenter = () => { if (opened && opened !== 'context' && opened !== id && !typed(opened) && id !== 'search') open(id); };
   }
+  for (const id of ['search', 'sound', 'music', 'background', 'net', 'display', 'date']) $('#' + id).oncontextmenu = (e) => { e.preventDefault(); close(); target = id; open('context'); };
   $('#field').onclick = (e) => e.stopPropagation();
   $('#sound').addEventListener('wheel', (e) => {
     if (s.status.volume === null) return;
@@ -639,8 +633,8 @@
     const glass = paneOpacity(s.look, beside && !one ? opacity / 100 : Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
     // Without a bar, or without its button, a panel floats in the upper middle of the screen.
-    const alone = drawn && (!!anchor || !bar || button(drawn).hidden), joined = s.cfg.joined && !alone;
-    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${up ? 'up' : ''} ${flat ? 'flat' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'} ${s.fuse ? 'fused' : ''}`;
+    const alone = drawn && (!!anchor || !bar || button(drawn).hidden);
+    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${up ? 'up' : ''} ${flat ? 'flat' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${bar ? '' : 'away'} ${s.fuse ? 'fused' : ''}`;
     const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
     const zones = panes.map(([l, , d, b]) => [l, 0, d, b]), wide = ([l, , d]) => d - l + (glued ? gap : 2 * m), side_ = (i) => { const n = islands.indexOf(i); return n < 0 ? 0 : wide(panes[n]); };
     const edges = !beside ? [0, 0] : glued ? [[all[0], '-1'], [all[2], '1']].map(([i, side]) => side_(i) + (balance.style.order === side ? balance.getBoundingClientRect().width : 0)) : ((sides) => { const most = Math.max(...sides); return s.cfg.align !== 'center' || dock.full + 2 * most > W ? sides : [most, most]; })([all[0], all[2]].map((i) => Math.ceil(side_(i)))); // in the middle of the screen, unless the dock would have to shrink
@@ -654,8 +648,7 @@
       else if (flat === 1) panes.splice(0, 9, strip);
       else { panes.forEach((p) => { p[5] *= 1 - flat; }); panes.push([...strip.slice(0, 5), glass * flat]); }
     }
-    islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && (whole || i.contains(button(opened)))));
-    const sheet = $('#sheet'), rim = one && panes.length && !(drawn && joined);
+    const sheet = $('#sheet'), rim = one && panes.length;
     sheet.hidden = !rim; sheet.classList.toggle('outlined', beside && !!dock.outlined); if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${panes[0][3] - panes[0][1]}px;${side}:${panes[0][1] - drop}px;border-radius:${panes[0][4][0]}px`;
     // No rim across the magnified icons of the dock: a notch in its edge for each. Both pages start at the same left.
     // The polygon goes 4px past the box, not to cut the outline shown while this screen is set up.
@@ -664,7 +657,6 @@
       const notches = dock.over.flatMap(([l, r]) => [`${l - panes[0][0]}px ${edge}`, `${l - panes[0][0]}px ${deep}`, `${r - panes[0][0]}px ${deep}`, `${r - panes[0][0]}px ${edge}`]);
       sheet.style.clipPath = `polygon(${[`-4px ${edge}`, ...notches, `calc(100% + 4px) ${edge}`, `calc(100% + 4px) ${back}`, `-4px ${back}`].join(', ')})`;
     }
-    ears.forEach((e) => { e.hidden = true; });
     if (drawn) {
       const from = button(drawn), home = whole ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], round = r * (1 - flat), b = from.getBoundingClientRect();
       // Above its button and within the glass. Wider than the glass, in the middle of it.
@@ -680,28 +672,12 @@
         menu.style.cssText = `left:${left}px;${anchor.edge}:${anchor.off}px;opacity:${grown}`;
         panes.push([left, y, left + w, y + H, [ROUND, ROUND, ROUND, ROUND], panel]);
         if (opened) zones.push([left, y, left + w, y + H]);
-      } else if (!joined) {
+      } else {
         menu.style.cssText = `left:${x}px;${side}:${top}px;opacity:${grown}`;
         panes.push([x, top, x + w, top + H, [ROUND, ROUND, ROUND, ROUND], panel]);
         if (opened) zones.push([x, alone ? top : floor, x + w, top + H]);
-      } else {
-        const high = tall, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
-        base[5] = glass + (panel - glass) * grown; base[4] = [round, round, round, round];
-        if (high >= 1) [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, toward, high_, low_], i) => {
-          const beyond = (edge - end) * toward; // > 0: the menu is wider than the island on this side
-          if (beyond >= 0) base[4][low_] = 0;
-          if (beyond > 0) corners[high_] = ROUND;
-          if (Math.abs(beyond) < 1) return;
-          const at = beyond > 0 ? end : edge, below = beyond < 0; // the joint fills the inner corner
-          ears[i].hidden = high < ROUND;
-          ears[i].style.cssText = `left:${toward < 0 ? at - ROUND : at}px;${side}:${below ? floor : floor - ROUND}px;mask:radial-gradient(circle at ${toward < 0 ? '0' : '100%'} ${below ? far : close_},transparent ${ROUND - .5}px,#000 ${ROUND}px)`;
-        });
-        menu.style.cssText = `left:${x}px;${side}:${floor}px;clip-path:${down ? `inset(${Math.max(0, H - high)}px 0 0 0)` : `inset(0 0 ${Math.max(0, H - high)}px 0)`}`;
-        panes.push([x, floor, x + w, floor + high, corners, panel]);
-        if (opened) zones.push([x, bottom, x + w, floor + H]);
       }
     }
-    if (drawn && !rolling && tall !== height()) unroll();
     tell({ left: edges[0], right: edges[1], band: bar && !beside ? h + m : 0, strip: bar && !beside && (flat || !floating) ? thick : 0, low, flat: beside ? flat : 0, hold: !!opened });
     if (low && !down) {
       for (const p of [...panes, ...zones]) { p[1] = Math.max(0, p[1] - drop); p[3] = Math.max(0, p[3] - drop); }

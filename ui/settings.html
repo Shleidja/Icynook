@@ -4,13 +4,13 @@
 <title>Settings</title>
 <link rel="stylesheet" href="common.css">
 <style>
-  :root { --veil: rgba(244,246,251,.74); --side: rgba(255,255,255,.26); --off: #767b8c; } :root.dark { --veil: rgba(31,30,39,.84); --side: rgba(12,11,18,.28); --off: #7b788a; }
+  :root { --veil: rgba(244,246,251,.74); --side: rgba(255,255,255,.26); } :root.dark { --veil: rgba(31,30,39,.84); --side: rgba(12,11,18,.28); }
   body { display: flex; font-size: 14px; background: var(--veil); } .solid body { background: var(--panel); }
   nav { position: relative; width: 200px; flex: none; box-sizing: border-box; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--side); overflow-y: auto; }
-  nav button { position: relative; flex: none; height: 38px; transition: color .2s, background .15s; padding: 0 12px; border-radius: 10px; text-align: left; font-weight: 500; }
+  nav button { position: relative; flex: none; height: 38px; transition: color .2s, background .15s; padding: 0 12px; border-radius: 8px; text-align: left; font-weight: 500; }
   nav button:hover { background: var(--well); } nav button[aria-current=page] { background: none; color: var(--on-accent); }
   /* The mark slides from one choice to the next. */
-  .mark { position: absolute; left: 0; top: 0; border-radius: 10px; background: var(--accent); transition: translate .32s cubic-bezier(.3,1.2,.5,1), width .32s cubic-bezier(.3,1.2,.5,1), opacity .2s; } .choice .mark { border-radius: 8px; background: var(--selected); }
+  .mark { position: absolute; left: 0; top: 0; border-radius: 8px; background: var(--accent); transition: translate .32s cubic-bezier(.3,1.2,.5,1), width .32s cubic-bezier(.3,1.2,.5,1), opacity .2s; } .choice .mark { border-radius: 8px; background: var(--selected); }
   nav .mascot { flex: none; height: 64px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 700; font-size: 16px; } .mascot svg { width: 52px; height: 52px; }
   main { flex: 1; min-width: 0; box-sizing: border-box; padding: 20px 14px 20px 28px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--off) transparent; scrollbar-gutter: stable; }
   header { min-height: 40px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -22,15 +22,11 @@
   .row { min-height: 60px; padding: 6px 0; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); }
   .row > div:first-child { min-width: 0; } .row b { display: block; font-weight: 500; line-height: 20px; } .row small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--muted); }
   .value { flex: none; }
-  input[role=switch] { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--off); transition: background .2s; }
-  input[role=switch]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: left .26s cubic-bezier(.3,1.3,.5,1), width .15s; } input[role=switch]:active::after { width: 23px; } input[role=switch]:checked:active::after { left: 18px; }
-  input[role=switch]:checked { background: var(--accent); box-shadow: inset 0 0 0 1px var(--mark); } input[role=switch]:checked::after { left: 21px; background: var(--on-accent); }
-  .mine { display: flex; flex-wrap: wrap; gap: 8px; } .mine:not(:empty) { padding: 0 0 12px; } .mine span { display: flex; border-radius: 10px; background: var(--well); overflow: hidden; } .mine button { height: 36px; padding: 0 12px; } .mine button + button { padding: 0 10px 0 4px; color: var(--muted); } .mine button:hover { background: var(--hover); }
   .slider { flex: none; display: flex; align-items: center; gap: 10px; } .slider input[type=range] { width: 170px; height: 24px; margin: 0; accent-color: var(--mark); }
   .slider input[type=number] { width: 58px; } .slider span { width: 22px; font-size: 13px; color: var(--muted); }
-  input[type=number], input.text { box-sizing: border-box; height: 36px; padding: 0 6px 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
+  input[type=number], input.text { box-sizing: border-box; height: 36px; padding: 0 6px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
   .place { flex: none; display: flex; align-items: center; gap: 10px; }
-  .choice { position: relative; flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
+  .choice { position: relative; flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--well); }
   .choice button { position: relative; height: 30px; padding: 0 12px; border-radius: 8px; font-weight: 500; font-size: 13px; color: var(--muted); }
   .row.mixed b::after, .tiles.mixed::after { content: attr(data-mixed); display: inline-block; white-space: nowrap; margin-left: 10px; padding: 2px 8px; border-radius: 6px; background: var(--well); font-weight: 400; font-size: 12px; color: var(--muted); } .tiles.mixed::after { grid-column: 1 / -1; margin: 0; justify-self: start; }
   input[type=checkbox]:indeterminate::after { left: 12px !important; }
@@ -44,7 +40,7 @@
   .month { display: grid; gap: 4px; padding: 4px 0 16px; } .month button { height: 32px; border-radius: 8px; font-size: 13px; } .month button:hover { background: var(--hover); } .month button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
   .months { grid-template-columns: repeat(6, 1fr); padding-bottom: 6px; } .month.dates { grid-template-columns: repeat(11, 1fr); font-variant-numeric: tabular-nums; }
   .portrait { display: grid; place-items: center; padding: 4px 0 14px; } .portrait svg { width: 108px; height: 108px; }
-  .grid .more { color: var(--muted); } .grid .more svg { box-sizing: border-box; width: 44px; height: 44px; padding: 10px; border-radius: 12px; border: 1.5px dashed var(--off); }
+  .grid .more { color: var(--muted); } .grid .more svg { box-sizing: border-box; width: 44px; height: 44px; padding: 10px; border-radius: 14px; border: 1.5px dashed var(--off); }
   .quiet { background: var(--well) !important; color: var(--text) !important; } .says { margin: 0 0 14px; line-height: 20px; color: var(--muted); }
   /* The welcome: the same rows, alone in the window. */
   .welcome nav { display: none; } .welcome main { padding: 44px max(40px, calc(50% - 310px)) 20px; display: flex; flex-direction: column; } .welcome h1 { font-size: 26px; line-height: 34px; } .welcome #content { flex: 1; display: flex; flex-direction: column; } .welcome .tiles { grid-template-columns: repeat(3, 1fr); }
@@ -53,36 +49,36 @@
   .colors { flex: none; display: flex; align-items: center; gap: 8px; } .colors button { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); } .colors button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
   .colors .other { margin-left: 6px; background: conic-gradient(#e5484d, #f5a623, #46a758, #2f9fd0, #6e56cf, #d94f8a, #e5484d); }
   .picker[hidden] { display: none; } .picker { padding: 4px 0 16px; border: 0; align-items: stretch; } .picker > div:last-child { flex: 1; display: flex; flex-direction: column; justify-content: space-between; } .picker .text { width: 110px; font-variant-numeric: tabular-nums; }
-  .shade { position: relative; flex: none !important; width: 260px; height: 130px; border-radius: 12px; touch-action: none; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--hue) 100% 50%)); } .shade i { position: absolute; left: var(--x); top: var(--y); width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--now); box-shadow: 0 0 0 2px #fff, 0 1px 5px 2px rgba(0,0,0,.45); }
+  .shade { position: relative; flex: none !important; width: 260px; height: 130px; border-radius: 14px; touch-action: none; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--hue) 100% 50%)); } .shade i { position: absolute; left: var(--x); top: var(--y); width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--now); box-shadow: 0 0 0 2px #fff, 0 1px 5px 2px rgba(0,0,0,.45); }
   .hue { appearance: none; width: 100%; height: 24px; margin: 0; background: linear-gradient(to right, red, #ff0, lime, cyan, blue, #f0f, red) center / 100% 12px no-repeat; border-radius: 6px; } .hue::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
   .grid { padding: 4px 0 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
-  .grid button { min-width: 0; padding: 8px 4px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
+  .grid button { min-width: 0; padding: 8px 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; }
   .grid button:hover { background: var(--well); } .grid button[aria-pressed=true] { background: var(--well); box-shadow: inset 0 0 0 2px var(--mark); } .kept button[aria-pressed=true] { box-shadow: none; } .kept button[aria-pressed=false] canvas { opacity: .4; }
   .grid button.target { box-shadow: inset 3px 0 0 var(--mark) !important; }
   .grid canvas { width: 44px; height: 44px; } .grid svg { width: 60px; height: 60px; } .grid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* The elements of the bar, on a larger one. */
-  .bubble { position: absolute; z-index: 3; width: max-content; max-width: 100%; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 1px var(--rim), 0 16px 40px rgba(8,12,28,.35); animation: enter .2s cubic-bezier(.2,.8,.3,1); }
+  .bubble { position: absolute; z-index: 3; width: max-content; max-width: 100%; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--rim), 0 16px 40px rgba(8,12,28,.35); animation: enter .2s cubic-bezier(.2,.8,.3,1); }
   .bubble[hidden], .palette[hidden] { display: none; } .bubble > b { padding: 0 4px; font-weight: 600; } .bubble > small { max-width: 280px; padding: 0 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
   .bubble > div { display: flex; align-items: center; gap: 12px; } .bubble .remove { height: 30px; margin-left: auto; padding: 0 10px; border-radius: 8px; font-weight: 600; font-size: 13px; } .bubble .remove:hover { background: var(--hover); }
   .plain button[aria-pressed=true] { background: var(--selected); }
   .chip[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--mark); } .chip canvas { width: 24px; height: 24px; } .chip .face { width: 24px; height: 24px; } .chip .face svg { width: 24px; height: 24px; } .chip .rule { width: 2px; height: 20px; border-radius: 1px; background: var(--off); } [data-zone=dock] .chip { min-width: 26px; padding: 0 2px; } [data-zone=dock] .pane { flex-wrap: wrap; } .side [data-zone=dock] .pane { flex-wrap: nowrap; }
   .board { flex-direction: column; align-items: stretch; gap: 12px; padding: 6px 0 14px; } .stage { position: relative; display: flex; flex-direction: column; }
-  .scene { flex: none; min-height: 216px; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-radius: 12px; background: #7b92ba; box-shadow: inset 0 0 0 1px var(--line); } .dark .scene { background: #4a5a80; }
+  .scene { flex: none; min-height: 216px; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-radius: 14px; background: #7b92ba; box-shadow: inset 0 0 0 1px var(--line); } .dark .scene { background: #4a5a80; }
   .strip { display: flex; align-items: end; justify-content: center; gap: 6px; } .strip.start { justify-content: start; } .strip.end { justify-content: end; } .strip.high { align-items: start; } .strip.bottom, .strip.top { justify-content: space-between; } .strip.middle { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; } .middle > div:not(.zone) { display: flex; gap: 12px; } .middle > :last-child { justify-content: end; }
   .strip.top { display: grid; grid-template-columns: 1fr auto 1fr; } .strip.top > :first-child { justify-self: start; } .strip.top > :last-child { justify-self: end; }
   .zone { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .high > .zone, .zone.high { flex-direction: column-reverse; } .zone > small { margin: 0 4px !important; font-size: 12px !important; line-height: 16px; white-space: nowrap; color: #14161f !important; } .dark .zone > small { color: #fff !important; }
-  .pane { min-width: 44px; min-height: 40px; box-sizing: border-box; padding: 4px; display: flex; align-items: center; gap: 2px; border-radius: 12px; background: rgba(244,246,251,.87); } .dark .pane { background: rgba(31,30,39,.8); }
+  .pane { min-width: 44px; min-height: 40px; box-sizing: border-box; padding: 4px; display: flex; align-items: center; gap: 2px; border-radius: 14px; background: rgba(244,246,251,.87); } .dark .pane { background: rgba(31,30,39,.8); }
   .scene .pane:empty { background: rgba(244,246,251,.22); outline: 1.5px dashed rgba(244,246,251,.75); outline-offset: -2px; } .nothing { margin-left: 8px; font-style: normal; font-size: 13px; color: var(--muted); }
   .strip.one { gap: 0; } .one .pane { border-radius: 0; } .one .zone + .zone .pane { border-left: 1px solid var(--line); } .one > :first-child .pane { border-radius: 12px 0 0 12px; } .one > :last-child .pane { border-radius: 0 12px 12px 0; } [data-zone=dock] .pane { justify-content: center; }
   .strip.full { margin: -10px -10px 0; padding: 0 6px; background: linear-gradient(rgba(244,246,251,.87) 40px, transparent 40px); border-radius: 12px 12px 0 0; } .dark .strip.full { background: linear-gradient(rgba(31,30,39,.8) 40px, transparent 40px); } .full .pane, .dark .full .pane { background: none; } .full .pane:empty { outline-color: var(--off); }
   [data-zone=desktop] { align-self: center; } [data-zone=desktop] .pane { justify-content: center; } .side { align-self: center; } .side.start { align-self: start; } .side.end { align-self: end; } .side .pane { width: 44px; flex-direction: column; align-self: center; }
    .pane .name { width: 44px; height: 6px; margin: 0 6px; border-radius: 3px; background: var(--off); opacity: .55; }
-  .chip { position: relative; flex: none; min-width: 32px; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 8px; border-radius: 9px; cursor: grab; } .chip:hover { background: var(--hover); } .chip svg { width: 18px; height: 18px; }
-  .scene .chip .hint { position: absolute; z-index: 1; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 8px; border-radius: 7px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(8,10,24,.3); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; } .scene .chip:is(:hover, :focus-visible) .hint { opacity: 1; } .moving .chip .hint { opacity: 0 !important; }
+  .chip { position: relative; flex: none; min-width: 32px; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 8px; border-radius: 8px; cursor: grab; } .chip:hover { background: var(--hover); } .chip svg { width: 18px; height: 18px; }
+  .scene .chip .hint { position: absolute; z-index: 1; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 8px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(8,10,24,.3); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; } .scene .chip:is(:hover, :focus-visible) .hint { opacity: 1; } .moving .chip .hint { opacity: 0 !important; }
   .high .chip .hint { bottom: auto; top: calc(100% + 6px); } .scene [data-zone=right] .chip .hint { left: auto; right: 0; translate: none; } .scene [data-zone=left] .chip .hint { left: 0; translate: none; }
   /* An element looks in the drawing as on the screen. */
-  .scene :is(.pane) { flex-wrap: wrap; } .scene .side .pane { flex-wrap: nowrap; }
-  .mini { display: flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box; padding: 0 6px; border-radius: 7px; background: var(--well); font-size: 10px; line-height: 11px; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
+  .scene :is(.pane) { flex-wrap: nowrap; }
+  .mini { display: flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box; padding: 0 6px; border-radius: 8px; background: var(--well); font-size: 10px; line-height: 11px; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
   .mini.cover { width: 24px; padding: 0; justify-content: center; background: var(--accent); color: var(--on-accent); } .mini.song { padding-left: 2px; } .mini.song > .cover { width: 20px; height: 20px; border-radius: 5px; } .mini.cover svg { width: 14px; height: 14px; }
   .mini strong { display: block; font-weight: 600; } .mini { flex: none; } .mini.field { min-width: 78px; color: var(--muted); } .mini.field svg { width: 13px; height: 13px; }
   .choice button.styled { height: auto; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 5px; padding-block: 7px; } .choice button.styled > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; }
@@ -92,13 +88,13 @@
   .stage:not(.moving) .zone[data-zone=desktop]:not(:has(.chip)) { visibility: hidden; }
   .scene .chip[aria-pressed=true] .hint { display: none; }
   .scene .chip.loose { outline: 1.5px dashed var(--off); outline-offset: -2px; }
-  .plus { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1.5px dashed var(--off); } .plus:hover, .plus[aria-expanded=true], .plus.over { background: var(--selected); } .plus svg { width: 18px; height: 18px; }
-  .palette { padding: 12px; border-radius: 12px; background: var(--well); } .palette .text { width: 100%; } .palette .grid { padding: 10px 0 0; max-height: 220px; overflow-y: auto; } .palette .grid .face, .palette .grid .face svg { width: 44px; height: 44px; } .palette .grid > button > svg { width: 44px; height: 44px; padding: 10px; box-sizing: border-box; } .palette .says { margin: 10px 0 0; font-size: 13px; }
+  .plus { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; border: 1.5px dashed var(--off); } .plus:hover, .plus[aria-expanded=true], .plus.over { background: var(--selected); } .plus svg { width: 18px; height: 18px; }
+  .palette { padding: 12px; border-radius: 14px; background: var(--well); } .palette .text { width: 100%; } .palette .grid { padding: 10px 0 0; max-height: 220px; overflow-y: auto; } .palette .grid .face, .palette .grid .face svg { width: 44px; height: 44px; } .palette .grid > button > svg { width: 44px; height: 44px; padding: 10px; box-sizing: border-box; } .palette .says { margin: 10px 0 0; font-size: 13px; }
   .palette .row { margin-top: 8px; }
   /* The screen in large: it fills the window, and what is on it grows with it. `--k`: the side of an icon. */
   .board { border-top: 0; } .board > div:first-child { display: none; } .stage { container-type: inline-size; }
-  .scene { min-height: max(260px, calc(100vh - 250px)); padding: 14px; border-radius: 18px; background: linear-gradient(150deg, #223a6b, #4b3b7a 55%, #8a4a6a); } .dark .scene { background: linear-gradient(150deg, #1b2c52, #382c5c 55%, #66374f); }
-  .adding .scene { min-height: 260px; } .scene > * { --k: clamp(30px, 3.7cqw, 56px); } .scene > .alone { --k: clamp(38px, 8cqw, 80px); }
+  .scene { min-height: max(260px, calc(100vh - 250px)); padding: 14px; border-radius: 20px; background: linear-gradient(150deg, #223a6b, #4b3b7a 55%, #8a4a6a); } .dark .scene { background: linear-gradient(150deg, #1b2c52, #382c5c 55%, #66374f); }
+  .adding .scene { min-height: 260px; } .scene > * { --k: clamp(24px, min(3.7cqw, 70cqw / var(--n, 1)), 56px); } .scene > .alone { --k: clamp(38px, 8cqw, 80px); }
   .scene .zone > small { color: #fff !important; } .scene .pane { min-height: calc(var(--k) * 1.35); min-width: calc(var(--k) * 1.35); padding: calc(var(--k) * .18); gap: calc(var(--k) * .14); border-radius: calc(var(--k) * .45); box-shadow: inset 0 0 0 1px var(--rim), 0 10px 28px rgba(0,0,0,.3); }
   .scene .one .pane { border-radius: 0; } .scene .one > :first-child .pane { border-radius: calc(var(--k) * .45) 0 0 calc(var(--k) * .45); } .scene .one > :last-child .pane { border-radius: 0 calc(var(--k) * .45) calc(var(--k) * .45) 0; } .scene .full .pane { box-shadow: none; }
   .scene .chip { min-width: var(--k); height: var(--k); padding: 0 calc(var(--k) * .08); border-radius: calc(var(--k) * .24); justify-content: center; }
@@ -116,16 +112,16 @@
   .tiles button { padding: 8px 8px 10px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 500; font-size: 13px; } .tiles button:hover { background: var(--well); } .tiles button[aria-pressed=true] { background: var(--well); box-shadow: inset 0 0 0 2px var(--mark); }
   .tiles svg { display: block; width: 100%; border-radius: 8px; background: #7b92ba; } .dark .tiles svg { background: #4a5a80; } .tiles path { fill: #f4f6fb; transition: translate .3s cubic-bezier(.3,1.3,.5,1); } .tiles .hill { fill: #33446b; } .tiles button:hover path:not(.hill) { translate: 0 var(--hop, -3px); }
   /* The language list: a genuine list, with its flags. */
-  select, ::picker(select) { appearance: base-select; } select { flex: none; width: 230px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); color: var(--text); font: inherit; font-weight: 500; align-items: center; transition: background .15s; } select:hover { background: var(--hover); }
+  select, ::picker(select) { appearance: base-select; } select { flex: none; width: 230px; height: 36px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-weight: 500; align-items: center; transition: background .15s; } select:hover { background: var(--hover); }
   select button { flex: 1; display: flex; text-align: left; } selectedcontent, option { display: flex; align-items: center; gap: 10px; } select svg { flex: none; width: 24px; height: 18px; border-radius: 4px; display: block; }
   select::picker-icon { content: "⌄"; translate: 0 -3px; transition: rotate .22s, translate .22s; } select:open::picker-icon { rotate: 180deg; translate: 0 3px; }
   ::picker(select) { margin-top: 6px; padding: 6px; border: 0; border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--rim), 0 16px 40px rgba(8,12,28,.35); opacity: 0; translate: 0 -8px; transition: opacity .18s, translate .22s cubic-bezier(.2,.8,.3,1), display .22s allow-discrete, overlay .22s allow-discrete; }
   ::picker(select):popover-open { opacity: 1; translate: 0 0; } @starting-style { ::picker(select):popover-open { opacity: 0; translate: 0 -8px; } }
-  option { height: 36px; padding: 0 10px; border-radius: 9px; transition: background .12s; } option:hover, option:focus-visible { background: var(--hover); outline-offset: -2px; } option:checked { background: var(--well); font-weight: 600; } option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
+  option { height: 36px; padding: 0 10px; border-radius: 8px; transition: background .12s; } option:hover, option:focus-visible { background: var(--hover); outline-offset: -2px; } option:checked { background: var(--well); font-weight: 600; } option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
   #content > h2 { margin: 26px 0 8px; font-size: 14px; font-weight: 600; }
   .notes { padding: 4px 0 16px; border-top: 1px solid var(--line); user-select: text; } .notes h2 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; }
   .notes ul { margin: 0; padding-left: 20px; } .notes li { margin: 4px 0; line-height: 20px; } .notes code { font: inherit; background: var(--well); padding: 1px 5px; border-radius: 4px; }
-  .button { flex: none; height: 36px; padding: 0 16px; border-radius: 10px; font-weight: 600; font-size: 13px; background: var(--accent); color: var(--on-accent); } .button:disabled { background: var(--well); color: var(--muted); }
+  .button { flex: none; height: 36px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 13px; background: var(--accent); color: var(--on-accent); } .button:disabled { background: var(--well); color: var(--muted); }
   [role=alert]:empty { display: none; } [role=alert] { position: sticky; top: -12px; z-index: 1; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 6px 20px rgba(8,10,24,.25); font-size: 13px; }
 </style>
 <body>
@@ -140,10 +136,6 @@
   const content = $('#content'), nav = $('nav'), alertBox = $('[role=alert]');
   const run = (name, args) => invoke(name, args).then(() => { alertBox.textContent = ''; }, (e) => { alertBox.textContent = t('Setting refused: {0}', e); follow_(); }); // back to the values that still apply
   const images = new Map();
-  const PRESETS = {
-    discreet: { size: 40, zoom: 100, neighbours: 0, position: 'bottom', align: 'start', opacity: 45, auto_hide: false, bar: true, edge: 'top' },
-    gaming: { size: 44, zoom: 115, neighbours: 0, position: 'bottom', align: 'center', opacity: 30, auto_hide: true, bar: false },
-  };
   const ACCENTS = [['#2f62b5', () => t('Blue')], ['#6bbcf2', () => t('Light blue')], ['#7b4fc9', () => t('Violet')], ['#d94f8a', () => t('Pink')], ['#26408f', () => t('Blue of the flag')], ['#ffffff', () => t('White')], ['#d8343f', () => t('Red')]];
   let took = null; // what the last import from Windows did
   let s = null, tab = 'layout', screen_ = null, shape = '', followers = [];
@@ -483,6 +475,7 @@
       if (alone) alone.classList.add('alone');
       if (side && c.dock) { middle.classList.add('side', c.align); flanks[c.position][c.position === 'left' ? 'prepend' : 'append'](middle); }
       const high = [top && bar, up && beside && bar, up && alone].filter(Boolean); for (const l of high) l.classList.add('high');
+      scene.style.setProperty('--n', dockKeys(c).length + Object.keys(ELEMENTS).length);
       scene.replaceChildren(...high, desk, ...[!up && alone, !high.includes(bar) && bar].filter(Boolean));
       plus(); (middle ?? ends.at(-1))?.querySelector('.pane').append(adder);
       others.replaceChildren(...like());
@@ -615,15 +608,6 @@
     return box;
   }
 
-  /** The user's own presets: the look and the settings of a dock, without its applications. */
-  function presets() {
-    const box = el('div', { className: 'mine' }), name = el('input', { type: 'text', className: 'text', maxLength: 40, placeholder: t('Name'), ariaLabel: t('Name') });
-    const save = () => { const { pins, folders, explorer, trash, arrangement, ...mine } = dock(); return run('save_preset', { name: name.value, preset: { dock: mine, look: { theme: s.look.theme, material: s.look.material, accent: s.look.accent, symbols: s.look.symbols } } }).then(() => { if (!alertBox.textContent) name.value = ''; }); };
-    name.onkeydown = (e) => { if (e.key === 'Enter') save(); };
-    follow(() => box.replaceChildren(...Object.entries(s.presets).map(([n, p]) => el('span', {}, el('button', { textContent: n, onclick: () => setDock(p.dock).then(() => set(p.look)) }), el('button', { textContent: '×', title: t('Delete {0}', n), ariaLabel: t('Delete {0}', n), onclick: () => run('delete_preset', { name: n }) })))));
-    return [row(t('Your presets'), t('Keeps the settings and the look of this dock, not its applications'), el('div', { className: 'slider' }, name, el('button', { className: 'button quiet', textContent: t('Save'), onclick: save }))), box];
-  }
-
   const layouts = () => tiles(t('Layout'), [['one', t('One piece'), [[16, 58, 96]]], ['near', t('Three pieces'), [[14, 58, 16], [34, 58, 58], [96, 58, 20]]], ['bottom', t('At both ends'), [[5, 58, 16], DOCK, [103, 58, 20]]], ['top', t('Top bar'), [...TOP, DOCK]], ['none', t('Dock alone'), [DOCK]]],
     () => dock().bar ? dock().edge : 'none', (v) => setDock(v === 'none' ? { bar: false } : { bar: true, edge: v }));
 
@@ -697,7 +681,6 @@
       fold('notes', t('What changed'), t('Since your last update, then the older versions'), past)];
   }
 
-  const same = (preset) => Object.entries(preset).every(([k, v]) => dock()[k] === v);
   const same_ = () => s.same_apps ? [main()] : ids();
   // Section: [title, set per screen (null: a part of it), rows]. The welcome is not in the list on the left.
   const TABS = {
@@ -710,21 +693,14 @@
         choice(t('Dock'), '', [['bottom', t('At the bottom')], ['top', t('At the top')], ['none', t('Hidden')]], () => dock().dock ? dock().position : 'none', (v) => setDock(v === 'none' ? { dock: false } : { dock: true, position: v })),
         when(() => dock().dock && !sided(), choice(t('Its place along the edge'), '', [['start', t('On the left')], ['center', t('In the middle')], ['end', t('On the right')]], () => dock().align, (align) => setDock({ align })), t('On a side of the screen, the dock stays in the middle')),
         when(beside, choice(t('Bar and dock'), '', [['one', t('Together')], ['near', t('Apart')], ['bottom', t('At both ends')]], () => dock().edge, (edge) => setDock({ edge })), t('Only with the bar beside the dock')),
-        ...[choice(t('Shape'), () => dock().floating ? t('Each group floats in its place') : t('One bar from edge to edge'), [[true, t('Floating')], [false, t('Full bar')]], () => dock().floating, (floating) => setDock({ floating })),
-          slider(t('Height'), 'bar_height', 24, 56, 'px'),
-          toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name })),
-          toggle(t('Merge with application title bars (prototype)'), t('Over a maximised Discord, Spotify or Windows Settings, the bar moves into its title bar'), () => dock().fuse, (fuse) => setDock({ fuse }))].map((n) => when(top, n, t('Only with the bar at the top'))),
+        ...[slider(t('Height'), 'bar_height', 24, 56, 'px'),
+          toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name }))].map((n) => when(top, n, t('Only with the bar at the top'))),
         toggle(t('Hide the dock when not in use'), t('It slides away, and maximised windows take its place'), hides, (auto_hide) => setDock({ auto_hide })),
         when(hides, slider(t('Delay before hiding'), 'hide_delay', 0, 5000, 'ms'), why),
         when(hides, slider(t('Approach distance'), 'reach', 2, 200, 'px', t('It comes back when the mouse is this close to the edge')), why),
         when(hides, choice(t('When it comes back'), '', [[true, t('Over the window')], [false, t('The window makes room')]], () => dock().overlay, (overlay) => setDock({ overlay })), why),
-        fold('presets', t('Presets'), t('Several settings at once, yours included'),
-          tiles(t('Presets'), [['discreet', t('Discreet'), [...TOP, [5, 60, 36]]], ['gaming', t('Gaming'), [[46, 66, 36]]]], () => Object.keys(PRESETS).find((k) => same(PRESETS[k])), (k) => setDock(PRESETS[k])),
-          ...presets()),
-        fold('more', t('More options'), t('Dock on a side, menus, window previews'),
-          choice(t('Dock on a side'), t('In the middle of the edge'), [['none', t('No')], ['left', t('Left')], ['right', t('Right')]], () => sided() ? dock().position : 'none', (v) => setDock(v === 'none' ? { position: 'bottom' } : { dock: true, position: v, align: 'center' })),
+        fold('more', t('More options'), t('Window previews, notification dots'),
           when(() => !dock().auto_hide && s.look.material !== 'clear', toggle(t('Glass up to a maximised window'), t('When a window fills the screen, the glass goes from edge to edge: no strip of wallpaper around the dock'), () => dock().flush, (flush) => setDock({ flush })), t('Not with a dock that hides, nor with the transparent background')),
-          when(() => dock().bar, choice(t('Menus'), () => dock().joined ? t('The menu extends the glass') : t('The menu opens next to it'), [[true, t('Joined')], [false, t('Detached')]], () => dock().joined, (joined) => setDock({ joined })), t('Not with the dock alone')),
           toggle(t('Notification dots'), t('On the icon of an application with a notification. Windows must let Icynook read them: the clock asks the first time.'), () => dock().badges, (badges) => setDock({ badges })),
           choice(t('Window previews'), t('When hovering an icon'), [['always', t('Always')], ['several', t('Several windows')], ['never', t('Never')]], () => dock().previews, (previews) => setDock({ previews })),
           ...(s.screens.length > 1 ? [choice(t('Open applications'), t('The ones each dock shows'), [[false, t('On its screen')], [true, t('All')]], () => s.all_windows, (all_windows) => set({ all_windows }))] : []))];
@@ -737,19 +713,13 @@
         slider(t('Icon size'), 'size', 24, 96, 'px'),
         slider(t('Hover magnification'), 'zoom', 100, 200, '%'),
         choice(t('Icon shape'), '', [['soft', t('Soft')], ['round', t('Round')], ['square', t('Square')]], () => dock().shape, (v) => setDock({ shape: v })),
-        fold('fine', t('Fine settings'), t('Spaces, corners, colour behind the icons, bar text'),
-          when(() => dock().zoom > 100, slider(t('Magnified neighbours'), 'neighbours', 0, 3, '', t('On each side of the hovered icon')), t('Only with the hover magnification')),
-          slider(t('Space between icons'), 'gap', 0, 32, 'px'),
-          slider(t('Space around the icons'), 'padding', 0, 32, 'px'),
-          slider(t('Dock corner radius'), 'radius', 0, 64, 'px'),
+        fold('fine', t('Fine settings'), t('Colour behind the icons, bar text'),
           choice(t('Behind the icons'), t('For the ones that do not fill their shape'), [['white', t('White')], ['dark', t('Black')], ['accent', t('Main colour')], ['none', t('Nothing')]], () => dock().tile, (tile) => setDock({ tile })),
           ...[slider(t('Text size'), 'bar_font', 10, 20, 'px'), slider(t('Symbol size'), 'bar_icons', 12, 28, 'px')].map((n) => when(() => dock().bar, n, t('Not with the dock alone'))))];
       return [
       choice(t('Theme'), '', [['light', t('Light')], ['dark', t('Dark')]], () => s.look.theme, (theme) => set({ theme })),
       choice(t('Background'), t('Dock, bar and menus'), [['glass', t('Glass')], ['clear', t('Transparent')], ['solid', t('Solid')]], () => s.look.material, (material) => set({ material })),
       ...colours(),
-      choice(t('Colour of the symbols'), t('Those of the dock and of the bar'), [['auto', t('Automatic')], ['white', t('White')], ['dark', t('Black')], ['accent', t('Main colour')]], () => s.look.symbols, (symbols) => set({ symbols })),
-      choice(t('Animations'), '', [['smooth', t('Smooth')], ['fast', t('Fast')], ['none', t('Turned off')]], () => s.look.motion, (motion) => set({ motion })),
       ...(several ? [el('div', { className: 'part' }, el('h2', { textContent: t('Screen by screen') }), chooser())] : []),
       ...each_];
     }],
@@ -820,7 +790,7 @@
   }
 
   // Other words people look for, by the English title.
-  const ALSO = { Dock: 'position top bottom haut bas masquer screen écran', 'Its place along the edge': 'left right centre align gauche droite centré aligner bord', 'Dock on a side': 'left right vertical gauche droite côté', 'What shows, and where': 'move drag order add remove pin folder application déplacer placer ordre ajouter retirer épingler dossier corbeille explorateur trash explorer recherche musique search music', 'Background applications': 'tray icons notification area système zone de notification', 'Start menu of Icynook': 'démarrer windows key touche', 'Pinned in the start menu': 'épinglées démarrer', 'Glass up to a maximised window': 'full width fullscreen bande plein largeur agrandie wallpaper', 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', 'Notification dots': 'badge pastille point rond', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'The bar': 'layout disposition position barre haut', 'Icon size': 'bigger smaller grand petit taille', Language: 'langue english français' };
+  const ALSO = { Dock: 'position top bottom haut bas masquer screen écran', 'Its place along the edge': 'left right centre align gauche droite centré aligner bord', 'What shows, and where': 'move drag order add remove pin folder application déplacer placer ordre ajouter retirer épingler dossier corbeille explorateur trash explorer recherche musique search music', 'Background applications': 'tray icons notification area système zone de notification', 'Start menu of Icynook': 'démarrer windows key touche', 'Pinned in the start menu': 'épinglées démarrer', 'Glass up to a maximised window': 'full width fullscreen bande plein largeur agrandie wallpaper', 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', 'Notification dots': 'badge pastille point rond', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', 'The bar': 'layout disposition position barre haut', 'Icon size': 'bigger smaller grand petit taille', Language: 'langue english français' };
   /** Every row of every section, read from the rows themselves. */
   function everything() {
     const kept = followers, all = new Map(), english = new Map(Object.entries(LOCALES[language] ?? {}).map(([en, own]) => [own, en]));

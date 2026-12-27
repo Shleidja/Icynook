@@ -48,27 +48,27 @@
   .top { --hop: 0 22%; } .left { --hop: 22% 0; } .right { --hop: -22% 0; }
   /* A vertical dock is no wider than an icon: the date gets smaller. */
   .left .when, .right .when { text-align: center; font-size: calc(var(--s) * .23); } .left .el .face.news::after, .right .el .face.news::after { position: absolute; top: 0; right: 2px; }
-  .el .face.news::after { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--rim); }
+  .el .face.news::after { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 1.5px var(--rim); }
   nav { cursor: default; }
   /* The icon in the hand: over the others, a little larger, its shadow further down. */
   nav button.dragged { z-index: 2; cursor: grabbing; } .face { transition: scale .15s; } .dragged .face, .dragged:active .face { scale: 1.12; filter: drop-shadow(0 8px 10px rgba(8,10,24,.45)); }
   /* The number of notifications, in the corner of the icon. */
-  .badge::after { content: attr(data-badge); position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: #c42b55; color: #fff; font: 600 11px/16px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; text-align: center; }
-  .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: #e0567a; }
+  .badge::after { content: attr(data-badge); position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: var(--alert); color: #fff; font: 600 11px/16px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; text-align: center; }
+  .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); }
   .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,31,.6), 0 0 3px rgba(0,0,0,.5); }
   .active .dot { width: 14px; }
   .bottom .dot { bottom: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
   .top .dot { top: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
   .left .dot { left: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; } .right .dot { right: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; }
   .left .active .dot, .right .active .dot { width: 4px; height: 14px; }
-  .tip, menu { position: fixed; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); }
-  .tip { padding: 5px 10px; border-radius: 7px; font-size: 12px; white-space: nowrap; pointer-events: none; }
-  menu { border-radius: 14px; }
+  /* What floats over the dock is glass too: its pane is a native one, under the page, see report(). */
+  .tip, menu { position: fixed; }
+  .tip { padding: 5px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--rim), 0 6px 20px rgba(8,12,28,.35); font-size: 12px; white-space: nowrap; pointer-events: none; }
   /* A second dot: several windows. */
   .many .dot { margin-left: -3.5px; } .many .dot::after { content: ""; position: absolute; left: calc(100% + 3px); width: 4px; height: 4px; border-radius: 2px; background: inherit; box-shadow: inherit; }
   .left .many .dot, .right .many .dot { margin: -3.5px 0 0; } .left .many .dot::after, .right .many .dot::after { left: 0; top: calc(100% + 3px); }
-  #views { position: fixed; display: flex; gap: 6px; padding: 8px; border-radius: 18px; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); opacity: 0; } .left #views, .right #views { flex-direction: column; }
-  .view { position: relative; } .view .go { display: block; padding: 8px 8px 6px; border-radius: 12px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); }
+  #views { position: fixed; display: flex; gap: 6px; padding: 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rim), 0 12px 32px rgba(8,12,28,.35); opacity: 0; } .left #views, .right #views { flex-direction: column; }
+  .view { position: relative; } .view .go { display: block; padding: 8px 8px 6px; border-radius: 14px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); }
   .view .name { display: flex; align-items: center; gap: 8px; width: var(--tw); box-sizing: border-box; height: 24px; margin-bottom: 8px; padding-right: 30px; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .view .name canvas { flex: none; width: 18px; height: 18px; } .view .name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .view .shot { display: grid; place-items: center; width: var(--tw); height: var(--th); border-radius: 6px; background: var(--well); } .view .shot canvas { width: 40px; height: 40px; }
@@ -347,23 +347,40 @@
     tip.hidden = !hovered || !menu.hidden || mouse === null || !!peek || !!drag?.moved;
     if (!tip.hidden) { tip.textContent = item(hovered)?.name ?? ''; attach(tip, hovered, dock.cfg.padding + 6); }
   }
+  /** A menu, in groups: what opens, then what concerns the dock, then what closes or empties. */
+  function showMenu(groups, b) {
+    const button = ([text, run, extra]) => el('button', { className: extra?.danger ? 'danger' : '', onclick: () => { closeMenu(); run(); } }, text,
+      ...(extra?.tick ? [el('span', { className: 'tick', textContent: '\u2713' })] : []), ...(extra?.small ? [el('small', { textContent: extra.small })] : []));
+    menu.replaceChildren(...groups.filter((g) => g.length).flatMap((g, i) => [...(i ? [el('hr')] : []), ...g.map(button)]));
+    menu.hidden = false; tip.hidden = true; attach(menu, b, dock.cfg.padding + 6); report();
+  }
+  const bar = (action) => invoke('bar_action', { action }).catch(console.error);
   function openMenu(b) {
     const it = item(b); if (!it) return;
     hideViews();
-    const shut = it.count ? [['close', it.count > 1 ? t('Close the {0} windows', it.count) : t('Close')]] : [];
-    const choices = {
-      icy: () => [...(dock.update ? [['updates', t('Install Icynook {0}', dock.update)]] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
-      app: () => [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')], ['new', it.count ? t('New window') : t('Open')],
-        ...shut, ['hide', (it.hides ? '✓ ' : '') + t('Hide the dock when maximized')]],
-      search: () => [['panel', t('Search')]],
-      net: () => [['panel', t('Open')]], display: () => [['panel', t('Open')]], sound: () => [['panel', t('Open')]], date: () => [['panel', t('Open')]], background: () => [['panel', t('Open')]],
-      music: () => [['panel', t('Open')], ['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],
-      folder: () => [it.count ? ['new', t('New window')] : ['open', t('Open')], ...shut, ['remove', t('Remove from the dock')]],
-      trash: () => [['open', t('Open')], ...shut, ['empty', t('Empty')], ['remove', t('Remove from the dock')]],
-    }[it.kind]();
-    menu.replaceChildren(...choices.map(([action, textContent]) => el('button', { textContent, onclick: () => { closeMenu(); if (action === 'panel') summon(b, it.kind); else act(it.key, action); } })));
-    menu.hidden = false; tip.hidden = true; attach(menu, b, dock.cfg.padding + 6); report();
+    const doIt = (action) => () => act(it.key, action);
+    const shut = it.count ? [[it.count > 1 ? t('Close the {0} windows', it.count) : t('Close'), doIt('close'), { danger: true }]] : [];
+    const open = [t('Open'), PANELS.includes(it.kind) ? () => summon(b, it.kind) : doIt('open')];
+    const fresh = [it.count ? t('New window') : t('Open'), doIt('new')], remove = [t('Remove from the dock'), doIt('remove')];
+    // An element of the bar: its settings, and off the dock.
+    const own = [[t('Settings…'), () => bar('element-settings')], [t('Remove from the dock'), () => bar('hide:' + it.key)]];
+    const groups = {
+      icy: () => [dock.update ? [[t('Install Icynook {0}', dock.update), doIt('updates')]] : [], [[t('Start menu'), doIt('start')], [t('Search'), doIt('search')], [t('Show notification icons'), doIt('tray')]],
+        [[t('Icynook settings'), doIt('settings')]], [[t('Back to Windows'), doIt('windows'), { small: t('Ctrl+Alt+Shift+M').replace(/M$/, dock.look.emergency) }], [t('Quit Icynook'), doIt('quit'), { danger: true }]]],
+      app: () => [[fresh], [it.pinned ? [t('Remove from the dock'), doIt('unpin')] : [t('Keep in the dock'), doIt('pin')], [t('Hide the dock when maximized'), doIt('hide'), { tick: it.hides }]], shut],
+      folder: () => [[it.count ? fresh : open], [remove], shut],
+      trash: () => [[open], [remove], [...shut, [t('Empty'), doIt('empty'), { danger: true }]]],
+      music: () => [[open, [it.active ? t('Pause') : t('Play'), doIt('open')], [t('Previous'), doIt('previous')], [t('Next'), doIt('next')]], own],
+    }[it.kind]?.() ?? [[open], own];
+    showMenu(groups, b);
   }
+  // On the dock itself, between its icons.
+  nav.addEventListener('contextmenu', (e) => {
+    if (e.target !== nav || !nav.firstElementChild) return;
+    hideViews(); showMenu([[[t('Dock settings…'), () => bar('element-settings')]]], nav.firstElementChild);
+    if (!upright()) menu.style.left = Math.max(EDGE, Math.min(e.clientX - menu.offsetWidth / 2, innerWidth - menu.offsetWidth - EDGE)) + 'px';
+    report();
+  });
   function closeMenu() { menu.hidden = true; report(); wake(); }
 
   // The windows of the hovered application, live, next to its icon. `glow` is how visible they are.
@@ -413,7 +430,7 @@
     const step = (now) => {
       const to = peek ? 1 : 0; glow = still.matches || Math.abs(to - glow) < .02 ? to : glow + (to - glow) * pace_(now);
       views.style.opacity = glow;
-      if (glow !== to) { shots(); return requestAnimationFrame(step); }
+      if (glow !== to) { shots(); report(); return requestAnimationFrame(step); }
       glowing = false; if (!to) { views.hidden = true; views.replaceChildren(); views.sign = ''; } shots(); report();
     };
     requestAnimationFrame(step);
@@ -447,7 +464,10 @@
     const c = dock.cfg, deep = c.size + 2 * c.padding + 2 * EDGE, W = innerWidth, H = innerHeight, [over, below] = aside.low ? [0, aside.strip] : [aside.strip, 0]; // the bar keeps its own strip
     const small = [Math.max(0, r.left), Math.max(0, r.top), Math.min(W, r.right), Math.min(H, r.bottom)], strip = { left: [0, over, deep, H - below], right: [W - deep, over, W, H - below], top: [0, 0, W, deep], bottom: [0, H - deep, W, H] }[p];
     const rect = px(...small.map((v, i) => v + (strip[i] - v) * flat)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q * (1 - flat);
-    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) * (together() ? 1 - aside.flat : 1) }], zones: away === 1 ? [] : [px(l, t, d, b), ...more] }, key = JSON.stringify(a);
+    // Then one under each thing that floats: the name of an icon, its menu, its windows.
+    const veil = dock.look.material === 'solid' ? 1 : .87;
+    const floating = [[tip, 8, 1], [menu, 14, 1], [views, 14, glow]].filter(([n]) => !n.hidden).map(([n, corner, shown]) => { const f = n.getBoundingClientRect(); return { rect: px(f.left, f.top, f.right, f.bottom), corners: Array(4).fill(corner * q), opacity: veil * shown }; });
+    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) * (together() ? 1 - aside.flat : 1) }, ...floating], zones: away === 1 ? [] : [px(l, t, d, b), ...more] }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
     tell({ width: r.width, height: r.height, away, full: upright() ? 0 : full, outlined: !!dock.outlined, over: one() ? sticking(r) : [] });
   }

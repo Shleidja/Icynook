@@ -13,7 +13,7 @@ La 0.1.0 est la base. On reste en 0.x jusqu'à ce que tout soit bien débogué ;
 | Chose | Son seul endroit |
 |---|---|
 | Applications, réglages, veille, arrêt | Menu démarrer, bouton en haut à gauche |
-| Recherche | Barre du haut |
+| Recherche | Barre du haut, dock ou bureau, au choix |
 | Son, réseau, luminosité, musique | Une icône chacun, dans la barre du haut |
 | Date, calendrier, notifications | L'heure, dans la barre du haut |
 | Applications gardées et ouvertes | Dock, à gauche du séparateur |
@@ -71,6 +71,7 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 ## Version 0.3 : le son et la musique
 
 - [ ] Une seule fenêtre de panneau par écran, réutilisée par tous les panneaux, pour limiter la mémoire.
+- [ ] Menus détachés, ou reliés à la barre : le panneau la prolonge avec un raccord arrondi et se déroule. Vaut pour la barre complète et les éléments flottants.
 - [ ] Panneau Son sur le modèle d'EarTrumpet : volume général, volume et coupure de chaque application, rangées par sortie audio.
 - [ ] Changer de sortie, et envoyer une application vers une autre sortie.
 - [ ] Musique en cours : pochette, titre, artiste, avancement, commandes. Spotify d'abord, les autres lecteurs suivent.
@@ -80,6 +81,7 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 - [ ] Menu démarrer : applications épinglées, liste complète, réglages, verrouiller, veille, redémarrer, éteindre.
 - [ ] Recherche d'applications, de fichiers et de réglages, avec un renvoi vers le Web.
+- [ ] Place de la recherche au choix : à gauche, au centre ou à droite de la barre, près du dock, sur le bureau, ou masquée.
 - [ ] Raccourci clavier pour la recherche.
 - [ ] Touche Windows qui ouvre notre menu : en option, éteinte par défaut.
 

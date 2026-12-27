@@ -1,4 +1,4 @@
-// The guidelines a machine can check. usage: node .github/rules.mjs version|secrets|english|description
+// The guidelines a machine can check. usage: node scripts/rules.mjs version|secrets|english|description
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
@@ -9,9 +9,9 @@ const wrong = [];
 
 const rules = {
   version() {
-    const version = read('icynook/src-tauri/Cargo.toml').match(/^version = "(.+)"/m)[1];
-    const locked = read('icynook/src-tauri/Cargo.lock').match(/name = "icynook"\r?\nversion = "(.+)"/)[1];
-    const [en, fr] = ['CHANGELOG.md', 'CHANGELOG.fr.md'].map((f) => [...read(f).matchAll(/^## (\S+) — .+/gm)].map((m) => m[1]));
+    const version = read('src-tauri/Cargo.toml').match(/^version = "(.+)"/m)[1];
+    const locked = read('src-tauri/Cargo.lock').match(/name = "icynook"\r?\nversion = "(.+)"/)[1];
+    const [en, fr] = ['docs/CHANGELOG.md', 'docs/CHANGELOG.fr.md'].map((f) => [...read(f).matchAll(/^## (\S+) — .+/gm)].map((m) => m[1]));
     if (!/^\d+\.\d+\.\d+$/.test(version)) wrong.push(`${version} is not a version such as 1.2.3`);
     if (locked !== version) wrong.push(`Cargo.lock says ${locked}, Cargo.toml says ${version}: run cargo check`);
     if (en[0] !== version) wrong.push(`the first notes of CHANGELOG.md are for ${en[0]}, not ${version}`);

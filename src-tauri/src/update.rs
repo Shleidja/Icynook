@@ -18,8 +18,8 @@ const KEY: &str = "RWSe2qZ42izUkt87PZyYxr3XTqj1HGNi7o3r9vR+NbD+iRp2Cpm5jIL9";
 const NO_WINDOW: u32 = 0x0800_0000;
 
 /// The notes of every version, this one included.
-const NOTES: &str = include_str!("../../../CHANGELOG.md");
-const NOTES_FR: &str = include_str!("../../../CHANGELOG.fr.md");
+const NOTES: &str = include_str!("../../docs/CHANGELOG.md");
+const NOTES_FR: &str = include_str!("../../docs/CHANGELOG.fr.md");
 /// A release on GitHub carries its notes in English, then in French under this title.
 const FRENCH: &str = "\n# Français\n";
 

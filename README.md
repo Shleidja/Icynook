@@ -17,7 +17,7 @@ Download `Icynook_x.y.z_x64-setup.exe` from the [latest version](https://github.
 
 **Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > Updates installs them in one click, or lets them install by themselves.
 
-The notes of each version are in [CHANGELOG.md](CHANGELOG.md), and in French in [CHANGELOG.fr.md](CHANGELOG.fr.md).
+The notes of each version are in [docs/CHANGELOG.md](docs/CHANGELOG.md), and in French in [docs/CHANGELOG.fr.md](docs/CHANGELOG.fr.md).
 
 **Uninstall:** Windows Settings > Apps > Icynook. The Windows desktop is restored and the start with Windows removed. Your settings are kept, unless you tick the box that deletes the data.
 
@@ -33,24 +33,27 @@ If the taskbar did not come back:
 
 | Where | What |
 |---|---|
-| `icynook/src-tauri/src/shell.rs` | Hides the Windows taskbar, gives it back, and the guard process that does so if the application dies |
+| `src-tauri/src/shell.rs` | Hides the Windows taskbar, gives it back, and the guard process that does so if the application dies |
 | `dock.rs`, `bar.rs`, `glass.rs` | The windows of the dock and bar, what they show, the glass behind them |
+| `previews.rs`, `tray.rs` | The live windows above an icon, the menus of the applications in the background |
 | `desktop.rs` | Keeps the desktop icons in place |
 | `config.rs`, `settings.rs` | Settings: file, checks, window |
 | `launcher.rs` | Start menu, search, shortcuts, power |
 | `audio.rs`, `music.rs`, `network.rs`, `display.rs`, `notices.rs`, `weather.rs` | One file per panel |
 | `update.rs` | Looks for updates, checks their signature, installs them |
-| `icynook/ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake |
+| `ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake |
+| `scripts/` | Builds and publishes the installer, checks the pull requests |
+| `docs/` | The notes of each version |
 
-**Texts:** the code holds the English text, which is also the key. Translations are in `icynook/ui/locales/`; `--check` fails if one is missing.
+**Texts:** the code holds the English text, which is also the key. Translations are in `ui/locales/`; `--check` fails if one is missing.
 
-**Checks:** `icynook.exe --check` tests the rules without touching the desktop, and `node icynook/search.test.mjs` the ranking of the search. `--selftest` hides and restores the taskbar ten times.
+**Checks:** `icynook.exe --check` tests the rules without touching the desktop, and `node scripts/search.test.mjs` the ranking of the search. `--selftest` hides and restores the taskbar ten times.
 
 ## Contribute, and make a version
 
-Every pull request is checked, built and installed by GitHub Actions, and every new version merged into `main` is signed and published the same way. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Every pull request is checked, built and installed by GitHub Actions, and every new version merged into `main` is signed and published the same way. See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
-What comes next is in the [issues](https://github.com/Shleidja/Icynook/issues), the rules of the interface in [TODO.md](TODO.md), and the reasons behind the first choices in [PLAN.md](PLAN.md) (in French).
+What comes next is in the [issues](https://github.com/Shleidja/Icynook/issues), grouped by milestone.
 
 ## License
 

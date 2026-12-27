@@ -5,24 +5,36 @@ use tauri::AppHandle;
 use windows::{
     core::Result,
     Devices::{Bluetooth::{BluetoothConnectionStatus, BluetoothDevice, BluetoothLEDevice}, Enumeration::DeviceInformation, Radios::{Radio, RadioKind, RadioState}},
-    Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation},
+    Networking::Connectivity::{ConnectionProfile, NetworkConnectivityLevel, NetworkInformation},
 };
 
-#[derive(Serialize)]
-pub struct Link { name: String, wifi: bool, internet: bool }
+/// `kind`: cable, wifi or mobile. `bars`: strength of the signal, 0 to 5.
+#[derive(Clone, PartialEq, Serialize)]
+pub struct Link { name: String, kind: &'static str, internet: bool, bars: u8 }
 
 /// A missing switch is a radio this computer does not have. `hidden`: Windows wants the location allowed before it shows the networks.
 #[derive(Default, Serialize)]
 pub struct Net { links: Vec<Link>, wifi: Option<bool>, bluetooth: Option<bool>, devices: Vec<String>, networks: Vec<wifi::Network>, hidden: bool }
 
+fn link(p: &ConnectionProfile) -> Result<Option<Link>> {
+    let level = p.GetNetworkConnectivityLevel()?;
+    if level == NetworkConnectivityLevel::None { return Ok(None) }
+    let kind = if p.IsWlanConnectionProfile()? { "wifi" } else if p.IsWwanConnectionProfile()? { "mobile" } else { "cable" };
+    let bars = if kind == "cable" { 0 } else { p.GetSignalBars().and_then(|b| b.Value()).unwrap_or(0) };
+    Ok(Some(Link { name: p.ProfileName()?.to_string(), kind, internet: level == NetworkConnectivityLevel::InternetAccess, bars }))
+}
+
+/// The connection Windows uses, otherwise the best one there is.
+// ponytail: a VPN counts as a cable. Look at the kind of its adapter if someone misses the Wi-Fi symbol behind it.
+pub fn current() -> Option<Link> {
+    let main = NetworkInformation::GetInternetConnectionProfile().and_then(|p| link(&p)).ok().flatten();
+    main.or_else(|| links().ok()?.into_iter().max_by_key(|l| l.internet))
+}
+
 fn links() -> Result<Vec<Link>> {
     let mut found: Vec<Link> = vec![];
     for p in NetworkInformation::GetConnectionProfiles()? {
-        let level = p.GetNetworkConnectivityLevel()?;
-        if level == NetworkConnectivityLevel::None { continue }
-        let name = p.ProfileName()?.to_string();
-        if found.iter().any(|l| l.name == name) { continue }
-        found.push(Link { name, wifi: p.IsWlanConnectionProfile()?, internet: level == NetworkConnectivityLevel::InternetAccess });
+        if let Some(l) = link(&p)?.filter(|l| !found.iter().any(|f| f.name == l.name)) { found.push(l) }
     }
     Ok(found)
 }

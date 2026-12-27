@@ -243,7 +243,8 @@
         ...WHERE.flatMap(([key, name]) => [
           places(key, name, [['left', t('With Icy')], ['right', t('With the clock')]], low, () => dock()[key] === 'center' ? 'right' : dock()[key]),
           places(key, name, [['left', t('Left')], ['center', t('Centre')], ['right', t('Right')]], top, () => dock()[key]),
-          ...(key === 'search' || key === 'music' ? [more(key, name)] : [])]),
+          ...(key === 'search' || key === 'music' ? [more(key, name)] : []),
+          ...(key === 'music' ? [when(() => any() && ['left', 'center', 'right'].includes(dock().music), toggle(t('Title and artist'), t('Next to the symbol, when there is room'), () => dock().music_text, (music_text) => setDock({ music_text })))] : [])]),
         when(any, choice(t('Menus'), () => dock().joined ? t('The menu extends the glass') : t('The menu opens next to it'), [[true, t('Joined')], [false, t('Detached')]], () => dock().joined, (joined) => setDock({ joined }))),
         when(any, slider(t('Text size'), 'bar_font', 10, 20, 'px')),
         when(any, slider(t('Symbol size'), 'bar_icons', 12, 28, 'px'))];
@@ -260,11 +261,13 @@
       slider(t('Border thickness'), 'padding', 0, 32, 'px'),
       slider(t('Dock corner radius'), 'radius', 0, 64, 'px'),
       choice(t('Icon shape'), '', [['soft', t('Soft')], ['round', t('Round')], ['square', t('Square')]], () => dock().shape, (v) => setDock({ shape: v })),
-      choice(t('Behind the icons'), t('For the ones that do not fill their shape'), [['white', t('White')], ['dark', t('Dark')], ['accent', t('Main colour')], ['none', t('Nothing')]], () => dock().tile, (tile) => setDock({ tile }))]],
+      choice(t('Behind the icons'), t('For the ones that do not fill their shape'), [['white', t('White')], ['dark', t('Dark')], ['accent', t('Main colour')], ['none', t('Nothing')]], () => dock().tile, (tile) => setDock({ tile })),
+      choice(t('Window previews'), t('When hovering an icon'), [['always', t('Always')], ['several', t('Several windows')], ['never', t('Never')]], () => dock().previews, (previews) => setDock({ previews }))]],
     apps: [() => t('Apps and folders'), true, () => [
       ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []),
       row(t('Kept in the dock'), t('Click to add or remove, drag to reorder (keyboard: Alt and arrow keys). A missing application shows up here as soon as you open it.')),
       keepGrid('app', 'pins', 'set_pins', 'keys'),
+      row(t('Pinned in Windows'), t('Takes over the applications of the Windows taskbar, in the same order. Yours stay after them.'), el('button', { className: 'button', textContent: t('Take over'), onclick: async () => { for (const screen of s.same_apps ? [main()] : ids()) await run('take_pins', { screen }); } })),
       row(t('Folders'), t('Between File Explorer and the Recycle Bin, which are always there'), el('button', { className: 'button', textContent: t('Other folder…'), onclick: () => run('add_folder', { screen: screen_ === '*' ? main() : screen_ }) })),
       keepGrid('folder', 'folders', 'set_folders', 'list')]],
     look: [() => t('Appearance'), false, () => {

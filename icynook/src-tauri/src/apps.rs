@@ -15,11 +15,11 @@ use windows::{
         Storage::{EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_FileDescription}, Packaging::Appx::GetApplicationUserModelId},
         System::{
             Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, STGM_READ},
-            ProcessStatus::EnumProcesses, Threading::{AttachThreadInput, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION},
+            Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS}, ProcessStatus::EnumProcesses, Threading::{AttachThreadInput, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION},
         },
         UI::{
             Shell::{
-                FileOpenDialog, IFileOpenDialog, SHEmptyRecycleBinW, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, SIGDN_FILESYSPATH, IShellItem2, IShellItemImageFactory, IShellLinkW, PropertiesSystem::IPropertyStore, SHCreateItemFromParsingName, ShellExecuteW,
+                FileOpenDialog, IFileOpenDialog, SHEmptyRecycleBinW, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, SIGDN_FILESYSPATH, SHCreateItemFromIDList, SIGDN_DESKTOPABSOLUTEPARSING, IShellItem2, IShellItemImageFactory, IShellLinkW, PropertiesSystem::IPropertyStore, SHCreateItemFromParsingName, ShellExecuteW,
                 ShellLink, SIGDN_NORMALDISPLAY, SIIGBF_ICONONLY,
             },
             WindowsAndMessaging::*,
@@ -87,6 +87,28 @@ pub fn app_of(pid: u32) -> Option<String> {
         let _ = CloseHandle(p);
         r
     }
+}
+
+/// The application behind a process. WebView2 shows the pages of others: it is the one that started it.
+// ponytail: Windows may give the number of a parent that quit to another process. Compare their start times if it ever shows.
+pub fn host_of(pid: u32) -> Option<String> {
+    const WEB: &str = "msedgewebview2.exe";
+    let own = app_of(pid)?;
+    if !own.to_lowercase().ends_with(WEB) { return Some(own) }
+    let mut parents = HashMap::new();
+    unsafe {
+        let Ok(all) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return Some(own) };
+        let mut e = PROCESSENTRY32W { dwSize: mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(all, &mut e).is_ok();
+        while more {
+            parents.insert(e.th32ProcessID, (e.th32ParentProcessID, text(&e.szExeFile).eq_ignore_ascii_case(WEB)));
+            more = Process32NextW(all, &mut e).is_ok();
+        }
+        let _ = CloseHandle(all);
+    }
+    let mut at = pid;
+    while let Some((parent, true)) = parents.remove(&at) { at = parent }
+    app_of(at).or(Some(own))
 }
 
 fn pid_of(h: HWND) -> u32 {
@@ -259,14 +281,60 @@ pub fn pin_of(p: &Path) -> Option<Pin> {
     Some(Pin { name, launch: copy.to_string_lossy().into_owned(), exe })
 }
 
-/// Takes over the taskbar shortcuts.
+/// The list of the taskbar: shell items, each after a zero and its length, up to 0xFF.
+fn pinned_items(mut b: &[u8]) -> Vec<&[u8]> {
+    let mut found = vec![];
+    while let [0, a, b1, c, d, rest @ ..] = b {
+        let n = u32::from_le_bytes([*a, *b1, *c, *d]) as usize;
+        let Some(item) = rest.get(..n) else { break };
+        // An item is a chain of parts, each starting with its size, and ends with a size of zero.
+        let mut at = 0;
+        while let Some(&[x, y]) = item.get(at..at + 2) {
+            let size = u16::from_le_bytes([x, y]) as usize;
+            if size == 0 { found.push(item); break }
+            at += size.max(2);
+        }
+        b = &rest[n..];
+    }
+    found
+}
+
+/// A pinned item: a shortcut, or an application of the Store.
+fn pin_of_item(item: &[u8]) -> Option<Pin> {
+    let path = unsafe { take(SHCreateItemFromIDList::<IShellItem2>(item.as_ptr() as _).ok()?.GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING).ok()?)? };
+    if !path.contains('!') || path.to_lowercase().ends_with(".lnk") { return pin_of(Path::new(&path)) }
+    let exe = format!("shell:AppsFolder\\{}", path.rsplit('\\').next()?);
+    Some(Pin { name: name_of(&exe), launch: exe.clone(), exe })
+}
+
+/// The applications pinned to the taskbar, in its order.
 pub fn taskbar_pins() -> Vec<Pin> {
     com();
+    let list = settings::read(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband", "Favorites", settings::BINARY).unwrap_or_default();
+    let mut pins: Vec<Pin> = vec![];
+    for p in pinned_items(&list).into_iter().filter_map(pin_of_item) { if !pins.iter().any(|q| q.exe.eq_ignore_ascii_case(&p.exe)) { pins.push(p) } }
+    if !pins.is_empty() { return pins }
+    // Without that list, its folder of shortcuts: same applications, no order.
     let Some(roaming) = std::env::var_os("APPDATA") else { return vec![] };
     let from = Path::new(&roaming).join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
     let mut pins: Vec<Pin> = fs::read_dir(from).into_iter().flatten().flatten().filter_map(|f| pin_of(&f.path())).collect();
     pins.sort_by_key(|p| (p.name != "Explorer", p.name.to_lowercase()));
     pins
+}
+
+/// The pins of Windows in their order, then the ones only the dock has.
+pub fn merged(windows: Vec<Pin>, mut mine: Vec<Pin>) -> Vec<Pin> {
+    mine.retain(|p| !windows.iter().any(|w| same_app(&w.exe, &p.exe)));
+    windows.into_iter().chain(mine).collect()
+}
+
+pub fn check_rules() {
+    let list = [0, 6, 0, 0, 0, 4, 0, 7, 7, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0xFF];
+    assert_eq!(pinned_items(&list), [&[4, 0, 7, 7, 0, 0][..], &[0, 0]]);
+    assert!(pinned_items(&[0, 9, 0, 0, 0, 1]).is_empty()); // cut short
+    assert!(pinned_items(&[0, 4, 0, 0, 0, 9, 0, 7, 7, 0xFF]).is_empty()); // a part larger than its item
+    let pin = |exe: &str| Pin { name: exe.into(), launch: exe.into(), exe: exe.into() };
+    assert_eq!(merged(vec![pin("b.exe"), pin("a.exe")], vec![pin("a.exe"), pin("c.exe")]), [pin("b.exe"), pin("a.exe"), pin("c.exe")]);
 }
 
 pub fn launch(target: &str) -> Result<(), String> {
@@ -296,6 +364,14 @@ pub fn focus(h: isize) {
 }
 
 pub fn minimize(h: isize) { let _ = unsafe { ShowWindowAsync(hwnd(h), SW_MINIMIZE) }; }
+
+pub fn is_minimized(h: isize) -> bool { unsafe { IsIconic(hwnd(h)) }.as_bool() }
+
+pub fn title(h: isize) -> String {
+    let mut buf = [0u16; 256];
+    unsafe { GetWindowTextW(hwnd(h), &mut buf) };
+    text(&buf)
+}
 
 pub fn is_maximized(h: isize) -> bool { unsafe { IsZoomed(hwnd(h)) }.as_bool() }
 

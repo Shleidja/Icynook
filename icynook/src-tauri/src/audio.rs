@@ -44,7 +44,7 @@ fn sessions(d: &IMMDevice) -> Result<Vec<(String, u32, ISimpleAudioVolume)>> {
             // S_FALSE for an application session.
             let system = s.IsSystemSoundsSession() == HRESULT(0);
             let pid = s.GetProcessId().unwrap_or(0);
-            let Some(app) = (if system { Some(SYSTEM.into()) } else { apps::app_of(pid) }) else { continue };
+            let Some(app) = (if system { Some(SYSTEM.into()) } else { apps::host_of(pid) }) else { continue };
             found.push((app, pid, s.cast()?));
         }
         Ok(found)

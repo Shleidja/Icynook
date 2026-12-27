@@ -2,7 +2,6 @@
 use serde::Serialize;
 use windows::Win32::{
     Media::Audio::{eMultimedia, eRender, Endpoints::IAudioEndpointVolume, IMMDeviceEnumerator, MMDeviceEnumerator},
-    Networking::NetworkListManager::{INetworkListManager, NetworkListManager},
     System::Com::{CoCreateInstance, CLSCTX_ALL},
 };
 
@@ -11,7 +10,8 @@ pub struct Status {
     /// 0 to 100, or nothing without an audio output.
     volume: Option<u32>,
     muted: bool,
-    internet: bool,
+    /// Nothing without a connection.
+    net: Option<crate::network::Link>,
     /// Notifications waiting.
     notices: usize,
     pub music: Option<crate::music::Track>,
@@ -26,8 +26,5 @@ pub fn read() -> Status {
             Ok(((v.GetMasterVolumeLevelScalar()? * 100.0).round() as u32, v.GetMute()?.as_bool()))
         }
     }();
-    let net = || -> windows::core::Result<bool> {
-        unsafe { Ok(CoCreateInstance::<_, INetworkListManager>(&NetworkListManager, None, CLSCTX_ALL)?.IsConnectedToInternet()?.as_bool()) }
-    }();
-    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), internet: net.unwrap_or(false), notices: crate::notices::count(), music: crate::music::read() }
+    Status { volume: sound.as_ref().ok().map(|s| s.0), muted: sound.is_ok_and(|s| s.1), net: crate::network::current(), notices: crate::notices::count(), music: crate::music::read() }
 }

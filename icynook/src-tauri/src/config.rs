@@ -26,6 +26,8 @@ choices! {
     Material { Glass, Clear, Solid }
     /// Behind the icons that do not fill their shape.
     Tile { White, Dark, Accent, None }
+    /// Hovering an icon shows the windows of its application: from the first one, from two, or never.
+    Previews { Always, Several, Never }
     Language { Auto, En, Fr }
     /// Install updates on request, unattended, or never look for them.
     Updates { Ask, Auto, Never }
@@ -64,6 +66,7 @@ pub struct DockCfg {
     pub position: Position,
     pub shape: Shape,
     pub tile: Tile,
+    pub previews: Previews,
     pub pins: Vec<Pin>,
     /// Between File Explorer and the Recycle Bin.
     pub folders: Vec<String>,
@@ -78,6 +81,8 @@ pub struct DockCfg {
     pub bar_icons: u32,
     pub edge: Edge,
     pub music: Place,
+    /// Title and artist next to its symbol.
+    pub music_text: bool,
     pub search: Place,
     pub net: Place,
     pub display: Place,
@@ -95,9 +100,9 @@ pub struct DockCfg {
 impl Default for DockCfg {
     fn default() -> Self {
         Self {
-            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft, tile: Tile::White,
+            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several,
             pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            music: Place::Right, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
+            music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }

@@ -32,7 +32,7 @@
   .low #logo svg { width: calc(var(--h) - 20px); height: calc(var(--h) - 20px); } #date span { display: grid; text-align: right; line-height: 1.35; } #date b { font-size: 1.15em; }
   /* Close to the dock: the empty middle group keeps its room. In one piece, a thin line on each side of it. */
   .glued header { justify-content: center; } .glued #right { margin: 0; } .glued #middle { display: block; flex: none; position: static; translate: none; padding: 0; box-shadow: none; visibility: hidden; }
-  .glued #music span { display: none; } .one .island { box-shadow: none; position: relative; }
+  .one .island { box-shadow: none; position: relative; }
   .one.beside .island:not(#middle)::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 1px; background: rgba(255,255,255,.45); box-shadow: 0 0 2px rgba(0,0,0,.35); } .one .island:first-of-type::after { right: 0; } .one #right::after { left: 0; }
   #sheet.outlined { outline: 3px solid var(--accent); }
   #sheet { position: fixed; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear #sheet { box-shadow: none; }
@@ -67,7 +67,7 @@
   .panel .square { width: 34px; padding: 0; } .panel .rule { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 10px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--accent); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3.5px var(--on-accent); }
   .tray { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -4px 0; } .panel .tray button { width: 40px; height: 40px; padding: 0; border-radius: 12px; } .tray img, .tray i { width: 24px; height: 24px; }
-  .panel .networks { max-height: 264px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; } .panel .networks > button { width: 100%; height: 42px; padding: 0 8px; gap: 12px; justify-content: start; font-weight: 400; } .networks b { flex: 1; text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .networks small { color: var(--muted); font-size: 13px; } .networks .lock { width: 14px; height: 14px; opacity: .7; } .networks .weak { opacity: .35; }
+  .panel .networks { max-height: 264px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; } .panel .networks > button { width: 100%; height: 42px; padding: 0 8px; gap: 12px; justify-content: start; font-weight: 400; } .networks b { flex: 1; text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .networks small { color: var(--muted); font-size: 13px; } .networks .lock { width: 14px; height: 14px; opacity: .7; } svg .weak { opacity: .35; }
   .networks form { display: flex; gap: 8px; padding: 2px 8px 10px 40px; flex-wrap: wrap; animation: settle .22s; } .networks form input { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--well); color: inherit; font: inherit; user-select: text; } .networks form small { width: 100%; }
   /* Panels: sound and music. */
   .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
@@ -77,13 +77,16 @@
   .panel input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); }
   .panel .line { display: flex; align-items: center; gap: 12px; min-height: 44px; } .panel .line b { flex: 1; font-weight: 600; }
   .panel .line span { width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .panel .line output, .panel .line .time { width: auto; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-  .panel .line .mute { width: 34px; padding: 0; } .mute img { width: 26px; height: 26px; } .mute[aria-pressed=true] { opacity: .4; }
+  .panel .line .mute { width: 34px; padding: 0; } .mute img { width: 26px; height: 26px; } .panel .line > :is(.mute, span, input, output) { transition: opacity .2s, filter .2s; } .panel .off > :is(.mute, span, input, output) { opacity: .4; filter: grayscale(1); } .panel .off output svg { width: 18px; height: 18px; display: block; margin-left: auto; }
+  .panel .master { margin: 6px -8px 10px; padding: 4px 8px; border-radius: 14px; background: var(--well); } .panel .master span { width: auto; font-weight: 600; } .panel h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
   .panel .line:not(:first-child).out { margin-top: 10px; } .panel .to { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px 46px; } .panel .to button { background: var(--well); }
   .panel .link { width: 100%; justify-content: start; margin-top: 8px; }
   .panel .track { display: flex; gap: 16px; align-items: center; } .track img, .track i { flex: none; width: 104px; height: 104px; border-radius: 16px; object-fit: cover; background: var(--well); display: grid; place-items: center; font: 40px sans-serif; }
   .track div { min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; } .track b { font-size: 17px; line-height: 22px; font-weight: 600; } .track b, .track span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .track span { color: var(--muted); }
   .panel .keys { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; } .panel .keys button { width: 46px; height: 46px; border-radius: 14px; } .panel .keys .main { width: 56px; height: 56px; border-radius: 18px; } .keys button:disabled { opacity: .35; }
-  #music span { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+  #music span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; } #music b { font-weight: 600; } #music small { font-size: inherit; opacity: .75; } #music small:not(:empty)::before { content: " · "; }
+  /* One width for every song: the dock does not move from one to the next. */
+  .low #music span { display: grid; width: 128px; text-align: left; line-height: 1.35; } .low #music b, .low #music small { overflow: hidden; text-overflow: ellipsis; } .low #music small::before { content: none; }
   .detached menu { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rim), 0 12px 32px rgba(8,12,28,.35); }
   .ear { position: fixed; width: 14px; height: 14px; background: rgba(244,246,251,.87); } .dark .ear { background: rgba(31,30,39,.87); }
   .solid .ear { background: #f4f6fb; } .solid.dark .ear { background: #1f1e27; }
@@ -100,8 +103,8 @@
   <div class="island" id="right">
     <button id="search" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
     <div id="field" hidden><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><input spellcheck="false"></div>
-    <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span></span></button>
-    <button id="net" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
+    <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span><b></b><small></small></span></button>
+    <button id="net" aria-expanded="false"><svg viewBox="0 0 24 24"></svg></button>
     <button id="display" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg></button>
     <button id="sound" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
     <button id="date" aria-expanded="false"></button>
@@ -142,19 +145,22 @@
   }
   const again = (done) => done.catch(console.error).then(() => feed(opened));
   function volumeRow(o, a) {
-    const it = a ?? o, name = !a ? t('Volume') : a.key === 'system' ? t('Windows sounds') : a.name, to = { output: o.id, key: a?.key };
-    const value = el('output', { textContent: it.volume }), range = el('input', { type: 'range', min: 0, max: 100, value: it.volume, ariaLabel: t('Volume of {0}', a ? name : o.name) });
-    range.oninput = () => { value.textContent = range.value; setSound({ ...to, volume: Number(range.value) }); };
+    const it = a ?? o, name = !a ? t('General volume') : a.key === 'system' ? t('Windows sounds') : a.name, to = { output: o.id, key: a?.key };
+    const value = el('output', it.muted ? { ariaLabel: t('Muted') } : { textContent: it.volume }), range = el('input', { type: 'range', min: 0, max: 100, value: it.volume, ariaLabel: t('Volume of {0}', a ? name : o.name) });
+    if (it.muted) value.append(drawing(speaker(0, true)));
+    // Like in Windows, moving the volume of a muted sound brings it back.
+    range.oninput = () => { value.textContent = range.value; row.classList.remove('off'); setSound({ ...to, volume: Number(range.value), ...(it.muted ? { muted: false } : {}) }); };
     const mute = el('button', { className: 'mute', ariaPressed: it.muted, title: it.muted ? t('Unmute') : t('Mute'), onclick: () => again(invoke('set_sound', { ...to, muted: !it.muted })) }, drawing(speaker(it.volume, it.muted)));
     if (a && a.key !== 'system') iconUrl(a.key).then((src) => mute.replaceChildren(el('img', { src, alt: '' })), () => {});
-    return el('div', { className: 'line' }, mute, el('span', { textContent: name, title: name }), range, value);
+    const row = el('div', { className: `line ${it.muted ? 'off' : ''}` }, mute, el('span', { textContent: name, title: name }), range, value);
+    return row;
   }
   // A panel: from what the application answers to the command of the same name, its content.
   const PANELS = {
     sound: (outputs) => [...outputs.flatMap((o) => [
       el('div', { className: 'line out' }, el('b', { textContent: o.name, title: o.detail }),
         el('button', { className: o.main ? 'main' : '', ariaPressed: o.main, textContent: o.main ? t('Main output') : t('Use'), onclick: () => o.main || again(invoke('use_output', { output: o.id })) })),
-      volumeRow(o),
+      el('div', { className: 'master' }, volumeRow(o)), ...(o.apps.length ? [el('h3', { textContent: t('Applications') })] : []),
       ...o.apps.flatMap((a) => {
         const row = volumeRow(o, a), others = outputs.filter((x) => x !== o);
         if (a.key === 'system' || !others.length) return [row];
@@ -240,7 +246,14 @@
   };
   const link = (textContent, target) => el('button', { className: 'link', textContent, onclick: () => go(target) });
   const CABLE = 'M4 6h16v10H4zM8 16v3h8v-3M9 6v3M12 6v3M15 6v3', WIFI = 'M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4 4 0 0 1 6 0M12 19.500v0', BLUETOOTH = 'M7 8l10 8-5 4V4l5 4-10 8';
-  const LOCK = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', ARCS = ['M12 19.500v0', 'M9 16.300a4 4 0 0 1 6 0', 'M6 13a8.500 8.500 0 0 1 12 0', 'M3 9.500a13 13 0 0 1 18 0'];
+  const LOCK = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', ARCS = ['M12 19.500v0', 'M9 16.300a4 4 0 0 1 6 0', 'M6 13a8.500 8.500 0 0 1 12 0', 'M3 9.500a13 13 0 0 1 18 0'], STEPS = ['M5 19v-3', 'M10 19v-7', 'M15 19V9', 'M20 19V5'];
+  const strength = (parts, percent) => parts.map((d, i) => `<path d="${d}" ${!i || percent > i * 25 ? '' : 'class="weak"'}/>`).join('');
+  /** The symbol of a connection: cable, Wi-Fi or mobile with its strength, a mark without Internet, crossed out without a connection. */
+  function connection(net) {
+    if (!net) return '<path class="weak" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/><path d="M4 4l16 16"/>';
+    if (!net.internet) return `<path class="weak" transform="translate(-2 3) scale(.82)" d="${net.kind === 'wifi' ? WIFI : net.kind === 'mobile' ? STEPS.join('') : CABLE}"/><path d="M21.500 6v8M21.500 19v0"/>`;
+    return net.kind === 'wifi' ? strength(ARCS, net.bars * 20) : net.kind === 'mobile' ? strength(STEPS, net.bars * 20) : `<path d="${CABLE}"/>`;
+  }
   // The network being joined: its name, whether its password is being typed, what went wrong.
   let joining = {}, lastNet = null;
   const typed = (id) => TYPED.includes(id) || id === 'net' && !!joining.typing;
@@ -258,7 +271,7 @@
   }
   function networks(list) {
     return el('div', { className: 'networks' }, ...list.flatMap((n) => {
-      const mine = joining.name === n.name, picture = drawing(''); picture.innerHTML = ARCS.map((d, i) => `<path d="${d}" ${n.signal > i * 25 ? '' : 'class="weak"'}/>`).join('');
+      const mine = joining.name === n.name, picture = drawing(''); picture.innerHTML = strength(ARCS, n.signal);
       const state = mine && joining.busy ? t('Connecting…') : n.connected ? t('Connected') : '';
       const b = el('button', { title: n.connected ? t('Disconnect') : t('Connect'), disabled: !!joining.busy, onclick: () => {
         if (n.connected) again(invoke('disconnect')); else if (!n.simple && !n.known) go('ms-availablenetworks:'); else if (n.known || !n.secure) join(n); else ask(!mine, mine ? null : n.name);
@@ -272,7 +285,7 @@
     const { links, wifi, bluetooth, devices, networks: list, hidden } = lastNet = net;
     const line = (d, name, ...end) => el('div', { className: 'line' }, drawing(d), el('b', { textContent: name, title: name }), ...end), small = (textContent) => el('small', { textContent });
     const radio = (kind, d, name, on) => { const c = el('input', { type: 'checkbox', role: 'switch', checked: on, ariaLabel: name }); c.onchange = () => again(invoke('set_radio', { kind, on: c.checked })); return line(d, name, c); };
-    return [...links.filter((l) => !l.wifi || !list.length).map((l) => line(l.wifi ? WIFI : CABLE, l.name, small(l.internet ? t('Connected') : t('No Internet access')))), ...(links.length ? [] : [line(CABLE, t('No connection'))]),
+    return [...links.filter((l) => l.kind !== 'wifi' || !list.length).map((l) => line(l.kind === 'wifi' ? WIFI : l.kind === 'mobile' ? STEPS.join('') : CABLE, l.name, small(l.internet ? t('Connected') : t('No Internet access')))), ...(links.length ? [] : [line(CABLE, t('No connection'))]),
       ...(wifi === null ? [] : [radio('wifi', WIFI, 'Wi-Fi', wifi), ...(!wifi ? [] : hidden ? [el('small', { textContent: t('Windows only shows the networks to applications allowed to know the location') }), link(t('Allow the location'), 'ms-settings:privacy-location')] : list.length ? [networks(list)] : [el('small', { textContent: t('Looking for networks…') })])]),
       ...(bluetooth === null ? [] : [radio('bluetooth', BLUETOOTH, 'Bluetooth', bluetooth), ...devices.map((d) => line(BLUETOOTH, d, small(t('Connected'))))]),
       link(t('Windows network settings'), 'ms-settings:network')];
@@ -311,7 +324,7 @@
   }
   PANELS.date = ({ tray, allowed, notices, weather }) => {
     const cross = 'M6 6l12 12M18 6L6 18', clear = (id) => again(invoke('clear_notices', { id }));
-    return [el('div', { className: 'tray', role: 'group', ariaLabel: t('Notification icons') }, ...tray.map((a) => el('button', { title: a.name, ariaLabel: a.name, onclick: () => { close(); invoke('act', { key: a.key, action: 'show' }).catch(console.error); } }, lazyIcon(a.key))),
+    return [el('div', { className: 'line' }, el('h2', { textContent: t('Running in the background') })), el('div', { className: 'tray', role: 'group', ariaLabel: t('Running in the background') }, ...tray.map((a) => el('button', { title: a.name, ariaLabel: a.name, onclick: () => { close(); invoke('act', { key: a.key, action: 'show' }).catch(console.error); } }, lazyIcon(a.key))),
         el('button', { title: t('Show the icons of Windows'), ariaLabel: t('Show the icons of Windows'), onclick: () => act('tray') }, drawing('M6 15l6-6 6 6'))), el('hr', { className: 'rule' }),
       el('div', { className: 'line' }, el('h2', { textContent: t('Notifications') }), ...(notices.length ? [el('button', { textContent: t('Clear all'), onclick: () => clear() })] : [])),
       el('div', { className: 'notes' }, ...notices.map((n) => { const label = t('Clear the notification of {0}', n.app);
@@ -416,7 +429,7 @@
 
   // The dock of this screen: its size on every frame, and how far it slid away.
   let dock = { width: 0, height: 0, away: 0 };
-  const tell = partner((d) => { const height = d.height !== dock.height; dock = d; if (!s) return; if (shape().beside) away = d.away; if (height) window.setState(s); else layout(); });
+  const tell = partner((d) => { const height = d.height !== dock.height; const width = d.width !== dock.width; dock = d; if (!s) return; if (width) arrange(); if (shape().beside) away = d.away; if (height) window.setState(s); else layout(); });
   /** Size and place of the bar: at the top, or low, beside the dock and as high as it. Glued: close to the dock, or in one piece with it. */
   function shape() {
     const c = s.cfg, low = c.bar && c.edge !== 'top', beside = low && c.dock && c.position === 'bottom', glued = low && c.edge !== 'bottom', one = low && c.edge === 'one';
@@ -437,6 +450,9 @@
     // What the field adds on one side is added on the other, as far as the screen allows.
     if (on && !arrange.on) { const free = innerWidth - 16 - (shape().beside ? dock.width : 0) - all[0].offsetWidth - all[2].offsetWidth - 300; balance.style.width = !shape().glued ? 0 : Math.max(0, Math.min(300 - wide, free)) + 'px'; balance.style.order = c.search === 'left' ? 1 : -1; } else if (!on) balance.style.width = 0;
     arrange.on = on;
+    // Title and artist, as long as everything fits on the screen.
+    const text = $('#music span'), others = all[0].offsetWidth + all[2].offsetWidth - text.offsetWidth;
+    text.hidden = !c.music_text || shape().glued && shape().beside && dock.width + others + 170 > innerWidth;
     for (const i of all) i.classList.toggle('empty', [...i.children].every((b) => b.hidden) && !(i.id === 'middle' && shape().glued));
   }
 
@@ -468,11 +484,11 @@
     $('#window').hidden = g.low || !s.app; $('#window').textContent = t('Window');
     $('#date').title = t('Notifications and calendar');
     $('#search').ariaLabel = $('#search').title = $('#search span').textContent = t('Search'); $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#date').classList.toggle('news', s.status.notices > 0);
-    const { volume, muted, internet, music } = s.status;
-    if (music) { $('#music span').textContent = $('#music').title = music.title; $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
-    $('#net path').setAttribute('d', internet ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.800 12.800');
+    const { volume, muted, net, music } = s.status;
+    if (music) { $('#music').title = [music.title, music.artist].filter(Boolean).join(', '); $('#music b').textContent = music.title; $('#music small').textContent = music.artist; $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
+    $('#net svg').innerHTML = connection(net);
     $('#sound path').setAttribute('d', speaker(volume, muted));
-    $('#net').ariaLabel = $('#net').title = internet ? t('Connected to the Internet') : t('No Internet access');
+    $('#net').ariaLabel = $('#net').title = net ? `${net.name}, ${net.internet ? t('Connected') : t('No Internet access')}` : t('No connection');
     $('#sound').ariaLabel = $('#sound').title = volume === null ? t('no audio output') : muted ? t('sound muted') : t('volume {0}%', volume);
     clock();
     // An open menu does not keep the commands of an application that is no longer in front.

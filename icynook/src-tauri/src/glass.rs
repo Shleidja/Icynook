@@ -25,7 +25,7 @@ use windows::{
     },
 };
 use windows_numerics::Vector2;
-use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::*};
+use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::{Shell::{DefSubclassProc, SetWindowSubclass}, WindowsAndMessaging::*}};
 
 struct Sheet { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, tint: CompositionColorBrush, _target: DesktopWindowTarget }
 
@@ -68,6 +68,21 @@ unsafe extern "system" fn on_message(h: *mut c_void, msg: u32, w: usize, l: isiz
     if msg == WM_DISPLAYCHANGE { SCREENS_CHANGED.store(true, Ordering::Relaxed); }
     if msg == WM_ENDSESSION && w != 0 { let _ = shell::restore(); }
     unsafe { DefWindowProcW(h, msg, w, l) }
+}
+
+/// Our surfaces have no title bar nor border, but tauri keeps those styles on them, and puts them back at each change:
+/// Windows then sometimes draws a frame around the dock when it moves. Taken away for good, whoever asks for them.
+pub fn frameless(h: *mut c_void) {
+    const FRAME: u32 = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+    unsafe extern "system" fn on_style(h: *mut c_void, msg: u32, w: usize, l: isize, _: usize, _: usize) -> isize {
+        if msg == WM_STYLECHANGING && w as i32 == GWL_STYLE { unsafe { (*(l as *mut STYLESTRUCT)).styleNew &= !FRAME } }
+        unsafe { DefSubclassProc(h, msg, w, l) }
+    }
+    unsafe {
+        SetWindowSubclass(h, Some(on_style), 1, 0);
+        SetWindowLongPtrW(h, GWL_STYLE, GetWindowLongPtrW(h, GWL_STYLE));
+        SetWindowPos(h, ptr::null_mut(), 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
 }
 
 /// Shows or hides a glass without moving it.

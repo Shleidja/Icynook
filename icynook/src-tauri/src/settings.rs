@@ -139,6 +139,14 @@ pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(),
     dock::update(&app, |c| { c.apps_mut(&screen).pins = pins; Ok(()) })
 }
 
+/// Takes over the applications pinned in Windows, in their order. The other ones of the dock stay, after them.
+#[tauri::command]
+pub async fn take_pins(app: AppHandle, screen: String) -> Result<(), String> {
+    known_screen(&app, &screen)?;
+    let pins = apps::taskbar_pins();
+    dock::update(&app, |c| { let d = c.apps_mut(&screen); d.pins = apps::merged(pins, std::mem::take(&mut d.pins)); Ok(()) })
+}
+
 /// The folders on the right of the dock, in order. A new one comes from the page's list or from the Windows picker.
 #[tauri::command]
 pub fn set_folders(app: AppHandle, screen: String, list: Vec<String>) -> Result<(), String> {
@@ -187,14 +195,17 @@ const NAME: &str = "Icynook";
 fn command() -> io::Result<String> { Ok(format!("\"{}\"", std::env::current_exe()?.display())) }
 
 pub fn read(key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
-    let mut buf = vec![0u8; 2048];
-    let mut len = buf.len() as u32;
-    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), shell::wide(name).as_ptr(), kind, ptr::null_mut(), buf.as_mut_ptr() as _, &mut len) };
+    let mut len = 0;
+    let ask = |to, len: &mut u32| unsafe { RegGetValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), shell::wide(name).as_ptr(), kind, ptr::null_mut(), to, len) == 0 };
+    if !ask(ptr::null_mut(), &mut len) { return None }
+    let mut buf = vec![0u8; len as usize];
+    if !ask(buf.as_mut_ptr() as _, &mut len) { return None }
     buf.truncate(len as usize);
-    (r == 0).then_some(buf)
+    Some(buf)
 }
 
 pub const TEXT: u32 = RRF_RT_REG_SZ;
+pub const BINARY: u32 = RRF_RT_REG_BINARY;
 
 /// Names of the keys inside this one, in the settings of the user.
 pub fn subkeys(key: &str) -> Vec<String> {

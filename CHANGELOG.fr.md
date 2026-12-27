@@ -1,5 +1,15 @@
 # Nouveautés
 
+## 0.7.2 — 27 décembre 2026
+
+- **Choisir entre les fenêtres** : survole une icône pour voir en direct les fenêtres de son application. Clique sur l'une d'elles pour la mettre devant, ou sur sa croix pour la fermer. Deux points sous une icône annoncent plusieurs fenêtres. Dans Réglages > Dock : toujours, à partir de deux fenêtres, ou jamais.
+- **Musique** : le titre et l'artiste s'affichent à côté du symbole, dans toutes les dispositions. Pour ne garder que le symbole : Réglages > Disposition.
+- **Symbole du réseau** : câble, Wi-Fi avec sa force, connecté sans Internet, ou pas connecté. Chacun a le sien.
+- **Panneau du son** : le volume général est à part, un son coupé est grisé, et bouger son volume le remet. Une application qui utilise WebView2 apparaît sous son propre nom.
+- **Épinglées dans Windows** : au premier lancement, le dock reprend toutes les applications de la barre des tâches, dans leur ordre. Pour un dock déjà en place : Réglages > Applis et dossiers > Reprendre.
+- **Plus de cadre de fenêtre** dessiné autour du dock quand il change de côté.
+- **Panneau de la date** : un titre dit ce que sont les icônes du haut, les applications qui tournent en arrière-plan.
+
 ## 0.7.1 — 27 décembre 2026
 
 Ce qu'une première journée avec la 0.7.0 a montré.

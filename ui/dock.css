@@ -1,0 +1,74 @@
+body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; --p: 8px; --g: 8px; }
+.flat nav { box-shadow: none !important; }
+.outlined:not(.one) nav { outline: 3px solid var(--mark); }
+nav { display: flex; gap: var(--g); padding: var(--p); box-sizing: border-box; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); }
+.clear nav, .one nav { box-shadow: none; }
+/* --at: where the dock is along its edge. */
+.bottom, .top { justify-content: var(--at); align-items: flex-end; } .top { align-items: flex-start; } :is(.bottom, .top) nav { height: calc(var(--s) + 2 * var(--p)); align-items: flex-end; } .top nav { align-items: flex-start; }
+.left { justify-content: flex-start; align-items: var(--at); } .left nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-start; }
+.right { justify-content: flex-end; align-items: var(--at); } .right nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-end; }
+nav button { flex: none; position: relative; width: var(--s); height: var(--s); border-radius: var(--shape, 24%); color: #fff; }
+:is(.bottom, .top) :is(.split, .sep) { margin-left: 16px; } .left :is(.split, .sep), .right :is(.split, .sep) { margin-top: 16px; }
+:is(.split, .sep)::before { content: ""; position: absolute; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(20,22,31,.35), 0 0 2px rgba(0,0,0,.35); }
+:is(.bottom, .top) :is(.split, .sep)::before { width: 1px; height: calc(var(--s) * .7); bottom: calc(var(--s) * .15); left: calc(-8px - var(--g) / 2); } .top :is(.split, .sep)::before { bottom: auto; top: calc(var(--s) * .15); }
+.left :is(.split, .sep)::before, .right :is(.split, .sep)::before { height: 1px; width: calc(var(--s) * .7); top: calc(-8px - var(--g) / 2); left: 15%; }
+.face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; box-shadow: 0 2px 6px rgba(8,10,24,.3); }
+.face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.face.tile { background: var(--tile, #f7f6f9); color: var(--on-tile, #1c1b22); } .dark-tile { --tile: #23222b; --on-tile: #f5f4f9; } .accent-tile { --tile: var(--accent); --on-tile: var(--on-accent); }
+.none-tile { --tile: none; --on-tile: #fff; } .none-tile .face.tile { box-shadow: none; filter: drop-shadow(0 1px 3px rgba(8,10,24,.4)); } .none-tile .face.tile canvas { inset: 4%; width: 92%; height: 92%; }
+.face canvas { width: 100%; height: 100%; display: block; }
+.face.tile canvas { position: absolute; inset: 14%; width: 72%; height: 72%; }
+.face.bare { box-shadow: none; overflow: visible; } .face svg { width: 100%; height: 100%; display: block; }
+.face b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; }
+/* An element of the bar looks in the dock as in the bar: no tile, its ink, its sizes. */
+nav { --ink: var(--text); } .dark nav, .clear nav { --ink: #fff; } .clear nav .el { text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.8); } .clear nav .el svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+/* Very clear glass: a halo keeps the text apart from the wallpaper. */
+.faint:not([data-symbols=white], [data-symbols=dark]) nav .el { text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); } .faint:not([data-symbols=white], [data-symbols=dark]) nav .el svg { filter: drop-shadow(0 0 2px var(--halo)); }
+[data-symbols=white] nav { --ink: #fff; } [data-symbols=dark] nav { --ink: #14161f; } [data-symbols=accent] nav { --ink: var(--on-light); } [data-symbols=accent]:is(.dark, .clear) nav { --ink: var(--on-dark); }
+.light[data-symbols=white]:not(.clear) nav .el { text-shadow: 0 0 3px rgba(20,22,31,.85), 0 0 1px rgba(20,22,31,.9); } .light[data-symbols=white]:not(.clear) nav .el svg { filter: drop-shadow(0 0 1px rgba(20,22,31,.9)); }
+:is(.dark, .clear)[data-symbols=dark] nav .el { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 2px #fff; } :is(.dark, .clear)[data-symbols=dark] nav .el svg { filter: drop-shadow(0 0 1.5px #fff); }
+nav button.el { color: var(--ink); border-radius: calc(var(--r) - 3px); transition: background .15s; } nav button.el:hover { background: var(--hover); }
+nav button.el .face { display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: none; font-size: var(--font); white-space: nowrap; }
+.el .face svg { flex: none; width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.el[data-key=search] .face:not(.field) svg { width: calc(var(--art) * .68); height: calc(var(--art) * .68); }
+.el .face.field { justify-content: start; padding: 0 10px; }
+.art { flex: none; position: relative; width: var(--art); height: var(--art); border-radius: 22%; display: grid; place-items: center; overflow: hidden; } .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art svg { position: relative; } .art img + svg { display: none; } .paused .art img { filter: brightness(.5); } .paused .art img + svg { display: block; color: #fff; } .art:has(img) { box-shadow: 0 1px 4px rgba(8,10,24,.35); }
+.el .face.song-face { justify-content: start; padding: 0 10px; } .song { min-width: 0; flex: 1; text-align: left; line-height: 1.35; } .song > * { display: block; overflow: hidden; text-overflow: ellipsis; } .song strong { font-weight: 600; } .song small { font-size: inherit; opacity: .75; }
+.when { display: grid; text-align: right; line-height: 1.35; font-variant-numeric: tabular-nums; } .when strong { font-size: 1.15em; font-weight: 700; }
+button:active .face { filter: brightness(.75); }
+/* While its application opens. */
+.opening .face { animation: hop .7s cubic-bezier(.3,0,.7,1) infinite; } @keyframes hop { 45% { translate: var(--hop, 0 -22%); } 85%, 100% { translate: 0 0; } }
+.top { --hop: 0 22%; } .left { --hop: 22% 0; } .right { --hop: -22% 0; }
+/* A vertical dock is no wider than an icon: the date gets smaller. */
+.left .when, .right .when { text-align: center; font-size: calc(var(--s) * .23); } .left .el .face.news::after, .right .el .face.news::after { position: absolute; top: 0; right: 2px; }
+.el .face.news::after { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 1.5px var(--rim); }
+nav { cursor: default; }
+/* The icon in the hand: over the others, a little larger, its shadow further down. */
+nav button.dragged { z-index: 2; cursor: grabbing; } .face { transition: scale .15s; } .dragged .face, .dragged:active .face { scale: 1.12; filter: drop-shadow(0 8px 10px rgba(8,10,24,.45)); }
+/* The number of notifications, in the corner of the icon. */
+.badge::after { content: attr(data-badge); position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: var(--alert); color: #fff; font: 600 11px/16px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; text-align: center; }
+.badge[data-badge=""]::after { min-width: 0; width: 11px; height: 11px; padding: 0; top: 0; right: 0; }
+.mark { position: absolute; top: -4px; right: -4px; width: max(16px, 40%); aspect-ratio: 1; pointer-events: none; }
+.update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); }
+.dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,31,.6), 0 0 3px rgba(0,0,0,.5); }
+.active .dot { width: 14px; }
+.bottom .dot { bottom: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
+.top .dot { top: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
+.left .dot { left: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; } .right .dot { right: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; }
+.left .active .dot, .right .active .dot { width: 4px; height: 14px; }
+/* What floats over the dock is glass too: its pane is a native one, under the page, see report(). */
+.tip, menu { position: fixed; }
+.tip { padding: 5px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--rim), 0 6px 20px rgba(8,12,28,.35); font-size: 12px; white-space: nowrap; pointer-events: none; }
+/* A second dot: several windows. */
+.many .dot { margin-left: -3.5px; } .many .dot::after { content: ""; position: absolute; left: calc(100% + 3px); width: 4px; height: 4px; border-radius: 2px; background: inherit; box-shadow: inherit; }
+.left .many .dot, .right .many .dot { margin: -3.5px 0 0; } .left .many .dot::after, .right .many .dot::after { left: 0; top: calc(100% + 3px); }
+#views { position: fixed; display: flex; gap: 6px; padding: 8px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rim), 0 12px 32px rgba(8,12,28,.35); opacity: 0; } .left #views, .right #views { flex-direction: column; }
+.view { position: relative; } .view .go { display: block; padding: 8px 8px 6px; border-radius: 14px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); }
+.view .name { display: flex; align-items: center; gap: 8px; width: var(--tw); box-sizing: border-box; height: 24px; margin-bottom: 8px; padding-right: 30px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.view .name canvas { flex: none; width: 18px; height: 18px; } .view .name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.view .shot { display: grid; place-items: center; width: var(--tw); height: var(--th); border-radius: 6px; background: var(--well); } .view .shot canvas { width: 40px; height: 40px; }
+/* The window in front: a line under its picture, which nothing can cover. */
+.view .go::after { content: ""; display: block; width: 28px; height: 3px; margin: 8px auto 0; border-radius: 2px; } .view.active .go::after { background: var(--mark); }
+.view .x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: #c42b1c; color: #fff; font-size: 16px; line-height: 22px; text-align: center; opacity: 0; transition: opacity .15s; } .view:hover .x, .view:focus-within .x { opacity: 1; }
+#views.plain { flex-direction: column; max-height: 190px; overflow: hidden auto; scrollbar-width: thin; } .plain .view { flex: none; } .plain .shot, .plain .go::after { display: none; } .plain .go { padding: 3px 8px; } .plain .name { margin: 0; } .plain .view.active .go { box-shadow: inset 0 0 0 2px var(--mark); } .plain .x { top: 3px; }

@@ -2,29 +2,18 @@
 
 mod adopt;
 mod apps;
-mod audio;
-mod bar;
 mod config;
 mod desktop;
-mod display;
 mod dock;
-mod glass;
 mod i18n;
-mod launcher;
-mod music;
-mod network;
-mod notices;
-mod overlay;
-mod previews;
+mod panels;
 mod settings;
 mod shell;
-mod status;
-mod taskbar;
-mod tray;
 mod update;
-mod weather;
-mod wifi;
 
+use dock::{bar, previews};
+use panels::{audio, display, launcher, music, network, notices, weather};
+use shell::tray;
 use std::{
     io::{self, BufRead, BufReader, Write},
     os::windows::process::CommandExt,
@@ -134,7 +123,7 @@ fn run() {
         // Otherwise Windows stops telling us about the Windows key as soon as one of our windows has the keyboard.
         .device_event_filter(tauri::DeviceEventFilter::Always)
         .manage(dock::Docks::load())
-        .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::badge_picture, dock::act, dock::dock_shown, dock::reorder, dock::summon, settings::set_layout, bar::bar_action,
+        .invoke_handler(tauri::generate_handler![dock::refresh::ready, dock::actions::place, dock::actions::icon, dock::actions::badge_picture, dock::actions::act, dock::actions::dock_shown, dock::actions::reorder, dock::actions::summon, settings::set_layout, bar::bar_action,
             audio::sound, audio::set_sound, audio::use_output, launcher::start, launcher::pin_start, launcher::set_start, launcher::find_files, launcher::open_link, launcher::power, launcher::keyboard,
             network::net, network::set_radio, network::connect, network::disconnect, display::display, display::set_brightness, notices::date, notices::clear_notices, weather::set_city,
             previews::views, previews::view_action, previews::shots,

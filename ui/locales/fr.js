@@ -125,6 +125,8 @@ LOCALES.fr = {
   "Height": "Hauteur",
   "Text size": "Taille du texte",
   "Name of the active application": "Nom de l’application active",
+  "Merge with application title bars (prototype)": "Fusionner avec la barre de titre des applis (prototype)",
+  "Over a maximised Discord, Spotify or Windows Settings, the bar moves into its title bar": "Quand Discord, Spotify ou les Paramètres sont agrandis, la barre passe dans leur barre de titre",
   "Appearance": "Apparence",
   "Other colour": "Autre couleur",
   "Glass opacity": "Opacité du verre",

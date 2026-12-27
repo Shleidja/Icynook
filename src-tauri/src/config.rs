@@ -88,6 +88,8 @@ pub struct DockCfg {
     /// Top bar: name of the active application, floating islands or full bar, sizes.
     pub bar: bool,
     pub app_name: bool,
+    /// Prototype: over a maximised Discord, Spotify or Windows Settings, the top bar moves into their title bar.
+    pub fuse: bool,
     pub floating: bool,
     /// Menus extend the bar instead of opening below it.
     pub joined: bool,
@@ -119,7 +121,7 @@ impl Default for DockCfg {
     fn default() -> Self {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several,
-            pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
+            pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, fuse: false, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
             music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel, order: String::new(),
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
@@ -147,6 +149,9 @@ impl DockCfg {
 
     /// The bar is made of two groups as high as the dock, along the bottom edge or beside the dock.
     pub fn low(&self) -> bool { self.bar && self.edge != Edge::Top }
+
+    /// The top bar may share the title bar of an application. A dock at the top would cover it.
+    pub fn fuses(&self) -> bool { self.fuse && self.bar && !self.low() && !(self.dock && self.position == Position::Top) }
 
     /// One pane of glass for the dock and both groups. The bar draws it.
     pub fn one(&self) -> bool { self.together() && self.edge == Edge::One }
@@ -421,6 +426,10 @@ pub fn check_rules() {
     assert!(!c.same_apps && c.startup && c.theme == Theme::Dark && c.updates == Updates::Auto && c.seen_version == "0.2.1");
     assert_eq!((c.shared.size, c.shared.zoom, c.shared.opacity, c.shared.position, c.shared.folders.len()), (44, 125, 60, Position::Left, 0));
     assert_eq!(c.shared.pins, [Pin { name: "A".into(), launch: "a.lnk".into(), exe: "a.exe".into() }]);
+    // Only a bar at the top shares a title bar, and only when asked.
+    let fuses = |t: &str| Config::parse(t.as_bytes()).unwrap().shared.fuses();
+    assert!(fuses(r#"{"shared":{"fuse":true,"edge":"top"}}"#) && !fuses(r#"{"shared":{"edge":"top"}}"#));
+    assert!(!fuses(r#"{"shared":{"fuse":true,"edge":"one"}}"#) && !fuses(r#"{"shared":{"fuse":true,"edge":"top","position":"top"}}"#));
     // A new dock is in one piece, an updated one keeps its top bar.
     assert!(DockCfg::default().one());
     assert_eq!((c.shared.edge, c.screens["X"].edge, c.shared.search), (Edge::Top, Edge::Top, Place::Right));

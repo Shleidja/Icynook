@@ -21,6 +21,8 @@
   header button::before { content: ""; position: absolute; inset: calc(-3px - var(--m)) 0 -3px; }
   header button:hover, header button[aria-expanded=true] { background: var(--hover); }
   .full { --r: 10px; }
+  /* In the title bar of a maximised application: only its free room, the middle stays its own. */
+  .fused header { left: var(--from-left); right: var(--from-right); } .fused #middle { display: none; }
   header svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #logo { padding: 0 6px; } #logo svg { width: calc(min(var(--h) - 6px, var(--icon) + 14px)); height: calc(min(var(--h) - 6px, var(--icon) + 14px)); stroke: none; filter: none; }
   #logo.update::after { content: ""; position: absolute; top: 3px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #e0567a; }
@@ -518,6 +520,9 @@
   const tell = partner((d) => { const height = d.height !== dock.height; const width = d.width !== dock.width || d.full !== dock.full; dock = d; if (!s) return; if (width) arrange(); if (shape().beside) away = d.away; if (height) window.setState(s); else layout(); });
   /** Size and place of the bar: at the top, or low, beside the dock and as high as it. Glued: close to the dock, or in one piece with it. */
   function shape() {
+    // In the title bar of an application: small floating groups, centred on its height.
+    const fit = s.fuse;
+    if (fit) { const h = Math.min(s.cfg.bar_height, fit.height - 4); return { low: false, up: false, down: false, thick: fit.height, beside: false, glued: false, one: false, gap: 8, h, floating: true, m: (fit.height - h) / 2, r: h / 2.6 }; }
     const c = s.cfg, low = c.bar && c.edge !== 'top', beside = low && c.dock && ['bottom', 'top'].includes(c.position), up = beside && c.position === 'top', glued = low && c.edge !== 'bottom', one = low && c.edge === 'one';
     const h = !low ? c.bar_height : beside && dock.height || c.size + 2 * c.padding, floating = low || c.floating;
     // Room kept along the edge of the screen. The glass fills it over a maximised window.
@@ -537,7 +542,8 @@
   const balance = $('#balance');
   let dimmable = false, arranged = '';
   function arrange() {
-    const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, c.order, ...PLACED.map((k) => c[k])]);
+    const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, !!s.fuse, c.order, ...PLACED.map((k) => c[k])]);
+    if (s.fuse) homes.center = all[2]; // the middle belongs to the application
     // Moved only on change: a button that moves loses the mouse.
     if (sign !== arranged) { arranged = sign; for (const k of c.order ? c.order.split(' ') : PLACED) homes[c[k]]?.append($('#' + k), ...(k === 'search' ? [$('#field')] : [])); }
     for (const k of PLACED) $('#' + k).hidden = !homes[c[k]] || k === 'music' && !s.status.music || k === 'display' && !dimmable;
@@ -549,7 +555,7 @@
     // Title and artist, as long as everything fits on the screen.
     const text = $('#music span'), others = all[0].offsetWidth + all[2].offsetWidth - text.offsetWidth, { beside, glued } = shape();
     const apart = beside && !glued, longest = apart && Math.max(...[all[0], all[2]].map((i) => i.offsetWidth + (i.contains(text) && !text.offsetWidth ? 140 : 0)));
-    text.hidden = !c.music_text || glued && beside && dock.width + others + 170 > innerWidth || apart && dock.full + 2 * (longest + 16) > innerWidth;
+    text.hidden = !c.music_text || !!s.fuse || glued && beside && dock.width + others + 170 > innerWidth || apart && dock.full + 2 * (longest + 16) > innerWidth;
     for (const i of all) i.classList.toggle('empty', [...i.children].every((b) => b.hidden) && !(i.id === 'middle' && shape().glued));
   }
 
@@ -571,7 +577,7 @@
 
   // A window fills the screen: the glass goes from edge to edge, and touches it. How far it went, 0 to 1.
   let flat = 0, spreading = false;
-  const filled = () => s.filled && s.cfg.flush && s.cfg.bar && !(shape().low && s.cfg.auto_hide) && shape().floating && s.look.material !== 'clear' ? 1 : 0, flowing = pace(.25);
+  const filled = () => s.filled && !s.fuse && s.cfg.flush && s.cfg.bar && !(shape().low && s.cfg.auto_hide) && shape().floating && s.look.material !== 'clear' ? 1 : 0, flowing = pace(.25);
   function spread() {
     if (spreading || flat === filled()) return;
     spreading = true;
@@ -590,10 +596,11 @@
     const c = s.cfg, style = document.body.style;
     const g = shape();
     for (const [k, v] of [['--h', g.h], ['--font', c.bar_font], ['--icon', c.bar_icons + (g.low ? 4 : 0)], ['--art', g.low ? Math.min(c.size * .85, g.h - 14) : g.h - 10], ['--m', g.floating ? 8 : 0], ['--r', g.floating ? g.r : 10]]) style.setProperty(k, v + 'px');
+    if (s.fuse) { style.setProperty('--from-left', s.fuse.left + 'px'); style.setProperty('--from-right', s.fuse.right + 'px'); }
     arrange(); if (!g.low) away = 0;
     $('#logo').classList.toggle('update', !!s.update);
-    $('#app').hidden = g.low || !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
-    $('#window').hidden = g.low || !s.app; $('#window').textContent = t('Window');
+    $('#app').hidden = g.low || !!s.fuse || !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
+    $('#window').hidden = g.low || !!s.fuse || !s.app; $('#window').textContent = t('Window');
     $('#date').title = t('Notifications and calendar');
     $('#search').ariaLabel = $('#search').title = $('#search span').textContent = t('Search'); $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#background').ariaLabel = $('#background').title = t('Running in the background'); $('#date').classList.toggle('news', s.status.notices > 0);
     const { volume, muted, net, music } = s.status;
@@ -619,7 +626,7 @@
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
     // Without a bar, or without its button, a panel floats in the upper middle of the screen.
     const alone = drawn && (!bar || button(drawn).hidden), joined = s.cfg.joined && !alone;
-    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${up ? 'up' : ''} ${flat ? 'flat' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
+    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${up ? 'up' : ''} ${flat ? 'flat' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'} ${s.fuse ? 'fused' : ''}`;
     const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
     const zones = panes.map(([l, , d, b]) => [l, 0, d, b]), wide = ([l, , d]) => d - l + (glued ? gap : 2 * m), side_ = (i) => { const n = islands.indexOf(i); return n < 0 ? 0 : wide(panes[n]); };
     const edges = !beside ? [0, 0] : glued ? [[all[0], '-1'], [all[2], '1']].map(([i, side]) => side_(i) + (balance.style.order === side ? balance.getBoundingClientRect().width : 0)) : ((sides) => { const most = Math.max(...sides); return s.cfg.align !== 'center' || dock.full + 2 * most > W ? sides : [most, most]; })([all[0], all[2]].map((i) => Math.ceil(side_(i)))); // in the middle of the screen, unless the dock would have to shrink

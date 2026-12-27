@@ -529,7 +529,8 @@
         when(inBar, toggle(t('Title and artist of the music'), t('Next to the symbol, when there is room'), () => dock().music_text, (music_text) => setDock({ music_text })), t('Only when the music is in the bar')),
         ...[choice(t('Shape'), () => dock().floating ? t('Each group floats in its place') : t('One bar from edge to edge'), [[true, t('Floating')], [false, t('Full bar')]], () => dock().floating, (floating) => setDock({ floating })),
           slider(t('Height'), 'bar_height', 24, 56, 'px'),
-          toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name }))].map((n) => when(top, n, t('Only with the bar at the top'))),
+          toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name })),
+          toggle(t('Merge with application title bars (prototype)'), t('Over a maximised Discord, Spotify or Windows Settings, the bar moves into its title bar'), () => dock().fuse, (fuse) => setDock({ fuse }))].map((n) => when(top, n, t('Only with the bar at the top'))),
         ...[choice(t('Menus'), () => dock().joined ? t('The menu extends the glass') : t('The menu opens next to it'), [[true, t('Joined')], [false, t('Detached')]], () => dock().joined, (joined) => setDock({ joined })),
           slider(t('Text size'), 'bar_font', 10, 20, 'px'), slider(t('Symbol size'), 'bar_icons', 12, 28, 'px')].map((n) => when(any, n, t('Not with the dock alone')))];
     }],

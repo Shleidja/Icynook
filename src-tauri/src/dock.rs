@@ -31,6 +31,27 @@ pub const EXPLORER: &str = r"C:\Windows\explorer.exe";
 
 type Rect = (i32, i32, i32, i32);
 
+/// The title bar of an application the top bar moves into, in logical pixels: its height, then what it keeps
+/// for itself: from the left edge, on each side of the middle, and from the right edge.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Fit { height: u32, left: u32, middle: u32, right: u32 }
+
+// ponytail: measured by hand on screenshots at 100 %; read the real buttons (UI Automation) if updates move them.
+fn title_bar(exe: &str) -> Option<Fit> {
+    let (height, left, middle, right) = match exe.rsplit('\\').next()?.to_ascii_lowercase().as_str() {
+        "discord.exe" => (32, 75, 200, 235),
+        "spotify.exe" => (64, 215, 275, 290),
+        "systemsettings.exe" => (48, 125, 270, 150),
+        _ => return None,
+    };
+    Some(Fit { height, left, middle, right })
+}
+
+pub fn check_rules() {
+    assert_eq!(title_bar(r"C:\Users\a\AppData\Local\Discord\app-1\Discord.exe").map(|f| f.height), Some(32));
+    assert!(title_bar(r"C:\Windows\ImmersiveControlPanel\SystemSettings.exe").is_some() && title_bar(r"C:\Windows\explorer.exe").is_none());
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Screen { pub id: String, device: String, pub label: String, pub bar: String, pub rect: Rect, pub scale: f64 }
 
@@ -86,6 +107,8 @@ pub struct State {
     reserved: HashMap<String, (u32, Rect)>,
     /// Docks hidden behind a full screen application.
     pub full: HashSet<String>,
+    /// Bars that sit in the title bar of the maximised application of their screen.
+    fused: HashMap<String, Fit>,
     /// Bars with an open panel: visible even without a bar.
     panels: HashSet<String>,
     pub names: HashMap<String, String>,
@@ -168,6 +191,7 @@ pub fn apply(app: &AppHandle) {
         if let Some(w) = app.get_webview_window(&label) { let _ = w.destroy(); }
         let mut st = docks.get();
         st.hit.remove(&label);
+        st.fused.remove(&label);
         st.edges.remove(&label);
         st.out.remove(&label);
         st.sent.remove(&label);
@@ -198,13 +222,15 @@ fn place_bar(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
             let docks = app.state::<Docks>();
             let mut d = docks.get();
             d.edges.remove(&s.bar);
-            if on && d.reserved.get(&s.bar) != Some(&top) { d.reserved.remove(&s.label) } else { None }
+            if on && !d.fused.contains_key(&s.bar) && d.reserved.get(&s.bar) != Some(&top) { d.reserved.remove(&s.label) } else { None }
         };
         // The bar comes first: a dock at the top gives its room back, and takes the one under the bar just after.
         if let Some(owner) = held.and_then(|_| glass::hwnd(&s.label)) { desktop::note(); shell::release(owner) }
+        // In the title bar of an application, the bar keeps no room: the application goes up to the edge.
+        let fused = app.state::<Docks>().get().fused.contains_key(&s.bar);
         return settle(app, Surface {
             label: &s.bar, page: "bar.html", window: (x, y, w, band),
-            reserve: on.then_some(top),
+            reserve: (on && !fused).then_some(top),
         });
     }
     let (near, up) = (px(cfg.reach as i32), cfg.up());
@@ -464,24 +490,31 @@ pub fn refresh(app: &AppHandle) {
     hide_behind_full(app, &wins);
     name_new(app, &wins);
     let mut send = vec![];
+    let mut moved = vec![];
     {
         let docks = app.state::<Docks>();
         let mut guard = docks.get();
         let s = &mut *guard;
         let update = s.update.available.as_ref().map(|f| &f.version);
+        let on = shell::is_active();
         for sc in &s.screens {
             let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); }
-            let filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));
+            let mut filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));
             let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "filled": filled, "items": list, "update": update }).to_string();
             // The front-most application of this screen, even when working on the other one.
             let top = wins.iter().find(|w| w.screen == sc.device && !w.minimized).map(|w| w.hwnd);
+            let fit = top.filter(|&h| on && s.cfg.dock(&sc.id).fuses() && apps::is_maximized(h)).and_then(|h| wins.iter().find(|w| w.hwnd == h)).and_then(|w| title_bar(&w.exe));
+            let old = match fit { Some(f) => s.fused.insert(sc.bar.clone(), f), None => s.fused.remove(&sc.bar) };
+            if old.is_some() != fit.is_some() { moved.push(sc.clone()) }
+            // The glass must not stretch over the title bar it shares.
+            filled &= fit.is_none();
             let front_name = top.and_then(|h| list.iter().find(|i| i.windows.contains(&h))).map(|i| (i.name.clone(), i.windows.len()));
             match top { Some(h) => { s.front.insert(sc.bar.clone(), h); } None => { s.front.remove(&sc.bar); } }
             let bar = serde_json::json!({
                 "app": front_name.as_ref().map(|a| &a.0), "windows": front_name.as_ref().map_or(0, |a| a.1),
-                "maximized": top.is_some_and(apps::is_maximized), "active": top == Some(front), "filled": filled,
+                "maximized": top.is_some_and(apps::is_maximized), "active": top == Some(front), "filled": filled, "fuse": fit,
                 "cfg": cfg, "look": look(&s.cfg), "status": s.status, "update": update,
             }).to_string();
             s.items.insert(sc.label.clone(), list);
@@ -490,6 +523,13 @@ pub fn refresh(app: &AppHandle) {
                 if s.sent.get(label) != Some(&json) { send.push((label.clone(), json.clone())); s.sent.insert(label.clone(), json); }
             }
         }
+    }
+    if !moved.is_empty() {
+        let h = app.clone();
+        // The dock after the bar: at the bottom of the screen they give their room back in this order.
+        let _ = app.run_on_main_thread(move || for s in &moved {
+            if let Err(e) = place_bar(&h, s).and_then(|_| place_dock(&h, s)) { eprintln!("screen {}: {e}", s.device) }
+        });
     }
     for (label, json) in send {
         if let Some(w) = app.get_webview_window(&label) { let _ = w.eval(format!("window.setState && setState({json})")); }

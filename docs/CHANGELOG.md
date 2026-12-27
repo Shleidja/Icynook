@@ -4,6 +4,7 @@
 
 - **A simpler Elements tab**: the drawing of the screen is the setting. Click something for its looks and to remove it, drag to move it, "+" to add. No more "Hidden" box, panel under the drawing or line to unfold.
 - **The white rectangle in the settings**, behind their rows once the window was enlarged, should be gone.
+- **Open applications** show on the drawing too, with a dashed outline, and can be kept from there.
 - **The search shortcut** is now under General, next to the other one.
 
 ## 0.11.1 — 27 December 2026

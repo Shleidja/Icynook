@@ -63,7 +63,7 @@ pub struct Item {
     pub kind: &'static str,
     count: usize,
     active: bool,
-    pinned: bool,
+    pub pinned: bool,
     /// Notifications of this application not seen yet.
     badge: usize,
     /// The line of the dock is just before this one.

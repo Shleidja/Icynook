@@ -94,6 +94,7 @@
   .strip > [data-zone=dock]:only-child .chip { min-width: 38px; height: 38px; } .strip > [data-zone=dock]:only-child :is(.chip canvas, .chip .face, .chip .face svg) { width: 30px; height: 30px; } .strip > [data-zone=dock]:only-child .chip > svg { width: 22px; height: 22px; }
   .scene .chip[aria-pressed=true] .hint { display: none; }
   .strip > [data-zone=dock]:only-child .plus { width: 38px; height: 38px; }
+  .scene .chip.loose { outline: 1.5px dashed var(--off); outline-offset: -2px; }
   .plus { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1.5px dashed var(--off); } .plus:hover, .plus[aria-expanded=true], .plus.over { background: var(--selected); } .plus svg { width: 18px; height: 18px; }
   .palette { padding: 12px; border-radius: 12px; background: var(--well); } .palette .text { width: 100%; } .palette .grid { padding: 10px 0 0; max-height: 220px; overflow-y: auto; } .palette .grid .face, .palette .grid .face svg { width: 44px; height: 44px; } .palette .grid > button > svg { width: 44px; height: 44px; padding: 10px; box-sizing: border-box; } .palette .says { margin: 10px 0 0; font-size: 13px; }
   .palette .row { margin-top: 8px; }
@@ -243,30 +244,33 @@
   /** Where something may go in this layout. Applications, folders and the two of Windows: in the dock, or not. */
   const placesOf = (c, key) => {
     if (key === LINE) return ['dock'];
-    if (!isElement(key)) return ['dock', 'hidden'];
+    if (!isElement(key)) return loose(c, key) ? ['dock'] : ['dock', 'hidden'];
     const free = key === 'search' || key === 'music', icy = key === 'icy';
     return Object.keys(PLACES).filter((p) => ({ left: c.bar, center: !icy && c.bar && c.edge === 'top', right: c.bar, dock: c.dock, desktop: free, panel: key === 'background' && (c.bar || c.dock) && c.date !== 'hidden', hidden: !icy })[p]);
   };
   const keeps = (c, key) => key === EXPLORER ? c.explorer : key === TRASH ? c.trash : c.pins.includes(key) || c.folders.includes(key);
+  /** In the dock only because it is open. */
+  const loose = (c, key) => !!c.open?.includes(key) && !keeps(c, key);
   /** Where it is. Beside the dock, the middle is on the right; a place this layout does not have hides it. */
   const spotOf = (c, key) => {
     if (key === LINE) return 'dock';
-    if (!isElement(key)) return keeps(c, key) ? 'dock' : 'hidden';
+    if (!isElement(key)) return keeps(c, key) || loose(c, key) ? 'dock' : 'hidden';
     if (key === 'icy') return !c.bar ? 'dock' : c.icy;
     const p = c[key] === 'center' && c.edge !== 'top' ? 'right' : c[key];
     return placesOf(c, key).includes(p) ? p : 'hidden';
   };
   /** The elements in the order of their groups. */
   const orderOf = (c) => c.order ? c.order.split(' ') : Object.keys(ELEMENTS).filter((k) => k !== 'icy');
-  /** The icons of a dock and its line, as `dock.rs` places them. Applications that are only open are not drawn. */
+  /** The icons of a dock and its line, as `dock.rs` places them: the applications only open follow the kept ones. */
   function dockKeys(c) {
     const here = (k) => spotOf(c, k) === 'dock', at = (k) => c.order.split(' ').indexOf(k);
     const two = c.order && at('search') < at('music') ? ['search', 'music'] : ['music', 'search'];
-    const list = [...(here('icy') ? ['icy'] : []), ...c.pins, ...two.filter(here), ...(c.explorer ? [EXPLORER] : []), ...c.folders, ...(c.trash ? [TRASH] : []), ...orderOf(c).filter((k) => !two.includes(k) && here(k))];
-    const line = (here('icy') ? 1 : 0) + c.pins.length, order = c.arrangement;
+    const apps = [...c.pins, ...(c.open ?? []).filter((k) => loose(c, k))];
+    const list = [...(here('icy') ? ['icy'] : []), ...apps, ...two.filter(here), ...(c.explorer ? [EXPLORER] : []), ...c.folders, ...(c.trash ? [TRASH] : []), ...orderOf(c).filter((k) => !two.includes(k) && here(k))];
+    const line = (here('icy') ? 1 : 0) + apps.length, order = c.arrangement;
     if (!order.length) list.splice(line, 0, LINE);
     else {
-      const edge = order.indexOf(LINE), rank = (k) => { const r = order.indexOf(k); return r >= 0 ? 2 * r + 2 : k === 'icy' ? 0 : c.pins.includes(k) && edge >= 0 ? 2 * edge + 1 : 1e9; };
+      const edge = order.indexOf(LINE), rank = (k) => { const r = order.indexOf(k); return r >= 0 ? 2 * r + 2 : k === 'icy' ? 0 : apps.includes(k) && edge >= 0 ? 2 * edge + 1 : 1e9; };
       if (edge >= 0) list.push(LINE); else list.splice(line, 0, LINE);
       if (edge >= 0) list.sort((a, b) => rank(a) - rank(b));
       else { const after = list.filter((k) => k !== LINE).sort((a, b) => rank(a) - rank(b)); after.splice(line, 0, LINE); return after; }
@@ -376,7 +380,7 @@
     };
     const chip = (key) => {
       const name = nameOf(key), spot = spotOf(dock(), key);
-      const b = el('button', { className: 'chip', draggable: true, ariaLabel: `${name}, ${PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; adding = false; follow_(); } }, picture(key), el('span', { className: 'hint', textContent: name }));
+      const only = loose(dock(), key), b = el('button', { className: only ? 'chip loose' : 'chip', draggable: true, ariaLabel: `${name}, ${only ? t('Open, not kept in the dock') : PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; adding = false; follow_(); } }, picture(key), el('span', { className: 'hint', textContent: only ? `${name}. ${t('Open, not kept in the dock')}` : name }));
       b.dataset.key = key;
       // Without a mouse: Alt and left or right for the order, up or down for the place, Delete to remove.
       b.onkeydown = (e) => {
@@ -417,7 +421,7 @@
     adder.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); if (held) take(held); };
 
     /** What is not on this screen. */
-    const away = () => { const c = dock(); return [...Object.keys(ELEMENTS).filter((k) => placesOf(c, k).length > 1 && spotOf(c, k) === 'hidden'), ...(c.dock ? [...(c.explorer ? [] : [EXPLORER]), ...(c.trash ? [] : [TRASH]), ...s.candidates.filter((x) => (x.kind === 'app' || x.kind === 'folder') && !keeps(c, x.key)).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, language)).map((x) => x.key)] : [])]; };
+    const away = () => { const c = dock(); return [...Object.keys(ELEMENTS).filter((k) => placesOf(c, k).length > 1 && spotOf(c, k) === 'hidden'), ...(c.dock ? [...(c.explorer ? [] : [EXPLORER]), ...(c.trash ? [] : [TRASH]), ...s.candidates.filter((x) => (x.kind === 'app' || x.kind === 'folder') && !keeps(c, x.key) && !loose(c, x.key)).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, language)).map((x) => x.key)] : [])]; };
     /** Into the dock if it may, under the date for the applications in the background, else next to the clock. */
     const home = (key) => { const places = placesOf(dock(), key); return (key === 'background' ? ['panel'] : []).concat('dock', 'right', 'desktop').find((p) => places.includes(p)); };
     const plain = (x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -434,7 +438,7 @@
     /** Above the chosen element: how it looks, and the way to remove it. */
     function setUp(key) {
       const c = dock(), spot = spotOf(c, key), inBar = ['left', 'center', 'right'].includes(spot);
-      const about = isElement(key) ? ELEMENTS[key][2]?.() : key === EXPLORER ? t('Without its icon, it still shows while one of its windows is open') : '';
+      const only = loose(c, key), about = only ? t('Open, not kept in the dock') : isElement(key) ? ELEMENTS[key][2]?.() : key === EXPLORER ? t('Without its icon, it still shows while one of its windows is open') : '';
       const style = (values) => setDock(values);
       const looks = [
         key === 'search' && !squares(c, spot) && pick(t('Style'), [[false, t('Magnifying glass'), LOOKS.search({ search_field: false })], [true, t('Field'), LOOKS.search({ search_field: true })]], c.search_field, (search_field) => style({ search_field })),
@@ -442,8 +446,9 @@
         key === 'date' && pick(t('Style'), [[false, t('Time')], [true, t('Time and date')]], c.date_full, (date_full) => style({ date_full })),
       ].filter(Boolean);
       const remove = placesOf(c, key).includes('hidden') && el('button', { className: 'remove', textContent: t('Remove'), onclick: () => take(key) });
+      const stay = only && el('button', { className: 'remove', textContent: t('Keep in the dock'), onclick: () => keep(key, true) });
       bubble.ariaLabel = nameOf(key);
-      return [el('b', { textContent: nameOf(key) }), ...(about ? [el('small', { textContent: about })] : []), ...(looks.length || remove ? [el('div', {}, ...looks, ...(remove ? [remove] : []))] : [])];
+      return [el('b', { textContent: nameOf(key) }), ...(about ? [el('small', { textContent: about })] : []), ...(looks.length || remove || stay ? [el('div', {}, ...looks, ...(remove ? [remove] : []), ...(stay ? [stay] : []))] : [])];
     }
     /** Over the element it belongs to, or under it near the top of the drawing. */
     function place(chip) {

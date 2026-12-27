@@ -104,6 +104,8 @@ pub fn push(app: &AppHandle) {
             (v["explorer"], v["trash"]) = (kept.explorer.into(), kept.trash.into());
             // File Explorer has its own switch: a pin of it, as taken from the taskbar, is no second icon.
             v["pins"] = kept.pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(|p| p.exe.as_str()).collect();
+            // Open without being kept: on the dock too, so on its drawing.
+            v["open"] = s.items.get(&x.label).into_iter().flatten().filter(|i| i.kind == "app" && !i.pinned).map(|i| i.key.as_str()).collect();
             (x.id.clone(), v)
         }).collect();
         let json = json!({

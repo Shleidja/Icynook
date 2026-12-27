@@ -36,4 +36,4 @@ Le résultat est dans `mode-mac/src-tauri/target/release/bundle/nsis/`.
 
 Vérification rapide, qui masque et rend dix fois la barre des tâches : `mode-mac.exe --selftest`.
 
-Le détail des choix est dans [PLAN.md](PLAN.md).
+La suite est dans [TODO.md](TODO.md), le détail des choix dans [PLAN.md](PLAN.md).

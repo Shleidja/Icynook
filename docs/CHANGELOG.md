@@ -2,12 +2,8 @@
 
 ## 0.13.2 — 27 December 2026
 
-- **The real badge**: the dock shows the picture an application draws on its taskbar button, such as Discord’s number. An application that was already open when Icynook started keeps the plain dot until it restarts.
+- **Discord’s number**: the dock shows the badge an application draws on its taskbar button, with its number. An application that was already open when Icynook started keeps a plain dot until it restarts; restart it too after quitting or updating Icynook.
 - **Same dots as Windows**: a dot only where the taskbar would show one, on the screen where the application is open. A notification alone puts no dot any more.
-
-## 0.13.1 — 27 December 2026
-
-- **Discord’s dot**: a badge that an application puts on its Windows taskbar button now shows on its icon in the dock, on the screen where the application is open. It is a plain dot when Windows does not give the number.
 - **No more blank page instead of an icon**: when Windows cannot read one yet, the dock takes the icon of the program or the last good one, and asks again.
 
 ## 0.13.0 — 27 December 2026

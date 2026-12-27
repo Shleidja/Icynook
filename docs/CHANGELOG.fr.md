@@ -2,12 +2,8 @@
 
 ## 0.13.2 — 27 décembre 2026
 
-- **Le vrai badge** : le dock montre l’image qu’une appli dessine sur son bouton de la barre des tâches, comme le nombre de Discord. Une appli déjà ouverte au démarrage d’Icynook garde le simple point jusqu’à sa relance.
+- **Le nombre de Discord** : le dock montre le badge qu’une appli dessine sur son bouton de la barre des tâches, avec son nombre. Une appli déjà ouverte au démarrage d’Icynook garde un simple point jusqu’à sa relance ; relance-la aussi après avoir quitté ou mis à jour Icynook.
 - **Les mêmes pastilles que Windows** : une pastille seulement quand la barre des tâches en montrerait une, sur l’écran où l’appli est ouverte. Une simple notification n’en met plus.
-
-## 0.13.1 — 27 décembre 2026
-
-- **La pastille de Discord** : le badge qu’une appli pose sur son bouton de la barre des tâches Windows se voit maintenant sur son icône du dock, sur l’écran où l’appli est ouverte. C’est un simple point quand Windows ne donne pas le nombre.
 - **Fini la page blanche à la place d’une icône** : quand Windows n’arrive pas encore à la lire, le dock prend celle du programme ou la dernière bonne, et redemande.
 
 ## 0.13.0 — 27 décembre 2026

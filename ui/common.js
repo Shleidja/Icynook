@@ -6,6 +6,11 @@ const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const el = (tag, props = {}, ...inside) => { const n = Object.assign(document.createElement(tag), props); n.append(...inside); return n; };
 /** The text in the chosen language. {0}, {1}… take the values. English is the key, so a missing translation shows in English. */
 const t = (text, ...values) => (LOCALES[language]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => values[i]);
+/** The flag of a country, from its two letters: Windows draws no flag emoji. Hidden when there is none. */
+const countryFlag = (code = '', img = el('img', { className: 'flag', alt: '', onerror: () => { img.hidden = true; } })) => {
+  if (img.code !== code) { img.code = code; img.hidden = !/^[A-Z]{2}$/.test(code); if (!img.hidden) img.src = `flags/${code}.svg`; }
+  return img;
+};
 /** Dates follow the regional format of Windows when it speaks the chosen language. */
 const locale = () => navigator.language.startsWith(language) ? navigator.language : language === 'en' ? 'en-GB' : language;
 

@@ -52,8 +52,15 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Identité**
 
-- [ ] Nouveau nom et nouveau logo, à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
+- [ ] Nom en anglais et logo « flocon avec sa tête », à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
 - [ ] Reprendre les réglages de la 0.1 au premier lancement.
+
+**Langues**
+
+- [ ] Sortir tous les textes du code dans un fichier par langue : français et anglais pour commencer.
+- [ ] Suivre la langue de Windows, avec un choix dans les réglages.
+- [ ] Dates et heures au format de la langue choisie.
+- [ ] Installateur dans les deux langues.
 
 ## Version 0.3 : le son et la musique
 

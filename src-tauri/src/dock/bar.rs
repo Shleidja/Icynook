@@ -7,7 +7,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_LWIN;
 pub fn bar_action(app: AppHandle, win: WebviewWindow, action: String) -> Result<(), String> {
     match action.as_str() {
         "windows-start" => shell::press(&[VK_LWIN]),
-        "start" | "search" => { crate::launcher::open(&app, &action); }
+        "start" | "search" => { crate::panels::launcher::open(&app, &action); }
         "tray" => dock::peek(&app),
         "sound-settings" => { std::thread::spawn(|| if let Err(e) = apps::launch("ms-settings:sound") { warn(e) }); }
         "settings" => crate::settings::open(app, Some(win.label().into()), ""),

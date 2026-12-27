@@ -1,6 +1,6 @@
 //! The icons near the clock of Windows. Applications announce them to the taskbar only: a window that passes for it
 //! listens, hands everything over to the real one, and remembers whom to tell about a right click.
-use crate::{apps, overlay, shell};
+use crate::{apps, shell::overlay, shell};
 use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::{atomic::{AtomicU32, Ordering}, Mutex}, time::{Duration, Instant}};
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},

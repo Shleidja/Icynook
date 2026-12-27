@@ -1,5 +1,5 @@
 //! The Windows notifications, read with the user's permission. Nothing is kept nor sent.
-use crate::{apps, dock::{Docks, Item}, launcher::Entry, tray, weather};
+use crate::{apps, dock::{Docks, Item}, panels::launcher::Entry, shell::tray, panels::weather};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use windows::{

@@ -1,6 +1,7 @@
 //! What is playing, from the media controls of Windows. Spotify gives everything, browsers less.
 use crate::apps;
 use serde::Serialize;
+use std::sync::OnceLock;
 use tauri::ipc::Response;
 use windows::{
     core::Result,
@@ -22,7 +23,9 @@ fn playing(s: &Session) -> bool { s.GetPlaybackInfo().and_then(|i| i.PlaybackSta
 
 /// What plays first, then Spotify, then what Windows considers current.
 fn session() -> Result<Option<Session>> {
-    let all = Manager::RequestAsync()?.join()?;
+    // Asked once: the manager follows the players by itself.
+    static ALL: OnceLock<Manager> = OnceLock::new();
+    let all = match ALL.get() { Some(all) => all, None => { let new = Manager::RequestAsync()?.join()?; ALL.get_or_init(|| new) } };
     let current = all.GetCurrentSession().and_then(|s| s.SourceAppUserModelId()).unwrap_or_default();
     Ok(all.GetSessions()?.into_iter().max_by_key(|s| {
         let id = s.SourceAppUserModelId().unwrap_or_default();

@@ -128,6 +128,8 @@ pub struct State {
     /// The folder each File Explorer window shows, and where the folders of the docks really are.
     shown: HashMap<isize, String>,
     places: HashMap<String, String>,
+    /// Some File Explorer window is open, as the last look at the windows found it.
+    explorer_open: bool,
     /// Front-most window of each screen, by bar.
     front: HashMap<String, isize>,
     status: Status,
@@ -146,6 +148,16 @@ impl State {
 
     /// The File Explorer windows that show this folder.
     fn open_on(&self, folder: &str) -> Vec<isize> { showing(&self.shown, &self.places, folder) }
+
+    /// A full screen application covers every screen and no panel is called over it: nothing of ours shows,
+    /// so there is nothing to keep up to date. A game gets the processor to itself.
+    fn unseen(&self) -> bool { self.over.is_none() && !self.screens.is_empty() && self.screens.iter().all(|x| self.full.contains(&x.label)) }
+
+    /// What the pages of at least one screen show, and is worth reading again and again.
+    fn needs(&self) -> status::Needs {
+        let any = |f: fn(&DockCfg) -> bool| self.screens.iter().any(|x| f(self.cfg.dock(&x.id)));
+        status::Needs { badges: any(|d| d.badges), notices: any(|d| d.date != Place::Hidden), music: any(|d| d.music != Place::Hidden) }
+    }
 
     /// Where the docks are on screen: left, top, width, height.
     pub fn dock_zones(&self) -> Vec<Rect> {
@@ -420,8 +432,8 @@ fn read_folders(app: &AppHandle) {
         all.filter(|f| !s.places.contains_key(*f)).map(str::to_owned).collect()
     };
     for f in new { let place = apps::place_of(&f).unwrap_or_default(); docks.get().places.insert(f, place); }
-    let any = apps::windows().iter().any(|w| w.exe.eq_ignore_ascii_case(EXPLORER));
-    let shown = if any { apps::shown_folders() } else { HashMap::new() };
+    let open = docks.get().explorer_open;
+    let shown = if open { apps::shown_folders() } else { HashMap::new() };
     docks.get().shown = shown;
 }
 
@@ -602,6 +614,8 @@ pub fn refresh(app: &AppHandle) {
     let (wins, front) = (apps::windows(), apps::foreground());
     hide_behind_full(app, &wins, front);
     back_to_full(app, &wins, front);
+    app.state::<Docks>().get().explorer_open = wins.iter().any(|w| w.exe.eq_ignore_ascii_case(EXPLORER));
+    if app.state::<Docks>().get().unseen() { return }
     name_new(app, &wins);
     let mut send = vec![];
     let mut moved = vec![];
@@ -969,7 +983,8 @@ pub fn watch_windows(app: AppHandle) {
     std::thread::spawn(move || {
         apps::com();
         loop {
-            if shell::is_active() { let now = status::read(); h.state::<Docks>().get().status = now }
+            let needs = { let d = h.state::<Docks>(); let s = d.get(); (shell::is_active() && !s.unseen()).then(|| s.needs()) };
+            if let Some(needs) = needs { let now = status::read(needs); h.state::<Docks>().get().status = now }
             std::thread::sleep(Duration::from_millis(1500));
         }
     });
@@ -977,7 +992,7 @@ pub fn watch_windows(app: AppHandle) {
     std::thread::spawn(move || {
         apps::com_apart();
         loop {
-            if shell::is_active() { read_folders(&h) }
+            if shell::is_active() && !h.state::<Docks>().get().unseen() { read_folders(&h) }
             std::thread::sleep(Duration::from_millis(500));
         }
     });
@@ -1020,18 +1035,27 @@ pub fn watch_windows(app: AppHandle) {
 
 /// Outside the dock, the transparent window lets clicks through. Also watches for the mouse nearing
 /// the edge of a hidden dock, without intercepting anything.
-// ponytail: polls every 15 ms; a mouse hook if measurements show a cost
+// ponytail: polls, fast only while the mouse moves; a global hook would add its delay to every input, games included
 pub fn watch_mouse(app: AppHandle) {
     let (mut over, mut close): (HashMap<String, bool>, HashMap<String, bool>) = Default::default();
+    let (mut last, mut moved_at, mut unseen) = ((0, 0, false), Instant::now(), false);
+    let mut drag = desktop::Drag::default();
     loop {
-        std::thread::sleep(Duration::from_millis(if shell::is_active() { 15 } else { 100 }));
+        // A still mouse is looked at less often: its first move is seen 50 ms late at worst.
+        let wait = if !shell::is_active() || unseen { 100 } else if moved_at.elapsed() < Duration::from_secs(1) { 15 } else { 50 };
+        std::thread::sleep(Duration::from_millis(wait));
         if !shell::is_active() { continue }
         let mut p = POINT { x: 0, y: 0 };
         if unsafe { GetCursorPos(&mut p) } == 0 { continue }
+        // A slider or an icon being dragged keeps the mouse, even outside.
+        let held = unsafe { GetAsyncKeyState(VK_LBUTTON as i32) } < 0;
+        if (p.x, p.y, held) != last { (last, moved_at) = ((p.x, p.y, held), Instant::now()) }
+        drag.follow(p.x, p.y, held);
         let within = |r: &Rect| p.x >= r.0 && p.x < r.0 + r.2 && p.y >= r.1 && p.y < r.1 + r.3;
         let now: Vec<(String, bool, Option<bool>)> = {
             let docks = app.state::<Docks>();
             let s = docks.get();
+            unseen = s.unseen();
             s.hit.iter().map(|(k, zones)| {
                 let inside = zones.iter().any(within);
                 // The dock and the groups beside it come and go together.
@@ -1039,8 +1063,6 @@ pub fn watch_mouse(app: AppHandle) {
                 (k.clone(), inside, s.edges.get(k).map(|e| within(e) || both()))
             }).collect()
         };
-        // A slider being dragged keeps the mouse, even outside.
-        let held = unsafe { GetAsyncKeyState(VK_LBUTTON as i32) } < 0;
         for (label, inside, near) in now {
             let inside = inside || held && over.get(&label) == Some(&true);
             let (moved, came) = (over.insert(label.clone(), inside) != Some(inside), near.is_some() && close.insert(label.clone(), near == Some(true)) != near);

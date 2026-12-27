@@ -106,14 +106,15 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Dock seul, sans barre du haut** (demandé le 27 décembre 2026)
 
-- [ ] Icy, la recherche, le son, le réseau, la luminosité, la musique, l'heure et les notifications rejoignent le dock. Les panneaux s'ouvrent vers le haut.
-- [ ] Choisir entre les trois idées du design : en trois parties, tout dans le dock, ou tout dans Icy.
+- [x] Icy, la recherche, le son, le réseau, la luminosité, la musique, l'heure et les notifications rejoignent le dock. Les panneaux s'ouvrent vers le haut.
+- [ ] Confirmer l'idée : la 0.6 suit « en trois parties ». Les deux autres, tout dans le dock ou tout dans Icy, restent dans le design.
+- [ ] Déposer une application à la souris sur le dock : la règle est vérifiée, pas le geste.
 - [x] En attendant, Icy rejoint le dock dès que la barre du haut est coupée : clic pour les réglages, clic droit pour le menu.
 
-- [ ] Choisir la place de chaque élément : gauche, centre, droite ou masqué.
-- [ ] Enregistrer ses propres ambiances.
-- [ ] Glisser les icônes du dock, y déposer une application ou un dossier.
-- [ ] Prévenir quand une nouvelle version est disponible.
+- [x] Choisir la place de chaque élément : gauche, centre, droite ou masqué.
+- [x] Enregistrer ses propres ambiances.
+- [x] Glisser les icônes du dock, y déposer une application ou un dossier.
+- [x] Prévenir quand une nouvelle version est disponible.
 - [ ] Remplacer l'adresse e-mail dans l'historique des commits, étiquettes comprises.
 - [ ] Choisir une licence, ajouter des captures d'écran, relire `PLAN.md` qui décrit ta machine.
 - [ ] Décider si on signe l'installateur. C'est payant.
@@ -126,7 +127,7 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 - **Les icônes près de l'horloge** n'ont pas d'accès officiel. La flèche continue de montrer celles de Windows.
 - **Envoyer une application vers une autre sortie audio** passe par une fonction non documentée de Windows. Une mise à jour peut la casser ; le volume par application n'est pas concerné.
 - **La touche Windows** demande d'écouter le clavier, ce que certains anti-triche peuvent mal prendre. D'où l'option éteinte par défaut.
-- **La mémoire** : 291 Mo aujourd'hui. On la mesure à chaque version.
+- **La mémoire** : 291 Mo en 0.2, 232 Mo en 0.6. On la mesure à chaque version.
 
 ## À vérifier sur ton PC
 

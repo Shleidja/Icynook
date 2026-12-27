@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — 27 December 2026
+
+- **Without a top bar**: everything can live beside the dock, in two groups. Icy and the search on the left, the rest on the right, and panels that open upwards. In Settings, Top bar, Location.
+- **Each element goes where you want**: left, centre, right or hidden. The search and the music can also sit in the dock or on the desktop.
+- **Your own presets**: keep the settings and the look of a dock under a name.
+- **Drag the dock icons** to reorder them, and drop an application or a folder on the dock to keep it.
+
 ## 0.5.0 — 27 December 2026
 
 - **Network panel**: connections, Wi-Fi and Bluetooth switches, connected devices. What your computer does not have does not show.

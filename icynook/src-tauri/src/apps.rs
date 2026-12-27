@@ -212,22 +212,26 @@ fn link_target(lnk: &Path) -> windows::core::Result<String> {
     }
 }
 
-/// Takes over the taskbar shortcuts. They are copied: unpinning them from Windows must not break anything here.
+/// What to keep in the dock for a shortcut or a program. Shortcuts are copied: removing the original must not break anything here.
+pub fn pin_of(p: &Path) -> Option<Pin> {
+    let is = |e: &str| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(e));
+    if is("exe") { let exe = p.to_string_lossy().into_owned(); return Some(Pin { name: name_of(&exe), launch: exe.clone(), exe }) }
+    if !is("lnk") { return None }
+    let exe = link_target(p).ok()?;
+    let to = shell::data_dir().ok()?.join("shortcuts");
+    let _ = fs::create_dir_all(&to);
+    let copy = to.join(p.file_name()?);
+    fs::copy(p, &copy).ok()?;
+    let name = if exe.to_lowercase().ends_with("\\explorer.exe") { "Explorer".into() } else { p.file_stem()?.to_string_lossy().replace('\u{2024}', ".") };
+    Some(Pin { name, launch: copy.to_string_lossy().into_owned(), exe })
+}
+
+/// Takes over the taskbar shortcuts.
 pub fn taskbar_pins() -> Vec<Pin> {
     com();
-    let (Some(roaming), Ok(dir)) = (std::env::var_os("APPDATA"), shell::data_dir()) else { return vec![] };
+    let Some(roaming) = std::env::var_os("APPDATA") else { return vec![] };
     let from = Path::new(&roaming).join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
-    let to = dir.join("shortcuts");
-    let _ = fs::create_dir_all(&to);
-    let mut pins: Vec<Pin> = fs::read_dir(from).into_iter().flatten().flatten().map(|f| f.path())
-        .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk")))
-        .filter_map(|p| {
-            let exe = link_target(&p).ok()?;
-            let copy = to.join(p.file_name()?);
-            fs::copy(&p, &copy).ok()?;
-            let name = if exe.to_lowercase().ends_with("\\explorer.exe") { "Explorer".into() } else { p.file_stem()?.to_string_lossy().replace('\u{2024}', ".") };
-            Some(Pin { name, launch: copy.to_string_lossy().into_owned(), exe })
-        }).collect();
+    let mut pins: Vec<Pin> = fs::read_dir(from).into_iter().flatten().flatten().filter_map(|f| pin_of(&f.path())).collect();
     pins.sort_by_key(|p| (p.name != "Explorer", p.name.to_lowercase()));
     pins
 }

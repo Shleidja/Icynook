@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Desktop</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  body { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 10px; box-sizing: border-box; }
+  .card { box-sizing: border-box; border-radius: 18px; background: rgba(244,246,251,.82); box-shadow: 0 8px 26px rgba(8,12,28,.28), inset 0 0 0 1px var(--rim); } .dark .card { background: rgba(31,30,39,.82); }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  #search { width: 480px; height: 54px; padding: 0 20px; display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 16px; }
+  #music { width: 380px; padding: 14px; display: flex; align-items: center; gap: 14px; } #music img, #music i { flex: none; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--well); display: grid; place-items: center; font: 28px sans-serif; }
+  #music div { flex: 1; min-width: 0; } b, #music div span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } b { font-size: 15px; } #music div span { color: var(--muted); margin-top: 2px; }
+  nav { display: flex; margin: 6px 0 0 -8px; } nav button { width: 36px; height: 34px; border-radius: 9px; display: grid; place-items: center; } nav button:hover { background: var(--hover); } nav svg { fill: currentColor; stroke: none; }
+</style>
+<body>
+<button id="search" class="card" hidden><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
+<section id="music" class="card" hidden></section>
+<script src="common.js"></script>
+<script src="locales/fr.js"></script>
+<script>
+  let track = '', picture = null, last = '';
+  $('#search').onclick = () => invoke('open_search').catch(console.error);
+  /** Called by the application on every change. */
+  window.setState = ({ cfg, look, music: m }) => {
+    applyLook(look);
+    $('#search').hidden = cfg.search !== 'desktop'; $('#search span').textContent = t('Application, file, setting…');
+    $('#music').hidden = cfg.music !== 'desktop' || !m;
+    if (m && !$('#music').hidden) {
+      if (track !== m.title + m.artist) {
+        track = m.title + m.artist; picture = el('i', { textContent: '♪' });
+        const mine = track; coverUrl().then((src) => { if (src && mine === track) { const old = picture; picture = el('img', { src, alt: '' }); old.replaceWith(picture); } });
+      }
+      const key = (label, d, action) => { const b = el('button', { title: label, ariaLabel: label, onclick: () => invoke('music_action', { action }).catch(console.error) }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return b; };
+      $('#music').replaceChildren(picture, el('div', {}, el('b', { textContent: m.title, title: m.title }), el('span', { textContent: m.artist }), el('nav', {}, key(t('Previous'), 'M6 5h2.500v14H6zM20 5v14L9.500 12z', 'previous'),
+        key(m.playing ? t('Pause') : t('Play'), m.playing ? 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z' : 'M8 5l11 7-11 7z', 'toggle'), key(t('Next'), 'M15.500 5H18v14h-2.500zM4 5l10.500 7L4 19z', 'next'))));
+    }
+    // Only the cards take clicks: the desktop icons around stay within reach.
+    const q = devicePixelRatio, zones = [...document.querySelectorAll('.card:not([hidden])')].map((c) => c.getBoundingClientRect()).map((r) => [r.left, r.top, r.width, r.height].map((v) => Math.round(v * q))), sign = JSON.stringify(zones);
+    if (sign !== last) { last = sign; invoke('place', { panes: [], zones }).catch(console.error); }
+  };
+  invoke('ready');
+</script>
+</body>
+</html>

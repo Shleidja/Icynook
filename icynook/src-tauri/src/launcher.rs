@@ -205,6 +205,9 @@ pub fn open(app: &AppHandle, panel: &str) -> bool {
     label.and_then(|l| app.get_webview_window(&l)).is_some_and(|w| w.eval(format!("window.summon && summon('{panel}')")).is_ok())
 }
 
+#[tauri::command]
+pub fn open_search(app: AppHandle) { open(&app, "search"); }
+
 // ---- Keys
 
 /// A key that means nothing: Windows then believes the Windows key was used in a shortcut.

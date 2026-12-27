@@ -19,6 +19,7 @@
   input[role=switch] { appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--off); transition: background .15s; }
   input[role=switch]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s; }
   input[role=switch]:checked { background: var(--accent); } input[role=switch]:checked::after { left: 21px; }
+  .mine { display: flex; flex-wrap: wrap; gap: 8px; } .mine:not(:empty) { padding: 0 0 12px; } .mine span { display: flex; border-radius: 9px; background: var(--well); overflow: hidden; } .mine button { height: 32px; padding: 0 12px; } .mine button + button { padding: 0 10px 0 4px; color: var(--muted); } .mine button:hover { background: var(--hover); }
   .slider { flex: none; display: flex; align-items: center; gap: 10px; } .slider input[type=range] { width: 170px; margin: 0; accent-color: var(--accent); }
   .slider input[type=number] { width: 58px; } .slider span { width: 22px; font-size: 13px; color: var(--muted); }
   input[type=number], input[type=date], input.text { box-sizing: border-box; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
@@ -32,6 +33,7 @@
   .grid button:hover { background: var(--well); } .grid button[aria-pressed=true] { background: var(--well); box-shadow: inset 0 0 0 2px var(--accent); } .kept button[aria-pressed=true] { box-shadow: none; } .kept button[aria-pressed=false] canvas { opacity: .4; }
   .grid button.target { box-shadow: inset 3px 0 0 var(--accent) !important; }
   .grid canvas { width: 44px; height: 44px; } .grid svg { width: 60px; height: 60px; } .grid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #content > h2 { margin: 26px 0 8px; font-size: 14px; font-weight: 600; }
   .notes { padding: 4px 0 16px; border-top: 1px solid var(--line); user-select: text; } .notes h2 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; }
   .notes ul { margin: 0; padding-left: 20px; } .notes li { margin: 4px 0; line-height: 20px; } .notes code { font: inherit; background: var(--well); padding: 1px 5px; border-radius: 4px; }
   .button { flex: none; height: 34px; padding: 0 16px; border-radius: 9px; font-weight: 600; font-size: 13px; background: var(--accent); color: var(--on-accent); } .button:disabled { background: var(--well); color: var(--muted); }
@@ -154,11 +156,21 @@
     return box;
   }
 
+  /** The user's own presets: the look and the settings of a dock, without its applications. */
+  function presets() {
+    const box = el('div', { className: 'mine' }), name = el('input', { type: 'text', className: 'text', maxLength: 40, placeholder: t('Name'), ariaLabel: t('Name') });
+    const save = () => { const { pins, folders, ...mine } = dock(); return run('save_preset', { name: name.value, preset: { dock: mine, look: { theme: s.look.theme, material: s.look.material, accent: s.look.accent } } }).then(() => { name.value = ''; }); };
+    name.onkeydown = (e) => { if (e.key === 'Enter') save(); };
+    follow(() => box.replaceChildren(...Object.entries(s.presets).map(([n, p]) => el('span', {}, el('button', { textContent: n, onclick: () => setDock(p.dock).then(() => set(p.look)) }), el('button', { textContent: '×', title: t('Delete {0}', n), ariaLabel: t('Delete {0}', n), onclick: () => run('delete_preset', { name: n }) })))));
+    return [row(t('Your presets'), t('Keeps the settings and the look of this dock, not its applications'), el('div', { className: 'slider' }, name, el('button', { className: 'button', textContent: t('Save'), onclick: save }))), box];
+  }
+
   const same = (preset) => Object.entries(preset).every(([k, v]) => dock()[k] === v);
   // Tab: [title, set per screen, rows].
   const TABS = {
     dock: [() => t('Dock'), true, () => [
       choice(t('Preset'), () => Object.values(PRESETS).some(same) ? '' : t('Your own settings'), [['full', t('Full')], ['discreet', t('Discreet')], ['gaming', t('Gaming')]], () => Object.keys(PRESETS).find((k) => same(PRESETS[k])), (k) => setDock(PRESETS[k])),
+      ...presets(),
       choice(t('Position'), '', [['left', t('Left')], ['bottom', t('Bottom')], ['right', t('Right')]], () => dock().position, (position) => setDock({ position })),
       slider(t('Icon size'), 'size', 24, 96, 'px'),
       slider(t('Hover magnification'), 'zoom', 100, 200, '%'),
@@ -174,14 +186,16 @@
       keepGrid('folder', 'folders', 'set_folders', 'list')]],
     bar: [() => t('Top bar'), true, () => [
       toggle(t('Show the bar'), '', () => dock().bar, (bar) => setDock({ bar })),
+      choice(t('Location'), () => dock().edge === 'bottom' ? t('Two groups at the bottom, as high as the dock: Icy on the left, the rest on the right') : '', [['top', t('Top of the screen')], ['bottom', t('Beside the dock')]], () => dock().edge, (edge) => setDock({ edge })),
       choice(t('Shape'), () => dock().floating ? t('Each group floats in its place') : t('One bar from edge to edge'), [[true, t('Floating')], [false, t('Full bar')]], () => dock().floating, (floating) => setDock({ floating })),
       choice(t('Menus'), () => dock().joined ? t('The menu extends the bar') : t('The menu opens just below'), [[true, t('Joined to the bar')], [false, t('Detached')]], () => dock().joined, (joined) => setDock({ joined })),
       slider(t('Height'), 'bar_height', 24, 56, 'px'),
       slider(t('Text size'), 'bar_font', 10, 20, 'px'),
       slider(t('Icon size'), 'bar_icons', 12, 28, 'px'),
-      choice(t('Search'), () => dock().search === 'center' ? t('In the middle of the bar') : '', [['left', t('Left')], ['center', t('Centre')], ['right', t('Right')], ['dock', t('In the dock')], ['hidden', t('Hidden')]], () => dock().search, (search) => setDock({ search })),
-      choice(t('Music'), t('Shows up when something is playing'), [['bar', t('In the bar')], ['dock', t('In the dock')], ['hidden', t('Hidden')]], () => dock().music, (music) => setDock({ music })),
-      toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name }))]],
+      toggle(t('Name of the active application'), '', () => dock().app_name, (app_name) => setDock({ app_name })),
+      el('h2', { textContent: t('Where each element goes') }),
+      ...[['search', t('Search')], ['music', t('Music')], ['tray', t('Notification icons')], ['net', t('Network')], ['display', t('Brightness')], ['sound', t('Sound')], ['date', t('Date and notifications')]].map(([key, name]) =>
+        choice(name, key === 'music' ? t('Shows up when something is playing') : '', [['left', t('Left')], ['center', t('Centre')], ['right', t('Right')], ...(key === 'search' || key === 'music' ? [['dock', t('Dock')], ['desktop', t('Desktop')]] : []), ['hidden', t('Hidden')]], () => dock()[key], (v) => setDock({ [key]: v })))]],
     look: [() => t('Appearance'), false, () => {
       const custom = el('input', { type: 'color', title: t('Other colour'), ariaLabel: t('Other colour'), onchange: () => set({ accent: custom.value }) });
       follow(() => { custom.value = s.look.accent; });

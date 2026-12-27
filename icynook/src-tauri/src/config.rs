@@ -29,19 +29,20 @@ choices! {
     Updates { Ask, Auto, Never }
 }
 
-/// Where the search button is.
+/// Where an element of the bar is. In the dock or on the desktop: only the search and the music.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Search { Left, Center, Right, Dock, Hidden }
+pub enum Place { Left, Center, #[serde(alias = "bar")] Right, Dock, Desktop, Hidden }
+
+/// Beside the dock, the bar becomes two groups along the bottom edge, as high as the dock.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Edge { Top, Bottom }
 
 /// Held with the space bar, it opens the search.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SearchKey { Alt, Ctrl, None }
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Music { Bar, Dock, Hidden }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -71,9 +72,14 @@ pub struct DockCfg {
     pub bar_height: u32,
     pub bar_font: u32,
     pub bar_icons: u32,
-    /// Where the current track shows.
-    pub music: Music,
-    pub search: Search,
+    pub edge: Edge,
+    pub music: Place,
+    pub search: Place,
+    pub tray: Place,
+    pub net: Place,
+    pub display: Place,
+    pub sound: Place,
+    pub date: Place,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -87,7 +93,8 @@ impl Default for DockCfg {
     fn default() -> Self {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft,
-            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, music: Music::Bar, search: Search::Right,
+            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::Top,
+            music: Place::Right, search: Place::Right, tray: Place::Right, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -103,6 +110,12 @@ impl DockCfg {
         ] { *v = (*v).clamp(min, max) }
         self.folders.truncate(12);
     }
+
+    /// The bar is along the bottom edge, on both sides of the dock.
+    pub fn low(&self) -> bool { self.bar && self.edge == Edge::Bottom }
+
+    /// The dock and the groups beside it share the bottom edge.
+    pub fn together(&self) -> bool { self.low() && self.dock && self.position == Position::Bottom }
 
     /// Height the bar reserves at the top of the screen, margin of the floating islands included.
     pub fn bar_band(&self) -> u32 { self.bar_height + if self.floating { 12 } else { 0 } }
@@ -155,7 +168,13 @@ pub struct Config {
     pub startup: bool,
     /// Last version whose release notes were shown.
     pub seen_version: String,
+    /// Settings kept under a name: those of a dock, then the looks.
+    pub presets: BTreeMap<String, Preset>,
 }
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Preset { pub dock: Map<String, Value>, pub look: Map<String, Value> }
 
 const ACCENT: &str = "#2f62b5";
 
@@ -163,7 +182,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             linked: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
-            accent: ACCENT.into(), language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(),
+            accent: ACCENT.into(), language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(), presets: BTreeMap::new(),
         }
     }
 }

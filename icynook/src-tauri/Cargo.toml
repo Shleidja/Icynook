@@ -1,6 +1,6 @@
 [package]
 name = "icynook"
-version = "0.5.0"
+version = "0.6.0"
 description = "A dock and a top bar for Windows, fully reversible"
 edition = "2021"
 

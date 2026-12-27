@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 0.6.0 — 27 décembre 2026
+
+- **Sans barre du haut** : tout peut vivre à côté du dock, en deux groupes. Icy et la recherche à gauche, le reste à droite, et des panneaux qui s'ouvrent vers le haut. Dans Réglages, Barre du haut, Emplacement.
+- **Chaque élément va où tu veux** : à gauche, au centre, à droite ou masqué. La recherche et la musique peuvent aussi se poser dans le dock ou sur le bureau.
+- **Tes propres ambiances** : garde les réglages et l'apparence d'un dock sous un nom.
+- **Fais glisser les icônes du dock** pour les ranger, et dépose une application ou un dossier sur le dock pour le garder.
+
 ## 0.5.0 — 27 décembre 2026
 
 - **Panneau Réseau** : connexions, interrupteurs Wi-Fi et Bluetooth, appareils connectés. Ce que ton ordinateur n'a pas n'apparaît pas.

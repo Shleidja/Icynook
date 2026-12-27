@@ -26,6 +26,10 @@
   #middle { position: absolute; left: 50%; translate: -50%; } #middle:empty { display: none; } #middle #search { width: 220px; }
   .island:not(#middle) #search span { display: none; }
   .floating .away { visibility: hidden; } .away header { visibility: hidden; }
+  #right { margin-left: auto; } .island.empty { display: none; }
+  /* Beside the dock: along the bottom edge, as high as the dock. */
+  .low header { inset: auto var(--m) var(--m); } .low .island { padding: 3px 8px; } .low header button { height: calc(var(--h) - 16px); } .low header button::before { inset: -3px 0 calc(-3px - var(--m)); }
+  .low #logo svg { width: calc(var(--h) - 20px); height: calc(var(--h) - 20px); } #date span { display: grid; text-align: right; line-height: 1.35; } #date b { font-size: 1.15em; }
   /* The start menu and the search. */
   .panel.start { width: 584px; padding: 20px 0 0; overflow: hidden; } .panel.search { width: 640px; padding: 0; overflow: hidden; }
   .start .head, .start footer { position: static; height: auto; display: flex; align-items: center; justify-content: space-between; color: inherit; }
@@ -75,7 +79,7 @@
     <button id="window" aria-expanded="false" hidden></button>
   </div>
   <div class="island" id="middle"></div>
-  <div class="island">
+  <div class="island" id="right">
     <button id="tray"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <button id="search" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
     <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span></span></button>
@@ -263,7 +267,7 @@
       ...(weather ? [el('hr', { className: 'rule' }), el('div', { className: 'line' }, el('b', { textContent: weather.city }), el('small', { textContent: `${weather.degrees} °C` }))] : [])];
   };
   // Brightness: the button only shows when a screen accepts it.
-  invoke('display').then((l) => { $('#display').hidden = !l.length; layout(); }, () => {});
+  invoke('display').then((l) => { dimmable = !!l.length; if (s) { arrange(); layout(); } }, () => {});
   const LIVE = ['sound', 'music', 'net', 'date'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
   /** The button a menu or panel hangs from. The start menu hangs from Icy. */
   const button = (id) => $('#' + (id === 'start' ? 'logo' : id));
@@ -316,7 +320,7 @@
     asked = null; clearTimeout(feeding);
     if (!opened) return;
     if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
-    button(opened).ariaExpanded = false; opened = null; menu.hidden = true; layout();
+    button(opened).ariaExpanded = false; opened = null; menu.hidden = true; layout(); slide();
   }
   for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'net', 'display', 'date']) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
@@ -335,21 +339,50 @@
   /** Called by the application: the mouse left the bar and its menu. It may come right back. */
   window.leave = () => { clearTimeout(timer); if (TYPED.includes(opened)) return; timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
 
+  /** Size and place of the bar: at the top, or low, beside the dock and as high as it. */
+  function shape() {
+    const c = s.cfg, low = c.bar && c.edge === 'bottom', h = low ? c.size + 2 * c.padding : c.bar_height, floating = low || c.floating;
+    return { low, h, floating, m: floating ? 8 : 0, r: !floating ? 0 : low ? Math.min(c.radius, h / 2) : h / 2.6 };
+  }
+  // Every element that has a place of its own, in this order inside a group.
+  const PLACED = ['search', 'music', 'tray', 'net', 'display', 'sound', 'date'];
+  let dimmable = false, arranged = '';
+  function arrange() {
+    const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, ...PLACED.map((k) => c[k])]);
+    // Moved only on change: a button that moves loses the mouse.
+    if (sign !== arranged) { arranged = sign; for (const k of PLACED) homes[c[k]]?.append($('#' + k)); }
+    for (const k of PLACED) $('#' + k).hidden = !homes[c[k]] || k === 'music' && !s.status.music || k === 'display' && !dimmable;
+    for (const i of all) i.classList.toggle('empty', [...i.children].every((b) => b.hidden));
+  }
+
+  // Beside a dock that hides, the groups leave and come back with it.
+  let away = 0, gone = false, near = true, sliding = false;
+  window.reach = (is) => { near = is; clearTimeout(window.reach.timer); if (is) { gone = false; slide(); } else window.reach.timer = setTimeout(() => { gone = true; slide(); }, s?.cfg.hide_delay ?? 500); };
+  function slide() {
+    if (sliding || !s) return;
+    sliding = true;
+    const step = () => {
+      const to = shape().low && s.cfg.auto_hide && gone && !opened ? 1 : 0;
+      away = still.matches || Math.abs(to - away) < .01 ? to : away + (to - away) * .25;
+      layout();
+      if (away !== to) requestAnimationFrame(step); else sliding = false;
+    };
+    step();
+  }
+
   /** Called by the application on every change. */
   window.setState = (n) => {
     s = n; applyLook(s.look);
     const c = s.cfg, style = document.body.style;
-    for (const [k, v] of [['--h', c.bar_height], ['--font', c.bar_font], ['--icon', c.bar_icons], ['--m', c.floating ? 8 : 0], ['--r', c.floating ? c.bar_height / 2.6 : 10]]) style.setProperty(k, v + 'px');
+    const g = shape();
+    for (const [k, v] of [['--h', g.h], ['--font', c.bar_font], ['--icon', c.bar_icons + (g.low ? 4 : 0)], ['--m', g.floating ? 8 : 0], ['--r', g.floating ? g.r : 10]]) style.setProperty(k, v + 'px');
+    arrange();
     $('#logo').classList.toggle('update', !!s.update);
-    $('#app').hidden = !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
-    $('#window').hidden = !s.app; $('#window').textContent = t('Window');
+    $('#app').hidden = g.low || !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
+    $('#window').hidden = g.low || !s.app; $('#window').textContent = t('Window');
     $('#tray').ariaLabel = $('#tray').title = t('Notification icons'); $('#date').title = t('Notifications and calendar');
-    const find = $('#search'), home = { left: all[0], center: $('#middle'), right: all[2] }[c.search];
-    $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#date').classList.toggle('news', s.status.notices > 0);
-    find.hidden = !home; find.ariaLabel = find.title = $('#search span').textContent = t('Search');
-    if (home && find.parentNode !== home) home[c.search === 'left' ? 'append' : 'prepend'](find);
+    $('#search').ariaLabel = $('#search').title = $('#search span').textContent = t('Search'); $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#date').classList.toggle('news', s.status.notices > 0);
     const { volume, muted, internet, music } = s.status;
-    $('#music').hidden = !music || c.music !== 'bar';
     if (music) { $('#music span').textContent = $('#music').title = music.title; $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
     $('#net path').setAttribute('d', internet ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18' : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.800 12.800');
     $('#sound path').setAttribute('d', speaker(volume, muted));
@@ -363,14 +396,17 @@
   /** Places the open menu, then tells Windows where the glass goes and which zones take clicks. */
   function layout() {
     if (!s) return;
-    const { floating, bar, bar_height: h, opacity } = s.cfg, islands = all.filter((i) => i.childElementCount), W = innerWidth, m = floating ? 8 : 0, bottom = m + h, r = floating ? h / 2.6 : 0;
+    const { bar, opacity } = s.cfg, { low, floating, h, m, r } = shape(), islands = all.filter((i) => !i.classList.contains('empty')), W = innerWidth, bottom = m + h;
+    // Everything is worked out for a bar at the top. Low, the result is turned upside down.
+    const side = low ? 'bottom' : 'top', far = low ? '0' : '100%', close_ = low ? '100%' : '0', drop = away * (h + 2 * m);
+    $('header').style.transform = drop ? `translateY(${drop}px)` : '';
     const glass = paneOpacity(s.look, Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
     // Without a bar, or without its button, a panel floats in the upper middle of the screen.
     const alone = opened && (!bar || button(opened).hidden), joined = s.cfg.joined && !alone;
     const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
     const zones = panes.map(([l, , d, b]) => [l, 0, d, b]);
-    document.body.className = `${floating ? 'floating' : 'full'} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
+    document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
     islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && i.contains(button(opened))));
     ears.forEach((e) => { e.hidden = true; });
     if (opened) {
@@ -381,37 +417,43 @@
       if (alone) { x = (W - w) / 2; top = 120; }
       else if (Math.abs(x - base[0]) < 2 * ROUND + r && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
       if (!joined) {
-        menu.style.cssText = `left:${x}px;top:${top}px;opacity:${grown}`;
+        menu.style.cssText = `left:${x}px;${side}:${top}px;opacity:${grown}`;
         panes.push([x, top, x + w, top + H, [ROUND, ROUND, ROUND, ROUND], panel]);
         zones.push([x, alone ? top : bottom, x + w, top + H]);
       } else {
         const high = H * grown, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
         base[5] = panel; base[4] = [r, r, r, r];
-        [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, side, top, low], i) => {
-          const beyond = (edge - end) * side; // > 0: the menu is wider than the island on this side
-          if (beyond >= 0) base[4][low] = 0;
-          if (beyond > 0) corners[top] = ROUND;
+        [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, toward, high_, low_], i) => {
+          const beyond = (edge - end) * toward; // > 0: the menu is wider than the island on this side
+          if (beyond >= 0) base[4][low_] = 0;
+          if (beyond > 0) corners[high_] = ROUND;
           if (Math.abs(beyond) < 1) return;
           const at = beyond > 0 ? end : edge, below = beyond < 0; // the joint fills the inner corner
           ears[i].hidden = high < ROUND;
-          ears[i].style.cssText = `left:${side < 0 ? at - ROUND : at}px;top:${below ? bottom : bottom - ROUND}px;mask:radial-gradient(circle at ${side < 0 ? '0' : '100%'} ${below ? '100%' : '0'},transparent ${ROUND - .5}px,#000 ${ROUND}px)`;
+          ears[i].style.cssText = `left:${toward < 0 ? at - ROUND : at}px;${side}:${below ? bottom : bottom - ROUND}px;mask:radial-gradient(circle at ${toward < 0 ? '0' : '100%'} ${below ? far : close_},transparent ${ROUND - .5}px,#000 ${ROUND}px)`;
         });
-        menu.style.cssText = `left:${x}px;top:${bottom}px;clip-path:inset(0 0 ${H - high}px 0)`;
+        menu.style.cssText = `left:${x}px;${side}:${bottom}px;clip-path:${low ? `inset(${H - high}px 0 0 0)` : `inset(0 0 ${H - high}px 0)`}`;
         panes.push([x, bottom, x + w, bottom + high, corners, panel]);
         zones.push([x, bottom, x + w, bottom + H]);
       }
     }
+    const aside = low ? Math.ceil(Math.max(...panes.slice(0, islands.length).map(([l, , d]) => d - l)) + 2 * m) : 0;
+    if (low) {
+      const turn = (p) => { const [l, t, d, b] = p; [p[1], p[3]] = [Math.min(innerHeight, innerHeight - b + drop), Math.min(innerHeight, innerHeight - t + drop)]; if (p[4]) p[4] = [p[4][3], p[4][2], p[4][1], p[4][0]]; };
+      panes.forEach(turn); zones.forEach(turn);
+      if (away === 1) zones.length = 0;
+    }
     const q = devicePixelRatio, px = ([l, t, d, b]) => { const [x, y] = [Math.round(l * q), Math.round(t * q)]; return [x, y, Math.round(d * q) - x, Math.round(b * q) - y]; };
-    const a = { panes: panes.map((p) => ({ rect: px(p), corners: p[4].map((c) => c * q), opacity: p[5] })), zones: zones.map(px) }, key = JSON.stringify(a);
+    const a = { panes: panes.map((p) => ({ rect: px(p), corners: p[4].map((c) => c * q), opacity: p[5] })), zones: zones.map(px), aside }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
   }
   window.reposition = () => { last = ''; layout(); };
   addEventListener('resize', window.reposition);
 
   function clock() {
-    const d = new Date(), icy = icyNow(s.look.icy, d), text = d.toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const d = new Date(), icy = icyNow(s.look.icy, d), low = shape().low, day = { weekday: 'short', day: 'numeric', month: 'short' }, hour = { hour: '2-digit', minute: '2-digit' }, text = d.toLocaleString(locale(), { ...day, ...hour });
     if (icy !== clock.icy) $('#logo').innerHTML = clock.icy = icy;
-    if (text !== $('#date').textContent) { $('#date').textContent = text; layout(); }
+    if (text + low !== clock.text) { clock.text = text + low; $('#date').replaceChildren(low ? el('span', {}, el('b', { textContent: d.toLocaleTimeString(locale(), hour) }), d.toLocaleDateString(locale(), day)) : text); layout(); }
     clearTimeout(clock.timer);
     clock.timer = setTimeout(clock, 60050 - (d.getSeconds() * 1000 + d.getMilliseconds())); // right after the minute changes
   }

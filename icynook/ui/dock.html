@@ -75,6 +75,7 @@
 
   /** Called by the application on every change. Existing buttons are kept: no flicker. */
   window.setState = (s) => {
+    if (drag?.moved) return; // asked again when the icon is dropped
     const cfg = s.cfg, vertical = cfg.position !== 'bottom';
     dock = s; applyLook(s.look);
     document.body.className = `${cfg.position} ${s.outlined ? 'outlined' : ''}`;
@@ -84,7 +85,8 @@
       if (!b) {
         b = el('button', {}, el('span', { className: 'face' }), el('span', { className: 'dot' })); b.dataset.key = it.key;
         draw(b.firstChild, it);
-        b.onclick = () => { closeMenu(); act(it.key, 'open'); };
+        b.onpointerdown = (e) => { const it = item(b); if (e.button === 0 && menu.hidden && it?.pinned && (it.kind === 'folder' || it.kind === 'app' && !it.right)) drag = { b, kind: it.kind, from: along(e), moved: false }; };
+        b.onclick = () => { if (dropped) return; closeMenu(); act(it.key, 'open'); };
         b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b); };
         b.onmouseenter = () => { hovered = b; showTip(); };
       }
@@ -95,7 +97,7 @@
     }));
     // Too many icons for the screen: they all shrink rather than stick out.
     const n = s.items.length, split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
-    const room = (vertical ? innerHeight : innerWidth) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
+    const room = (vertical ? innerHeight : innerWidth - 2 * (s.aside ?? 0)) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
     size = Math.min(cfg.size, Math.floor(room / (n + spread * (cfg.zoom / 100 - 1))));
     step = size + cfg.gap; influence = spread * step;
     for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
@@ -104,6 +106,25 @@
     if (hovered && !hovered.isConnected) hovered = null;
     render(); wake();
   };
+
+  // An icon follows the mouse among its own kind: applications together, folders together.
+  let drag = null, dropped = false;
+  const along = (e) => dock.cfg.position === 'bottom' ? e.clientX : e.clientY;
+  addEventListener('pointermove', (e) => {
+    if (!drag || !drag.moved && Math.abs(along(e) - drag.from) < 8) return;
+    drag.moved = true; drag.b.style.opacity = .6;
+    const others = [...nav.children].filter((b) => { const it = item(b); return b !== drag.b && it?.kind === drag.kind && it.pinned && !(it.kind === 'app' && it.right); });
+    const middle = (b) => { const r = b.getBoundingClientRect(); return dock.cfg.position === 'bottom' ? r.left + r.width / 2 : r.top + r.height / 2; };
+    const next = others.find((b) => middle(b) > along(e));
+    if (next) { if (drag.b.nextSibling !== next) nav.insertBefore(drag.b, next); } else if (others.length && others.at(-1).nextSibling !== drag.b) others.at(-1).after(drag.b);
+  });
+  addEventListener('pointerup', () => {
+    if (!drag) return;
+    const { b, moved } = drag; drag = null; b.style.opacity = '';
+    if (!moved) return;
+    dropped = true; setTimeout(() => { dropped = false; }); // the click that follows is not a click
+    invoke('reorder', { keys: [...nav.children].map((c) => c.dataset.key) }).catch(console.error).then(() => invoke('ready'));
+  });
 
   const act = (key, action) => invoke('act', { key, action }).catch(console.error);
   const item = (b) => dock.items.find((i) => i.key === b.dataset.key);

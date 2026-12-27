@@ -98,7 +98,7 @@ pub fn push(app: &AppHandle) {
         }).collect();
         let json = json!({
             "mode": shell::is_active(), "startup": at_startup(), "linked": s.cfg.linked, "all_windows": s.cfg.all_windows,
-            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "update": s.update, "version": app.package_info().version.to_string(),
+            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "presets": s.cfg.presets, "update": s.update, "version": app.package_info().version.to_string(),
             "screens": screens, "docks": docks, "candidates": s.items[LABEL],
         }).to_string();
         if s.sent.get(LABEL) == Some(&json) { return }
@@ -220,4 +220,19 @@ pub fn write_startup(on: bool) -> io::Result<()> {
         delete(RUN)
     };
     if r == 0 || (!on && r == 2) { Ok(()) } else { Err(io::Error::from_raw_os_error(r as i32)) }
+}
+
+/// Keeps settings under a name. Only values the settings accept.
+#[tauri::command]
+pub fn save_preset(app: AppHandle, name: String, preset: config::Preset) -> Result<(), String> {
+    let name: String = name.trim().chars().take(40).collect();
+    if name.is_empty() { return Err(i18n::t("a name is needed")) }
+    config::patched(&config::DockCfg::default(), &preset.dock)?;
+    config::patched(&config::Config::default(), &preset.look)?;
+    dock::update(&app, |c| { c.presets.insert(name, preset); while c.presets.len() > 20 { c.presets.pop_first(); } Ok(()) })
+}
+
+#[tauri::command]
+pub fn delete_preset(app: AppHandle, name: String) -> Result<(), String> {
+    dock::update(&app, |c| { c.presets.remove(&name); Ok(()) })
 }

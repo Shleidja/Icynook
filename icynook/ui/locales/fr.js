@@ -315,5 +315,18 @@ LOCALES.fr = {
   "Clear all": "Tout effacer",
   "Clear the notification of {0}": "Effacer la notification de {0}",
   "Nothing new": "Rien de nouveau",
-  "Let Icynook read the notifications": "Autoriser Icynook à lire les notifications"
+  "Let Icynook read the notifications": "Autoriser Icynook à lire les notifications",
+  "Location": "Emplacement",
+  "Two groups at the bottom, as high as the dock: Icy on the left, the rest on the right": "Deux groupes en bas, de la hauteur du dock : Icy à gauche, le reste à droite",
+  "Top of the screen": "Haut de l’écran",
+  "Beside the dock": "À côté du dock",
+  "Where each element goes": "Place de chaque élément",
+  "Date and notifications": "Date et notifications",
+  "Desktop": "Bureau",
+  "Name": "Nom",
+  "Save": "Enregistrer",
+  "Delete {0}": "Supprimer {0}",
+  "Your presets": "Tes ambiances",
+  "Keeps the settings and the look of this dock, not its applications": "Garde les réglages et l’apparence de ce dock, pas ses applications",
+  "a name is needed": "il faut un nom"
 };

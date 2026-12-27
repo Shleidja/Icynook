@@ -5,6 +5,10 @@ A glass dock and top bar for Windows 11, on every screen. Everything turns off i
 - `Ctrl + Alt + Shift + M` turns it on or off, even if the dock no longer responds.
 - Icy the snowflake, at the top left, opens the menu and the settings.
 - The wallpaper is never touched: Wallpaper Engine keeps managing it.
+- `Alt + Space` searches applications, files and Windows settings.
+- Panels for the sound of each application, the music, the network, the brightness, the calendar and the notifications.
+- The bar sits at the top, or on both sides of the dock.
+- Nothing leaves the computer, except the search for updates, and the city you type if you want the weather (open-meteo.com).
 - The interface speaks English and French.
 
 ## Install
@@ -33,12 +37,14 @@ If the taskbar did not come back:
 | `dock.rs`, `bar.rs`, `glass.rs` | The windows of the dock and bar, what they show, the glass behind them |
 | `desktop.rs` | Keeps the desktop icons in place |
 | `config.rs`, `settings.rs` | Settings: file, checks, window |
+| `launcher.rs` | Start menu, search, shortcuts, power |
+| `audio.rs`, `music.rs`, `network.rs`, `display.rs`, `notices.rs`, `weather.rs` | One file per panel |
 | `update.rs` | Looks for updates, checks their signature, installs them |
-| `icynook/ui/` | The three pages, plain HTML without a build step. `icy.js` draws the snowflake |
+| `icynook/ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake |
 
 **Texts:** the code holds the English text, which is also the key. Translations are in `icynook/ui/locales/`; `--check` fails if one is missing.
 
-**Checks:** `icynook.exe --check` tests the rules without touching the desktop. `--selftest` hides and restores the taskbar ten times.
+**Checks:** `icynook.exe --check` tests the rules without touching the desktop, and `node icynook/search.test.mjs` the ranking of the search. `--selftest` hides and restores the taskbar ten times.
 
 ## Make a version
 

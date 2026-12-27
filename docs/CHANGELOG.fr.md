@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.1 — 27 décembre 2026
+
+- **Les fenêtres agrandies ne passent plus sous le dock** : Windows oubliait parfois la place qui lui est gardée. Icynook le remarque maintenant et la redemande en quelques secondes.
+
 ## 0.9.0 — 27 décembre 2026
 
 - **La barre du haut dans la barre de titre des applications (prototype)** : sur Discord, Spotify ou les Paramètres de Windows agrandis, la barre passe dans leur barre de titre, et leurs boutons restent les leurs. Désactivé au départ, dans les réglages de la barre.

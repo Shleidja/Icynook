@@ -2,6 +2,7 @@
 
 ## 0.11.1 — 27 décembre 2026
 
+- **Plus d’Explorateur en double dans les réglages** : masqué, il ne s’affiche plus sur le dessin du dock.
 - **Une seule apparence pour le dock et la barre** : dans le dock, la musique, la recherche, la date, le son et le réseau ont maintenant la même tête que dans la barre : même date avec le jour, même signe de pause, mêmes tailles et même couleur, sans pastille derrière, et un trait entre eux et les icônes.
 
 ## 0.11.0 — 27 décembre 2026

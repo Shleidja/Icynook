@@ -2,6 +2,7 @@
 
 ## 0.11.1 — 27 December 2026
 
+- **No more second File Explorer in the settings**: hidden, it no longer shows on the drawing of the dock.
 - **One look for the dock and the bar**: in the dock, the music, the search, the date, the sound and the network now look as in the bar: same date with the day, same pause sign, same sizes and ink, no tile behind them, and a line between them and the icons.
 
 ## 0.11.0 — 27 December 2026

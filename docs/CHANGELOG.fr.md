@@ -2,6 +2,8 @@
 
 ## 0.8.2 — 27 décembre 2026
 
+- **Tout se place sur un dessin** : dans Réglages > Barre, glisse la recherche, la musique, le réseau, le son, la date… à gauche, à droite, dans le dock, sur le bureau ou hors de vue, et dans l'ordre que tu veux. Un clic donne les mêmes choix en liste.
+- **Des réglages sans doublons** : une seule place pour chaque chose, des noms plus simples, les mêmes boutons et les mêmes tailles partout. Afficher le dock ou non, écran par écran, est maintenant dans Réglages > Dock.
 - **La pochette du morceau dans la barre**, comme dans le dock, avec la pause par-dessus. La loupe à côté d'Icy est aussi grande que celle du dock.
 - **Icy dans l'installateur** : sur ses pages, et comme icône du désinstallateur.
 

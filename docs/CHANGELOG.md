@@ -2,6 +2,8 @@
 
 ## 0.8.2 — 27 December 2026
 
+- **Place everything on a drawing**: in Settings > Bar, drag the search, the music, the network, the sound, the date… to the left, to the right, into the dock, onto the desktop or out of sight, and in the order you like. A click gives the same choices as a list.
+- **Settings without repeats**: one place for each thing, plainer names, the same buttons and sizes everywhere. Showing the dock or not, screen by screen, is now in Settings > Dock.
 - **The cover of the track in the bar**, as in the dock, with the pause over it. The search next to Icy is as large as the one of the dock.
 - **Icy in the installer**: on its pages, and as the icon of the uninstaller.
 

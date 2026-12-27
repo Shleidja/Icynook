@@ -4,7 +4,7 @@ use std::{collections::HashMap, ffi::c_void, fs, mem, path::Path};
 use windows::{
     core::{Interface, BOOL, HSTRING, PCWSTR, PWSTR},
     Win32::{
-        Foundation::{CloseHandle, HWND, LPARAM, SIZE, TRUE, WPARAM},
+        Foundation::{CloseHandle, HWND, LPARAM, RECT, SIZE, TRUE, WPARAM},
         Graphics::{
             Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED},
             Gdi::{
@@ -14,12 +14,12 @@ use windows::{
         },
         Storage::{EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_FileDescription}, Packaging::Appx::GetApplicationUserModelId},
         System::{
-            Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, STGM_READ},
-            Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS}, ProcessStatus::EnumProcesses, Threading::{AttachThreadInput, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION},
+            Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, IServiceProvider, CLSCTX_ALL, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, COINIT_MULTITHREADED, STGM_READ},
+            Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS}, ProcessStatus::EnumProcesses, Threading::{AttachThreadInput, GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION}, Variant::VARIANT,
         },
         UI::{
             Shell::{
-                FileOpenDialog, IFileOpenDialog, SHEmptyRecycleBinW, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, SIGDN_FILESYSPATH, SHCreateItemFromIDList, SIGDN_DESKTOPABSOLUTEPARSING, IShellItem2, IShellItemImageFactory, IShellLinkW, PropertiesSystem::IPropertyStore, SHCreateItemFromParsingName, ShellExecuteW,
+                FileOpenDialog, IFileOpenDialog, SHEmptyRecycleBinW, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, SIGDN_FILESYSPATH, SHCreateItemFromIDList, SIGDN_DESKTOPABSOLUTEPARSING, IFolderView, IPersistFolder2, IShellBrowser, IShellWindows, SID_STopLevelBrowser, ShellWindows, IShellItem2, IShellItemImageFactory, IShellLinkW, PropertiesSystem::IPropertyStore, SHCreateItemFromParsingName, ShellExecuteW,
                 ShellLink, SIGDN_NORMALDISPLAY, SIIGBF_ICONONLY,
             },
             WindowsAndMessaging::*,
@@ -33,6 +33,11 @@ pub struct Win { pub hwnd: isize, pub exe: String, pub screen: String, pub full:
 /// Call on every thread that talks to the shell. No effect if already done.
 pub fn com() {
     let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+}
+
+/// For the thread that reads the folders: File Explorer refuses to give its tabs to the other kind.
+pub fn com_apart() {
+    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
 }
 
 fn text(buf: &[u16]) -> String {
@@ -183,8 +188,9 @@ pub fn corner(h: isize) -> Option<(i32, i32)> {
     unsafe { GetWindowRect(hwnd(h), &mut r) }.ok().map(|_| (r.left, r.top))
 }
 
+/// The window in front, if any: Windows may still name one that was just minimised.
 pub fn foreground() -> isize {
-    unsafe { GetForegroundWindow().0 as isize }
+    unsafe { let h = GetForegroundWindow(); if IsIconic(h).as_bool() { 0 } else { h.0 as isize } }
 }
 
 /// Does the window of `exe` belong to the pinned application `pin`?
@@ -329,6 +335,10 @@ pub fn merged(windows: Vec<Pin>, mut mine: Vec<Pin>) -> Vec<Pin> {
 }
 
 pub fn check_rules() {
+    let r = |left, top, right, bottom| RECT { left, top, right, bottom };
+    let (left, right) = (r(0, 0, 1920, 1000), r(1920, 0, 3200, 700));
+    assert_eq!(moved(r(2185, 50, 2985, 650), right, left), r(265, 50, 1065, 650));
+    assert_eq!(moved(r(1000, 300, 1900, 1000), left, right), r(2300, 0, 3200, 700));
     let list = [0, 6, 0, 0, 0, 4, 0, 7, 7, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0xFF];
     assert_eq!(pinned_items(&list), [&[4, 0, 7, 7, 0, 0][..], &[0, 0]]);
     assert!(pinned_items(&[0, 9, 0, 0, 0, 1]).is_empty()); // cut short
@@ -337,18 +347,85 @@ pub fn check_rules() {
     assert_eq!(merged(vec![pin("b.exe"), pin("a.exe")], vec![pin("a.exe"), pin("c.exe")]), [pin("b.exe"), pin("a.exe"), pin("c.exe")]);
 }
 
-pub fn launch(target: &str) -> Result<(), String> {
+pub fn launch(target: &str) -> Result<(), String> { run(target, windows::core::w!("open")) }
+
+fn run(target: &str, verb: PCWSTR) -> Result<(), String> {
     com();
-    let r = unsafe { ShellExecuteW(None, windows::core::w!("open"), &HSTRING::from(target), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    let r = unsafe { ShellExecuteW(None, verb, &HSTRING::from(target), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
     if r.0 as isize > 32 { Ok(()) } else { Err(format!("cannot open (code {})", r.0 as isize)) }
+}
+
+/// Opens a folder on the screen of the window `near`. File Explorer opens where it was last, whatever it is asked:
+/// its new window is moved. `again`: one more window, even if one already shows this folder.
+pub fn launch_folder(target: &str, near: isize, again: bool) -> Result<(), String> {
+    let open = || windows().into_iter().filter(|w| w.exe.eq_ignore_ascii_case(crate::dock::EXPLORER)).map(|w| w.hwnd);
+    let before: Vec<isize> = open().collect();
+    run(target, if again { windows::core::w!("opennewwindow") } else { windows::core::w!("open") })?;
+    for _ in 0..100 {
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        if let Some(h) = open().find(|h| !before.contains(h)) { bring_near(hwnd(h), hwnd(near)); break }
+    }
+    Ok(())
+}
+
+/// Moves a window to the screen of another one, at the same place on it.
+fn bring_near(h: HWND, near: HWND) {
+    unsafe {
+        let (from, to) = (MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), MonitorFromWindow(near, MONITOR_DEFAULTTONEAREST));
+        if from == to { return }
+        let work = |m| { let mut i = MONITORINFO { cbSize: mem::size_of::<MONITORINFO>() as u32, ..Default::default() }; let _ = GetMonitorInfoW(m, &mut i); i.rcWork };
+        let mut p = WINDOWPLACEMENT { length: mem::size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+        if GetWindowPlacement(h, &mut p).is_err() { return }
+        p.rcNormalPosition = moved(p.rcNormalPosition, work(from), work(to));
+        let _ = SetWindowPlacement(h, &p);
+    }
+}
+
+/// The same place on another screen, entirely inside it.
+fn moved(r: RECT, from: RECT, to: RECT) -> RECT {
+    let (w, h) = ((r.right - r.left).min(to.right - to.left), (r.bottom - r.top).min(to.bottom - to.top));
+    let x = (to.left + r.left - from.left).clamp(to.left, to.right - w);
+    let y = (to.top + r.top - from.top).clamp(to.top, to.bottom - h);
+    RECT { left: x, top: y, right: x + w, bottom: y + h }
+}
+
+/// Where a folder really is: `shell:Downloads` becomes its path.
+pub fn place_of(folder: &str) -> Option<String> { address(&item(folder).ok()?) }
+
+fn address(i: &IShellItem2) -> Option<String> { unsafe { take(i.GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING).ok()?) } }
+
+/// The folder each File Explorer window shows, in its front tab. May be slow: Explorer itself answers. Needs `com_apart`.
+// ponytail: a folder open in a tab behind does not count, and opens again. Windows has no public way to choose a tab.
+pub fn shown_folders() -> HashMap<isize, String> {
+    let read = |all: &IShellWindows, n: i32| -> windows::core::Result<Option<(isize, String)>> {
+        unsafe {
+            let browser: IShellBrowser = all.Item(&VARIANT::from(n))?.cast::<IServiceProvider>()?.QueryService(&SID_STopLevelBrowser)?;
+            let tab = browser.GetWindow()?;
+            let win = GetAncestor(tab, GA_ROOT);
+            let front = FindWindowExW(Some(win), None, windows::core::w!("ShellTabWindowClass"), PCWSTR::null());
+            if front.is_ok_and(|f| f != tab) { return Ok(None) }
+            let list = browser.QueryActiveShellView()?.cast::<IFolderView>()?.GetFolder::<IPersistFolder2>()?.GetCurFolder()?;
+            let shown = SHCreateItemFromIDList::<IShellItem2>(list).map(|i| address(&i));
+            CoTaskMemFree(Some(list as _));
+            Ok(shown?.map(|s| (win.0 as isize, s)))
+        }
+    };
+    let Ok(all) = (unsafe { CoCreateInstance::<_, IShellWindows>(&ShellWindows, None, CLSCTX_ALL) }) else { return HashMap::new() };
+    (0..unsafe { all.Count() }.unwrap_or(0)).filter_map(|n| read(&all, n).ok().flatten()).collect()
 }
 
 fn hwnd(h: isize) -> HWND { HWND(h as *mut c_void) }
 
+/// Windows refuses the direct order for a window that runs as administrator, such as Task Manager,
+/// but lets through the same request as from its own title bar.
+fn arrange(h: HWND, how: SHOW_WINDOW_CMD, request: u32) {
+    unsafe { if !ShowWindowAsync(h, how).as_bool() { let _ = PostMessageW(Some(h), WM_SYSCOMMAND, WPARAM(request as usize), LPARAM(0)); } }
+}
+
 pub fn focus(h: isize) {
     let h = hwnd(h);
     unsafe {
-        if IsIconic(h).as_bool() { let _ = ShowWindowAsync(h, SW_RESTORE); }
+        if IsIconic(h).as_bool() { arrange(h, SW_RESTORE, SC_RESTORE); }
         let _ = SetForegroundWindow(h);
         let front = GetForegroundWindow();
         if front == h { return }
@@ -363,7 +440,7 @@ pub fn focus(h: isize) {
     }
 }
 
-pub fn minimize(h: isize) { let _ = unsafe { ShowWindowAsync(hwnd(h), SW_MINIMIZE) }; }
+pub fn minimize(h: isize) { arrange(hwnd(h), SW_MINIMIZE, SC_MINIMIZE) }
 
 pub fn is_minimized(h: isize) -> bool { unsafe { IsIconic(hwnd(h)) }.as_bool() }
 
@@ -376,7 +453,8 @@ pub fn title(h: isize) -> String {
 pub fn is_maximized(h: isize) -> bool { unsafe { IsZoomed(hwnd(h)) }.as_bool() }
 
 pub fn toggle_maximize(h: isize) {
-    let _ = unsafe { ShowWindowAsync(hwnd(h), if is_maximized(h) { SW_RESTORE } else { SW_MAXIMIZE }) };
+    let (how, request) = if is_maximized(h) { (SW_RESTORE, SC_RESTORE) } else { (SW_MAXIMIZE, SC_MAXIMIZE) };
+    arrange(hwnd(h), how, request);
 }
 
 /// Like the window's cross: the application may still ask to save.

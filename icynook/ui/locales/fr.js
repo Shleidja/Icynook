@@ -345,6 +345,7 @@ LOCALES.fr = {
   "White": "Blanc",
   "Nothing": "Aucun",
   "Show the icons of Windows": "Afficher les icônes de Windows",
+  "Right click: its menu": "Clic droit : son menu",
   "Connect": "Se connecter",
   "Disconnect": "Se déconnecter",
   "Connecting…": "Connexion…",

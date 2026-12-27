@@ -1,4 +1,5 @@
 //! Hide the taskbar and, above all, give it back.
+use crate::tray;
 use std::{
     fs,
     io::{self, BufRead, Write},
@@ -70,7 +71,9 @@ fn taskbars() -> Vec<HWND> {
         loop {
             h = unsafe { FindWindowExW(ptr::null_mut(), h, class.as_ptr(), ptr::null()) };
             if h.is_null() { break }
-            found.push(h);
+            let mut title = [0; 16];
+            let n = unsafe { GetWindowTextW(h, title.as_mut_ptr(), 16) } as usize;
+            if String::from_utf16_lossy(&title[..n]) != tray::TITLE { found.push(h) }
         }
     }
     found
@@ -159,10 +162,7 @@ pub fn rehide() -> bool {
 /// While set, the main taskbar is given back for its notification icons.
 static PEEK: Mutex<Option<Instant>> = Mutex::new(None);
 
-fn main_bar() -> Option<HWND> {
-    let h = unsafe { FindWindowW(wide("Shell_TrayWnd").as_ptr(), ptr::null()) };
-    (!h.is_null()).then_some(h)
-}
+pub fn main_bar() -> Option<HWND> { taskbars().first().copied() }
 
 /// Shows the main taskbar for five seconds, longer while the mouse is over it.
 /// Returns its window: focusing it slides it out of the screen edge.
@@ -386,6 +386,7 @@ pub fn check_rules() {
     crate::adopt::check_rules();
     crate::apps::check_rules();
     crate::previews::check_rules();
+    tray::check_rules();
     crate::desktop::check_rules();
     crate::i18n::check_rules();
     crate::config::check_rules();

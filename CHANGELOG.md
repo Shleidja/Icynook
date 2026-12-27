@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.3 — 27 December 2026
+
+- **Task Manager comes back**: a click on its icon shows it again after it was minimised, and minimises it. The same goes for every application that runs as administrator.
+- **One click is enough** to bring back a window that was just minimised. The dock sometimes minimised it a second time.
+- **A folder opens once**: if Downloads, or any folder of the dock, is already open, its icon brings that window back instead of opening another one. Its windows show on its own icon, with previews. Another window: right click > New window.
+- **Running in the background**: right click an application of the date panel to open its own menu, with its shortcuts and its way to quit. The button for the icons of Windows moved up, next to the title.
+- **White bar across the screen**: Windows could draw a title bar on our invisible windows, and no longer can. We could not make the bar come back at will to be sure: if you still see it, [tell us](https://github.com/Shleidja/Icynook/issues).
+- **Music**: the room for the title and the artist follows their length. Without an artist, as for a page of a browser, a long title takes both lines.
+- **In the background**: the dock no longer shows in Alt+Tab.
+- **On the right screen**: File Explorer opens on the screen of the dock you clicked.
+
 ## 0.7.2 — 27 December 2026
 
 - **Choose between windows**: hover an icon to see the windows of its application, live. Click one to bring it to the front, or its cross to close it. Two dots under an icon mean several windows. In Settings > Dock: always, from two windows, or never.

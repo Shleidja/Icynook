@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 0.10.0 — 27 décembre 2026
+
+- **La même musique et la même recherche partout** : dans le dock comme dans la barre, la pochette avec son titre, et la recherche en champ. Un clic ouvre le lecteur ou la recherche à côté de l’icône. Un dock vertical garde des icônes carrées.
+- **Éléments, un écran à la fois** : le dessin montre l’écran choisi, avec chaque élément tel qu’il est et son nom. Chaque style se choisit sur une image.
+- **Faire un écran comme un autre**, en un bouton, avec Annuler.
+
 ## 0.9.0 — 27 décembre 2026
 
 - **La barre du haut dans la barre de titre des applications (prototype)** : sur Discord, Spotify ou les Paramètres de Windows agrandis, la barre passe dans leur barre de titre, et leurs boutons restent les leurs. Désactivé au départ, dans les réglages de la barre.

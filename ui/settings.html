@@ -74,10 +74,18 @@
   .strip.full { margin: -10px -10px 0; padding: 0 6px; background: linear-gradient(rgba(244,246,251,.87) 40px, transparent 40px); border-radius: 12px 12px 0 0; } .dark .strip.full { background: linear-gradient(rgba(31,30,39,.8) 40px, transparent 40px); } .full .pane, .dark .full .pane { background: none; } .full .pane:empty { outline-color: var(--off); }
   [data-zone=desktop] { align-self: center; } [data-zone=panel] { align-self: end; } [data-zone=panel].high { align-self: start; } :is([data-zone=desktop], [data-zone=panel]) .pane { justify-content: center; } .side { align-self: center; } .side.start { align-self: start; } .side.end { align-self: end; } .side .pane { width: 44px; flex-direction: column; align-self: center; }
    .pane .name { width: 44px; height: 6px; margin: 0 6px; border-radius: 3px; background: var(--off); opacity: .55; }
-  .chip { position: relative; flex: none; min-width: 32px; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 8px; border-radius: 9px; cursor: grab; } .chip:hover { background: var(--hover); } .chip svg { width: 18px; height: 18px; } .chip.differs { box-shadow: inset 0 0 0 1px var(--muted); opacity: .7; }
-  .scene .chip span { position: absolute; z-index: 1; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 8px; border-radius: 7px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(8,10,24,.3); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; } .scene .chip:is(:hover, :focus-visible) span { opacity: 1; } .moving .chip span { opacity: 0 !important; } .moving .shelf .chip span { opacity: 1 !important; }
-  .high .chip span { bottom: auto; top: calc(100% + 6px); } .scene :is([data-zone=right], [data-zone=panel]) .chip span { left: auto; right: 0; translate: none; } .scene [data-zone=left] .chip span { left: 0; translate: none; }
+  .chip { position: relative; flex: none; min-width: 32px; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 8px; border-radius: 9px; cursor: grab; } .chip:hover { background: var(--hover); } .chip svg { width: 18px; height: 18px; }
+  .scene .chip .hint { position: absolute; z-index: 1; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 8px; border-radius: 7px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(8,10,24,.3); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; } .scene .chip:is(:hover, :focus-visible) .hint { opacity: 1; } .moving .chip .hint { opacity: 0 !important; } .moving .shelf .chip .hint { opacity: 1 !important; }
+  .high .chip .hint { bottom: auto; top: calc(100% + 6px); } .scene :is([data-zone=right], [data-zone=panel]) .chip .hint { left: auto; right: 0; translate: none; } .scene [data-zone=left] .chip .hint { left: 0; translate: none; }
   .shelf { flex-direction: row; align-items: center; gap: 12px; } .zone.shelf > small { margin: 0 !important; color: var(--muted) !important; } .shelf .pane { flex: 1; flex-wrap: wrap; background: var(--well); }
+  /* An element looks in the drawing as on the screen, with its name under it. */
+  .chip.tagged { flex-direction: column; justify-content: center; gap: 1px; height: auto; min-height: 40px; padding: 3px; } .chip .tag { font-size: 10px; line-height: 12px; white-space: nowrap; color: var(--muted); }
+  .scene :is(.pane) { flex-wrap: wrap; } .scene .side .pane { flex-wrap: nowrap; }
+  .mini { display: flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box; padding: 0 6px; border-radius: 7px; background: var(--well); font-size: 10px; line-height: 11px; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
+  .mini.cover { width: 24px; padding: 0; justify-content: center; background: var(--accent); color: var(--on-accent); } .mini.song { padding-left: 2px; } .mini.song > .cover { width: 20px; height: 20px; border-radius: 5px; } .mini.cover svg { width: 14px; height: 14px; }
+  .mini strong { display: block; font-weight: 600; } .mini { flex: none; } .shelf .chip .tag { display: none; } .shelf .chip.tagged { flex-direction: row; gap: 6px; padding: 0 7px; } .mini.field { min-width: 78px; color: var(--muted); } .mini.field svg { width: 13px; height: 13px; }
+  .choice button.styled { height: auto; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 5px; padding-block: 7px; } .choice button.styled > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; }
+  .like { display: flex; justify-content: end; gap: 8px; }
   .moving .zone { opacity: .45; } .moving .zone.can { opacity: 1; } .moving .can .pane { outline: 2px dashed var(--mark); outline-offset: -2px; } .zone.over .pane { background: var(--selected); } .chip.next { box-shadow: -3px 0 0 -1px var(--mark); }
   .range { margin: 16px 0 10px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Pictures of the layouts and of the presets. */
@@ -245,12 +253,24 @@
   }
 
   let selected = null; // the element whose choices show under the drawing
+  let undo = null; // how a screen was before it was made like another one
+  // Under each element of the drawing, a name short enough to fit.
+  const TAGS = { icy: () => 'Icy', search: () => t('Search'), music: () => t('Music'), background: () => t('Tray'), net: () => t('Network'), display: () => t('Brightness'), sound: () => t('Sound'), date: () => t('Date') };
+  const note = () => drawing(ELEMENTS.music[1]);
+  const coverBox = () => el('span', { className: 'mini cover' }, note());
+  /** How an element looks on the screen with these styles, when a symbol does not say it. */
+  const LOOKS = {
+    music: (c) => c.cover && c.music_text ? el('span', { className: 'mini song' }, coverBox(), el('span', {}, el('strong', { textContent: t('Title') }), t('Artist'))) : c.cover ? coverBox() : note(),
+    search: (c) => c.search_field ? el('span', { className: 'mini field' }, drawing(ELEMENTS.search[1]), t('Search')) : drawing(ELEMENTS.search[1]),
+    date: (c) => { const d = new Date(); return el('span', { className: 'mini' }, el('span', {}, el('strong', { textContent: d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) }), c.date_full ? d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '')); },
+  };
+  /** A vertical dock keeps squares. */
+  const squares = (c, spot) => spot === 'dock' && ['left', 'right'].includes(c.position);
   /** The screen as it is, with everything on it: dragged, or chosen then set up underneath. */
   function board() {
     const scene = el('div', { className: 'scene' }), shelf = el('div'), sheet = el('div', { className: 'sheet' });
     const n = row(t('What shows, and where'), () => t('Drag it where you want it, or click it for its choices'));
     n.classList.add('board'); n.append(scene, shelf, sheet);
-    const differs = (key) => key !== LINE && mixed(() => spotOf(dock(), key));
     const known = (key) => s.candidates.find((c) => c.key === key);
     const nameOf = (key) => key === LINE ? t('Line of the dock') : isElement(key) ? ELEMENTS[key][0]() : known(key)?.name ?? key;
 
@@ -265,7 +285,7 @@
       const c = dock(), from = spotOf(c, key);
       let next = c;
       if (isElement(key)) {
-        const values = from !== to || differs(key) ? { [key]: to } : {};
+        const values = from !== to ? { [key]: to } : {};
         if (key === 'search' && to === 'desktop' && from !== to) values.search_field = true;
         next = { ...c, ...values };
         if (before !== undefined && ['left', 'center', 'right'].includes(to) && key !== 'icy') {
@@ -274,7 +294,7 @@
           if (there(list).join() !== there(orderOf({ ...c, [key]: to })).join()) values.order = list.join(' ');
         }
         if (Object.keys(values).length) await run('set_options', { screen: screen_, values });
-      } else if (key !== LINE && (from !== to || differs(key))) {
+      } else if (key !== LINE && from !== to) {
         const field = key === EXPLORER ? 'explorer' : key === TRASH ? 'trash' : known(key)?.kind === 'folder' ? 'folders' : 'pins';
         next = { ...c, [field]: Array.isArray(c[field]) ? [...c[field].filter((k) => k !== key), ...(to === 'dock' ? [key] : [])] : to === 'dock' };
         if (to === 'hidden') dropped.add(key);
@@ -286,11 +306,44 @@
       for (const id of ids()) await run('set_layout', { screen: id, keys });
     }
 
+    // Everything but the applications and folders: what shows, where, how it looks and in which order.
+    const LIKE = ['icy', 'search', 'search_field', 'music', 'music_text', 'cover', 'background', 'net', 'display', 'sound', 'date', 'date_full', 'order'];
+    async function put(id, values, keys) {
+      await run('set_options', { screen: id, values });
+      await run('set_layout', { screen: id, keys });
+    }
+    async function makeLike(other) {
+      const id = screen_, mine = s.docks[id], theirs = s.docks[other];
+      const fields = [...LIKE, ...(s.same_apps ? [] : ['explorer', 'trash'])];
+      const values = Object.fromEntries(fields.map((k) => [k, theirs[k]]));
+      // A place this screen does not have: in its dock rather than lost.
+      for (const k of Object.keys(ELEMENTS)) if (k !== 'icy') {
+        const from = spotOf(theirs, k), there = placesOf(mine, k);
+        values[k] = there.includes(from) ? from : there.includes('dock') && from !== 'hidden' ? 'dock' : mine[k];
+      }
+      const before = { id, values: Object.fromEntries(fields.map((k) => [k, mine[k]])), keys: dockKeys(mine) };
+      await put(id, values, dockKeys(theirs));
+      undo = before; follow_();
+    }
+    const like = () => {
+      if (s.screens.length < 2 || screen_ === '*') return [];
+      const button = (textContent, onclick) => el('button', { className: 'button quiet', textContent, onclick });
+      return [...(undo?.id === screen_ ? [button(t('Undo'), () => { const was = undo; undo = null; put(was.id, was.values, was.keys).then(follow_); })] : []),
+        ...s.screens.filter((x) => x.id !== screen_).map((x) => button(t('Same as {0}', x.name), () => makeLike(x.id)))];
+    };
+    const others = el('div', { className: 'like' });
+    n.insertBefore(others, scene);
+
     let held = null, seen = '';
     const picture = (key) => {
       if (key === LINE) return el('i', { className: 'rule' });
       if (key === 'icy') { const face = el('i', { className: 'face' }); face.innerHTML = icyNow(s.look.icy); return face; }
-      if (isElement(key)) return drawing(ELEMENTS[key][1]);
+      if (isElement(key)) {
+        const c = dock(), spot = spotOf(c, key);
+        // On the desktop the music is a card of its own.
+        if (LOOKS[key] && spot !== 'hidden' && !squares(c, spot) && !(key === 'music' && spot === 'desktop')) return LOOKS[key](c);
+        return drawing(ELEMENTS[key][1]);
+      }
       const v = el('canvas', { width: ICON, height: ICON }); v.dataset.of = key;
       if (!images.has(key)) images.set(key, invoke('icon', { key }).then(prepareIcon));
       // No picture to be had: its first letter.
@@ -299,7 +352,8 @@
     };
     const chip = (key) => {
       const name = nameOf(key), spot = spotOf(dock(), key);
-      const b = el('button', { className: 'chip' + (differs(key) ? ' differs' : ''), draggable: true, ariaLabel: `${name}, ${PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; follow_(); } }, picture(key), el('span', { textContent: name }));
+      const tag = TAGS[key]?.();
+      const b = el('button', { className: 'chip' + (tag ? ' tagged' : ''), draggable: true, ariaLabel: `${name}, ${PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; follow_(); } }, picture(key), tag ? el('span', { className: 'tag', textContent: tag }) : '', el('span', { className: 'hint', textContent: name }));
       b.dataset.key = key;
       b.onkeydown = (e) => { const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (e.altKey && by) { e.preventDefault(); shift(key, by); } };
       b.ondragstart = (e) => { held = key; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', name); n.classList.add('moving'); for (const z of n.querySelectorAll('.zone')) z.classList.toggle('can', placesOf(dock(), key).includes(z.dataset.zone)); };
@@ -326,18 +380,17 @@
     const strip = (className, ...zones) => el('div', { className: 'strip ' + className }, ...zones);
 
     /** A few buttons, the current one pressed. */
-    const pick = (title, options, now, write) => row(title, '', el('div', { className: 'choice plain', role: 'group' }, ...options.map(([v, textContent]) => el('button', { textContent, ariaPressed: v === now, onclick: () => write(v) }))));
+    const pick = (title, options, now, write) => row(title, '', el('div', { className: 'choice plain', role: 'group' }, ...options.map(([v, label, look]) => el('button', { className: look ? 'styled' : '', ariaPressed: v === now, onclick: () => write(v) }, ...(look ? [look, el('span', { textContent: label })] : [label])))));
     /** Under the drawing: where the chosen element is, how it looks, and its place among its neighbours. */
     function setUp(key) {
       const c = dock(), spot = spotOf(c, key), places = placesOf(c, key), list = spot === 'hidden' || spot === 'desktop' || spot === 'panel' ? [] : group(spot), i = list.indexOf(key), inBar = ['left', 'center', 'right'].includes(spot);
       const about = isElement(key) ? ELEMENTS[key][2]?.() : key === EXPLORER ? t('Without its icon, it still shows while one of its windows is open') : '';
       const style = (values) => setDock(values);
       const rows = [
-        places.length > 1 && pick(t('Place'), places.map((p) => [p, PLACES[p]()]), differs(key) ? null : spot, (p) => move(key, p)),
-        key === 'search' && (inBar || spot === 'desktop') && pick(t('Style'), [[false, t('Magnifying glass')], [true, t('Field')]], c.search_field, (search_field) => style({ search_field })),
+        places.length > 1 && pick(t('Place'), places.map((p) => [p, PLACES[p]()]), spot, (p) => move(key, p)),
+        key === 'search' && (inBar || spot === 'desktop' || spot === 'dock') && !squares(c, spot) && pick(t('Style'), [[false, t('Magnifying glass'), LOOKS.search({ search_field: false })], [true, t('Field'), LOOKS.search({ search_field: true })]], c.search_field, (search_field) => style({ search_field })),
         key === 'search' && pick(t('Search shortcut'), [['alt', t('Alt+Space')], ['ctrl', t('Ctrl+Space')], ['none', t('None')]], s.search_key, (search_key) => set({ search_key })),
-        key === 'music' && inBar && pick(t('Style'), [['note', t('Symbol')], ['cover', t('Cover')], ['title', t('Cover and title')]], !c.cover ? 'note' : c.music_text ? 'title' : 'cover', (v) => style({ cover: v !== 'note', music_text: v === 'title' })),
-        key === 'music' && spot === 'dock' && pick(t('Style'), [[false, t('Symbol')], [true, t('Cover')]], c.cover, (cover) => style({ cover })),
+        key === 'music' && (inBar || spot === 'dock') && pick(t('Style'), [['note', t('Symbol'), note()], ['cover', t('Cover'), coverBox()], ...(squares(c, spot) ? [] : [['title', t('Cover and title'), LOOKS.music({ cover: true, music_text: true })]])], !c.cover ? 'note' : c.music_text && !squares(c, spot) ? 'title' : 'cover', (v) => style(v === 'title' ? { cover: true, music_text: true } : { cover: v === 'cover', music_text: false })),
         key === 'date' && spot !== 'hidden' && pick(t('Style'), [[false, t('Time')], [true, t('Time and date')]], c.date_full, (date_full) => style({ date_full })),
         list.length > 1 && i >= 0 && row(t('Order'), '', el('div', { className: 'slider' }, ...[[-1, t('Earlier'), i > 0], [1, t('Later'), i < list.length - 1]].map(([by, textContent, can]) => el('button', { className: 'button quiet', textContent, disabled: !can, onclick: () => shift(key, by) })))),
       ].filter(Boolean);
@@ -348,7 +401,7 @@
     follow(() => {
       const c = dock(), icy = icyNow(s.look.icy), away = () => [...Object.keys(ELEMENTS).filter((k) => placesOf(c, k).length > 1 && spotOf(c, k) === 'hidden'), ...[...(c.explorer ? [] : [EXPLORER]), ...(c.trash ? [] : [TRASH]), ...[...dropped].filter((k) => !keeps(c, k) && k !== EXPLORER && k !== TRASH)].filter(() => c.dock)];
       const names = s.candidates.map((x) => x.key + x.name);
-      const sign = JSON.stringify([c.bar, c.edge, c.dock, c.position, c.align, c.floating, c.app_name, c.icy, dockKeys(c), Object.keys(ELEMENTS).map((k) => [spotOf(c, k), differs(k)]), away(), selected, c.search_field, c.cover, c.music_text, c.date_full, c.order, s.search_key, icy, names, screen_]);
+      const sign = JSON.stringify([c.bar, c.edge, c.dock, c.position, c.align, c.floating, c.app_name, c.icy, dockKeys(c), Object.keys(ELEMENTS).map((k) => spotOf(c, k)), away(), selected, c.search_field, c.cover, c.music_text, c.date_full, c.order, s.search_key, icy, names, screen_, undo?.id]);
       if (sign === seen) return;
       const at = (key) => [...n.querySelectorAll('.chip')].find((b) => b.dataset.key === key), before = seen && !still.matches ? new Map([...n.querySelectorAll('.chip')].map((b) => [b.dataset.key, b.getBoundingClientRect()])) : new Map(), focus = n.contains(document.activeElement) && document.activeElement.dataset.key;
       seen = sign;
@@ -367,6 +420,7 @@
       off.ondragleave = (e) => { if (!off.contains(e.relatedTarget)) off.classList.remove('over'); };
       off.ondrop = (e) => { e.preventDefault(); off.classList.remove('over'); if (held) move(held, 'hidden'); };
       shelf.replaceChildren(off);
+      others.replaceChildren(...like());
       sheet.replaceChildren(...(selected && (isElement(selected) || selected === LINE || known(selected)) ? setUp(selected) : []));
       if (focus) at(focus)?.focus();
       for (const [key, was] of before) { const b = at(key), now = b?.getBoundingClientRect(), x = was.left - now?.left, y = was.top - now?.top; if (x || y) b.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: motion === 'fast' ? 140 : 280, easing: 'cubic-bezier(.3,1.2,.5,1)' }); }
@@ -374,7 +428,7 @@
     // The search finds each element by its name, and shows it on the drawing.
     const WORDS = { search: () => [t('Search shortcut'), t('Magnifying glass'), t('Field')], music: () => [t('Cover'), t('Cover and title')], date: () => [t('Time and date')] };
     n.parts = () => Object.entries(ELEMENTS).map(([part, [name]]) => { const c = dock(), list = placesOf(c, part); return { part, name: name(), help: PLACES[spotOf(c, part)](), words: [...list.flatMap((p) => [p, PLACES[p]()]), ...(WORDS[part]?.() ?? [])] }; });
-    return varies(n, () => [...Object.keys(ELEMENTS).map((k) => spotOf(dock(), k)), dockKeys(dock())]);
+    return n;
   }
   const info = (title, help, text) => row(title, help, el('span', { className: 'value', textContent: text }));
 
@@ -728,8 +782,12 @@
       : [el('p', { className: 'says', textContent: t('Nothing found') })];
   }
 
+  let wasAll = false; // every screen was chosen before the section that shows one at a time
   function build() {
     sections();
+    // The drawing shows one screen: "all screens" would hide the others, and still change them.
+    if (tab === 'elements' && screen_ === '*') { screen_ = main(); wasAll = true; }
+    else if (tab !== 'elements' && wasAll) { screen_ = '*'; wasAll = false; }
     const finding = !!finder.value.trim() && tab !== 'welcome', [title, perDock, rows] = TABS[tab];
     followers = []; dropped.clear();
     document.body.classList.toggle('welcome', tab === 'welcome');
@@ -745,8 +803,8 @@
   /** The screen, or all of them, that the settings around it go to. */
   function chooser() {
     if (s.screens.length < 2) return null;
-    const every = [{ id: '*', name: t('All screens') }, ...s.screens];
-    const group = el('div', { className: 'choice', role: 'group', ariaLabel: t('Screen to set up') }, el('i', { className: 'mark' }), ...every.map((x) => el('button', { textContent: x.name, title: [x.detail, x.main && t('main screen')].filter(Boolean).join(', '), onclick: () => { screen_ = x.id; follow_(); shown(); } })));
+    const every = [...(tab === 'elements' ? [] : [{ id: '*', name: t('All screens') }]), ...s.screens];
+    const group = el('div', { className: 'choice', role: 'group', ariaLabel: t('Screen to set up') }, el('i', { className: 'mark' }), ...every.map((x) => el('button', { textContent: x.name, title: [x.detail, x.main && t('main screen')].filter(Boolean).join(', '), onclick: () => { screen_ = x.id; wasAll = false; follow_(); shown(); } })));
     // Changing screen only changes the values.
     follow(() => { every.forEach((x, i) => { group.children[i + 1].ariaPressed = x.id === screen_; }); slideTo(group.firstChild, group.children[1 + every.findIndex((x) => x.id === screen_)]); });
     return group;

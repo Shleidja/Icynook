@@ -788,7 +788,7 @@ fn back_to_full(app: &AppHandle, wins: &[apps::Win], front: isize) {
 /// page that asks: `at`, the middle of the icon; `top`, the field of the desktop.
 #[tauri::command]
 pub fn summon(app: AppHandle, win: WebviewWindow, panel: String, at: Option<f64>, top: Option<f64>) -> Result<(), String> {
-    if !["search", "net", "display", "sound", "date", "background"].contains(&panel.as_str()) { return Err("unknown panel".into()) }
+    if !["search", "music", "net", "display", "sound", "date", "background"].contains(&panel.as_str()) { return Err("unknown panel".into()) }
     let (bar, anchor) = {
         let docks = app.state::<Docks>();
         let mut s = docks.get();

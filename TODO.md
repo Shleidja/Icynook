@@ -56,8 +56,9 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 - [ ] Nom : **Icynook**, à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
 - [ ] Logo : Icy, le flocon penché. C'est lui qui sert pour l'installateur et l'icône du programme, qui ne changent pas.
-- [ ] Icy vivant, dans la barre du haut et les réglages. La date choisit son costume : quatre saisons, Nouvel An, Saint-Valentin, visibilité trans, mois des Fiertés, Halloween, souvenir trans, Noël. L'heure choisit son expression : pas bien réveillé, en forme, fatigué, endormi.
-- [ ] Pouvoir figer un costume ou une expression.
+- [ ] Icy vivant, dans la barre du haut et les réglages : 27 costumes selon la date, dessinés dans le design. Saisons, fêtes, fiertés et visibilités avec leur drapeau, anniversaire.
+- [ ] Son expression suit l'heure, quel que soit le costume : pas bien réveillé, en forme, fatigué, endormi. Seule exception, le Souvenir trans, toujours calme.
+- [ ] Réglages : figer un costume ou une expression, garder seulement les saisons, ou tout couper. La date d'anniversaire reste sur le PC.
 - [ ] Reprendre les réglages de la 0.1 au premier lancement.
 
 **Langues**

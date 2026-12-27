@@ -13,7 +13,7 @@ const mark = { success: '✅', skipped: '➖' };
 const lines = checked.flatMap((j) => [`**${j.name}** ${mark[j.conclusion] ?? '❌'} [details](${j.html_url})`, '',
   ...j.steps.filter((s) => !/^(Set up job|Complete job|Run |Post |Pre )/.test(s.name)).map((s) => `- ${mark[s.conclusion] ?? '❌'} ${s.name}`), '']);
 
-const version = readFileSync('icynook/src-tauri/Cargo.toml', 'utf8').match(/^version = "(.+)"/m)[1];
+const version = readFileSync('src-tauri/Cargo.toml', 'utf8').match(/^version = "(.+)"/m)[1];
 const out = JSON.parse(gh('api', `repos/${repo}/releases?per_page=100`)).some((r) => r.tag_name === `v${version}`);
 const text = [`## ${good ? '✅ Ready to merge' : '❌ Not ready to merge'}`, '',
   out ? `Merging publishes nothing: ${version} is already out.` : `**Merging publishes version ${version}.**`, '',

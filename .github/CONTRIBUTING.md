@@ -21,23 +21,42 @@ The comment links to the installer that was built, to try it before merging.
 
 ## Guidelines
 
-- Code, comments and commits in English. A text of the interface is written in English in the code, and translated in `icynook/ui/locales/`.
+- Code, comments and commits in English. A text of the interface is written in English in the code, and translated in `ui/locales/`.
 - Windows must come back as it was: whatever changes the taskbar or the desktop also undoes it, even after a crash.
 - The smallest change that works, and a check in `check_rules` for logic that could break.
+
+## Rules of the interface
+
+1. **One button per thing, in one place.**
+2. **Everything can be moved and sized**: position, size, shape, colour, visibility.
+3. **Our panels stay simple**, and do the everyday things without opening those of Windows. Each one ends with a link to the full Windows settings.
+4. **Everything moves smoothly.**
+5. **Going back to Windows is always possible**, and Wallpaper Engine keeps the wallpaper.
+
+| Thing | Its only place |
+|---|---|
+| Applications, settings, sleep, shutting down | Start menu, on Icy |
+| Search | With Icy, with the clock, in the dock or on the desktop |
+| Sound, network, brightness, music | One icon each, next to the clock |
+| Date, calendar, notifications, applications in the background | The clock |
+| Pinned and open applications | Dock, before the separator |
+| File Explorer, chosen folders, recycle bin | Dock, after the separator |
 
 ## On your computer
 
 You need Rust, Node and the Visual Studio Build Tools.
 
 ```powershell
-node icynook/release.mjs
+node scripts/release.mjs
 ```
 
 It builds the installer and prints its path. `icynook.exe --check` tests the rules without touching the desktop; `--selftest` hides and restores the taskbar ten times.
 
 ## Publish a version
 
-1. In a pull request, change `version` in `icynook/src-tauri/Cargo.toml`, run `cargo check` to update `Cargo.lock`, and add the notes at the top of `CHANGELOG.md` and `CHANGELOG.fr.md`.
+Icynook stays in 0.x until it is well tried. Small fixes raise the last number (0.7.1), a new set of features the middle one (0.8.0).
+
+1. In a pull request, change `version` in `src-tauri/Cargo.toml`, run `cargo check` to update `Cargo.lock`, and add the notes at the top of `docs/CHANGELOG.md` and `docs/CHANGELOG.fr.md`.
 2. The comment then says **Merging publishes version x.y.z**.
 3. Merge. The installer that was just checked is signed, verified with the key installed copies trust, and published.
 

@@ -1,7 +1,7 @@
 //! The icons near the clock of Windows. Applications announce them to the taskbar only: a window that passes for it
 //! listens, hands everything over to the real one, and remembers whom to tell about a right click.
-use crate::{apps, overlay, shell};
-use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::Mutex, time::{Duration, Instant}};
+use crate::{apps, shell::overlay, shell};
+use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::{atomic::{AtomicU32, Ordering}, Mutex}, time::{Duration, Instant}};
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST},
@@ -64,7 +64,13 @@ unsafe extern "system" fn on_message(h: HWND, msg: u32, w: usize, l: isize) -> i
                 }
                 shell::main_bar().map_or(0, |real| SendMessageW(real, msg, w, l))
             }
-            WM_TIMER => { cover(h); overlay::hold(); 0 }
+            WM_TIMER => {
+                cover(h);
+                // Only after Explorer restarts: once a second is plenty, and it walks through its taskbar.
+                static TICK: AtomicU32 = AtomicU32::new(0);
+                if TICK.fetch_add(1, Ordering::Relaxed) % 10 == 0 { overlay::hold() }
+                0
+            }
             WM_COMMAND | WM_USER.. => { if let Some(real) = shell::main_bar() { PostMessageW(real, msg, w, l); } 0 }
             _ => DefWindowProcW(h, msg, w, l),
         }

@@ -8,7 +8,7 @@ use windows::{
         Foundation::{E_FAIL, LPARAM, POINT, RECT, TRUE},
         Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO},
         System::{Com::{CoCreateInstance, CoTaskMemFree, IServiceProvider, CLSCTX_ALL}, Variant::VARIANT},
-        UI::{Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON}, WindowsAndMessaging::{GetAncestor, GetClassNameW, GetCursorPos, GetSystemMetrics, WindowFromPoint, GA_ROOT, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN}, Shell::{
+        UI::{WindowsAndMessaging::{GetAncestor, GetClassNameW, GetSystemMetrics, WindowFromPoint, GA_ROOT, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN}, Shell::{
             Common::ITEMIDLIST, IFolderView, IShellBrowser, IShellFolder, IShellWindows, SID_STopLevelBrowser, ShellWindows, StrRetToStrW,
             CSIDL_DESKTOP, SHGDN_FORPARSING, SVGIO_ALLVIEW, SVSI_POSITIONITEM, SWC_DESKTOP, SWFO_NEEDDISPATCH,
         }},
@@ -240,7 +240,6 @@ impl Keeper {
 }
 
 pub fn watch(app: AppHandle) {
-    std::thread::spawn(watch_drag);
     let mut turn = 0u32;
     loop {
         std::thread::sleep(Duration::from_millis(250));
@@ -275,16 +274,16 @@ fn on_desktop(p: POINT) -> bool {
 }
 
 /// Records drags of the desktop icons: left button held while moving, from the desktop. Elsewhere, it is none of our business.
-fn watch_drag() {
-    let mut from: Option<(i32, i32, bool)> = None;
-    loop {
-        std::thread::sleep(Duration::from_millis(40));
-        let (mut p, down) = (POINT::default(), unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) } < 0);
-        let _ = unsafe { GetCursorPos(&mut p) };
-        match (down, from) {
-            (true, None) => from = Some((p.x, p.y, on_desktop(p))),
-            (true, Some(f)) if f.2 && (p.x - f.0).abs() + (p.y - f.1).abs() > 8 => DRAGGED.store(clock(), Ordering::Relaxed),
-            (false, _) => from = None,
+/// Fed by `dock::watch_mouse`: where the drag started, and whether that was the desktop.
+#[derive(Default)]
+pub struct Drag(Option<(i32, i32, bool)>);
+
+impl Drag {
+    pub fn follow(&mut self, x: i32, y: i32, down: bool) {
+        match (down, self.0) {
+            (true, None) => self.0 = Some((x, y, on_desktop(POINT { x, y }))),
+            (true, Some(f)) if f.2 && (x - f.0).abs() + (y - f.1).abs() > 8 => DRAGGED.store(clock(), Ordering::Relaxed),
+            (false, _) => self.0 = None,
             _ => {}
         }
     }

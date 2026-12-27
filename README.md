@@ -31,19 +31,14 @@ If the taskbar did not come back:
 
 ## Code
 
+Rust and Tauri 2, pages in plain HTML without a build step. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says where everything is, how it fits together and what runs all the time.
+
 | Where | What |
 |---|---|
-| `src-tauri/src/shell.rs` | Hides the Windows taskbar, gives it back, and the guard process that does so if the application dies |
-| `dock.rs`, `bar.rs`, `glass.rs` | The windows of the dock and bar, what they show, the glass behind them |
-| `previews.rs`, `tray.rs` | The live windows above an icon, the menus of the applications in the background |
-| `desktop.rs` | Keeps the desktop icons in place |
-| `config.rs`, `settings.rs` | Settings: file, checks, window |
-| `launcher.rs` | Start menu, search, shortcuts, power |
-| `audio.rs`, `music.rs`, `network.rs`, `display.rs`, `notices.rs`, `weather.rs` | One file per panel |
-| `update.rs` | Looks for updates, checks their signature, installs them |
-| `ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake, `flags/` holds the flags |
-| `scripts/` | Builds and publishes the installer, checks the pull requests |
-| `docs/` | The notes of each version |
+| `src-tauri/src/` | The program: `shell/` hides and gives back the taskbar, `dock/` draws docks and bars, `panels/` asks Windows |
+| `ui/` | The pages; `flags/` holds the flags |
+| `scripts/` | Builds and publishes the installer, checks the pull requests, measures the cost |
+| `docs/` | Architecture and the notes of each version |
 
 **Texts:** the code holds the English text, which is also the key. Translations are in `ui/locales/`; `--check` fails if one is missing.
 

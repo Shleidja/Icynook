@@ -254,11 +254,15 @@ fn place_widgets(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
 fn settle(app: &AppHandle, s: Surface) -> tauri::Result<()> {
     let win = match app.get_webview_window(s.label) {
         Some(w) => w,
-        None => WebviewWindowBuilder::new(app, s.label, WebviewUrl::App(s.page.into()))
-            // Without a title, screenshot tools do not offer this mostly invisible window.
-            .title("").decorations(false).transparent(true).shadow(false)
-            .always_on_top(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
-            .build()?,
+        None => {
+            let w = WebviewWindowBuilder::new(app, s.label, WebviewUrl::App(s.page.into()))
+                // Without a title, screenshot tools do not offer this mostly invisible window.
+                .title("").decorations(false).transparent(true).shadow(false)
+                .always_on_top(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
+                .build()?;
+            glass::frameless(w.hwnd()?.0);
+            w
+        }
     };
     if s.page == "dock.html" && !app.state::<Docks>().get().spots.contains_key(s.label) {
         let (h, label) = (app.clone(), s.label.to_owned());

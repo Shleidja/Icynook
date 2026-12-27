@@ -33,11 +33,21 @@
   .tip, menu { position: fixed; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); }
   .tip { padding: 5px 10px; border-radius: 7px; font-size: 12px; white-space: nowrap; pointer-events: none; }
   menu { border-radius: 14px; }
+  /* A second dot: several windows. */
+  .many .dot { margin-left: -3.5px; } .many .dot::after { content: ""; position: absolute; left: calc(100% + 3px); width: 4px; height: 4px; border-radius: 2px; background: inherit; box-shadow: inherit; }
+  .left .many .dot, .right .many .dot { margin: -3.5px 0 0; } .left .many .dot::after, .right .many .dot::after { left: 0; top: calc(100% + 3px); }
+  #views { position: fixed; display: flex; gap: 4px; padding: 6px; border-radius: 16px; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); opacity: 0; } .left #views, .right #views { flex-direction: column; }
+  .view { position: relative; } .view .go { display: block; padding: 6px; border-radius: 11px; text-align: left; transition: background .15s; } .view:hover .go { background: var(--hover); } .view.active .go { box-shadow: inset 0 0 0 2px var(--accent); }
+  .view .name { display: block; width: var(--tw); box-sizing: border-box; height: 24px; line-height: 22px; padding: 0 26px 0 4px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .view .shot { display: grid; place-items: center; width: var(--tw); height: var(--th); border-radius: 6px; background: var(--well); } .view .shot canvas { width: 40px; height: 40px; }
+  .view .x { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 7px; font-size: 16px; line-height: 22px; text-align: center; } .view .x:hover { background: #c42b1c; color: #fff; }
+  #views.plain { flex-direction: column; max-height: 190px; overflow: hidden auto; scrollbar-width: thin; } .plain .view { flex: none; } .plain .shot { display: none; } .plain .go { padding: 3px 6px; } .plain .x { top: 3px; }
 </style>
 <body class="bottom">
 <nav aria-label="Dock"></nav>
 <div class="tip" hidden></div>
 <menu hidden></menu>
+<div id="views" role="group" hidden></div>
 <script src="common.js"></script>
 <script src="locales/fr.js"></script>
 <script src="icons.js"></script>
@@ -92,13 +102,13 @@
         b = el('button', {}, el('span', { className: 'face' }), el('span', { className: 'dot' })); b.dataset.key = it.key; b.grown = old.size ? 0 : 1;
         draw(b.firstChild, it);
         b.onpointerdown = (e) => { const it = item(b); if (e.button === 0 && menu.hidden && it?.pinned && (it.kind === 'folder' || it.kind === 'app' && !it.right)) drag = { b, kind: it.kind, from: along(e), moved: false }; };
-        b.onclick = () => { if (dropped) return; closeMenu(); act(it.key, 'open'); };
+        b.onclick = () => { if (dropped) return; closeMenu(); hideViews(); act(it.key, 'open'); };
         b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b); };
-        b.onmouseenter = () => { hovered = b; showTip(); };
+        b.onmouseenter = () => { hovered = b; askViews(); showTip(); };
       }
       if (it.kind === 'music') draw(b.firstChild, it); // the cover changes with the track
       b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '');
-      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('split', n === first && n > 0);
+      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', n === first && n > 0);
       b.leaving = b.inert = false;
       return b;
     });
@@ -108,7 +118,7 @@
       b.leaving = b.inert = true; b.classList.remove('split'); buttons.splice(i ? buttons.indexOf(all[i - 1]) + 1 : 0, 0, b);
     });
     nav.replaceChildren(...buttons);
-    measure(); wake();
+    measure(); wake(); if (peek) readViews();
   };
   /** One pane of glass for the dock and the groups beside it: the bar draws it. */
   const one = () => { const c = dock.cfg; return c.bar && c.dock && c.edge === 'one' && c.position === 'bottom'; };
@@ -133,7 +143,7 @@
   const along = (e) => dock.cfg.position === 'bottom' ? e.clientX : e.clientY;
   addEventListener('pointermove', (e) => {
     if (!drag || !drag.moved && Math.abs(along(e) - drag.from) < 8) return;
-    drag.moved = true; drag.b.style.opacity = .6;
+    drag.moved = true; drag.b.style.opacity = .6; hideViews();
     const others = [...nav.children].filter((b) => { const it = item(b); return b !== drag.b && !b.leaving && it?.kind === drag.kind && it.pinned && !(it.kind === 'app' && it.right); });
     const middle = (b) => { const r = b.getBoundingClientRect(); return dock.cfg.position === 'bottom' ? r.left + r.width / 2 : r.top + r.height / 2; };
     const next = others.find((b) => middle(b) > along(e));
@@ -157,11 +167,12 @@
     node.style.top = (p === 'bottom' ? r.top - gap - h : clamp(r.top + r.height / 2 - h / 2, innerHeight - h)) + 'px';
   }
   function showTip() {
-    tip.hidden = !hovered || !menu.hidden || mouse === null;
+    tip.hidden = !hovered || !menu.hidden || mouse === null || !!peek;
     if (!tip.hidden) { tip.textContent = item(hovered)?.name ?? ''; attach(tip, hovered, dock.cfg.padding + 6); }
   }
   function openMenu(b) {
     const it = item(b); if (!it) return;
+    hideViews();
     const choices = {
       icy: () => [['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
       app: () => [...(it.right ? [] : [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')]]), ['new', it.count ? t('New window') : t('Open')],
@@ -176,6 +187,69 @@
   }
   function closeMenu() { menu.hidden = true; report(); wake(); }
 
+  // The windows of the hovered application, live, next to its icon. `glow` is how visible they are.
+  const views = $('#views');
+  let peek = null, glow = 0, glowing = false;
+  function askViews() {
+    clearTimeout(views.timer);
+    const it = hovered && item(hovered), from = { always: 1, several: 2, never: Infinity }[dock.cfg.previews];
+    if (it?.kind === 'app' && it.count >= from && menu.hidden && !drag && !aside.hold) { if (peek !== it.key) views.timer = setTimeout(() => readViews(it.key), peek ? 80 : 350); }
+    else if (peek) views.timer = setTimeout(hideViews, 200);
+  }
+  function hideViews() { clearTimeout(views.timer); if (!peek) return; peek = null; shine(); showTip(); wake(); }
+  async function readViews(key = peek) {
+    const list = await invoke('views', { key }).catch(() => []);
+    if (peek !== key && hovered?.dataset.key !== key) return; // gone elsewhere meanwhile
+    if (!list.length) return hideViews();
+    const sign = JSON.stringify([key, list, innerWidth, innerHeight]), fresh = peek !== key;
+    peek = key;
+    if (fresh || views.sign !== sign) { views.sign = sign; drawViews(key, list); }
+    tip.hidden = true; report(); shine();
+  }
+  function drawViews(key, list) {
+    const bottom = dock.cfg.position === 'bottom', r = nav.getBoundingClientRect(), n = list.length, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) - dock.cfg.padding) + 8;
+    // As large as the screen allows. Too many windows: their names only.
+    const tw = Math.floor(Math.min(200, bottom ? (innerWidth - 2 * EDGE - 12 + 4) / n - 16 : innerWidth - r.width - out - 2 * EDGE - 24));
+    const th = Math.floor(Math.min(tw * .6, bottom ? r.top - out - EDGE - 48 : (innerHeight - 2 * EDGE - 12 + 4) / n - 40)), plain = tw < 90 || th < 50;
+    views.style.setProperty('--tw', (plain ? 220 : tw) + 'px'); views.style.setProperty('--th', th + 'px'); views.classList.toggle('plain', plain);
+    views.replaceChildren(...list.map((v) => {
+      const run = (action) => invoke('view_action', { key, id: v.id, action }).catch(console.error), shot = el('span', { className: 'shot' });
+      // Windows has no picture of a minimised window: its icon instead.
+      if (v.minimized) images.get(key)?.then(({ image }) => { const c = el('canvas', { width: ICON, height: ICON }); c.getContext('2d').drawImage(image, 0, 0); shot.append(c); }); else shot.id_ = v.id;
+      const label = t('Close {0}', v.title);
+      return el('div', { className: `view ${v.active ? 'active' : ''}` }, el('button', { className: 'go', title: v.title, onclick: () => { run('show'); hideViews(); } }, el('span', { className: 'name', textContent: v.title }), shot), el('button', { className: 'x', title: label, ariaLabel: label, textContent: '×', onclick: () => run('close') }));
+    }));
+    views.hidden = false;
+    // Centred on the icon at rest: the panel does not follow the magnification.
+    const w = views.offsetWidth, h = views.offsetHeight, c = centres.get(key) ?? 0, clamp = (v, max) => Math.max(EDGE, Math.min(v, max - EDGE));
+    views.style.left = (bottom ? clamp((innerWidth + aside.left - aside.right) / 2 + c - w / 2, innerWidth - w) : dock.cfg.position === 'left' ? r.right + out : r.left - out - w) + 'px';
+    views.style.top = (bottom ? r.top - out - h : clamp(innerHeight / 2 + c - h / 2, innerHeight - h)) + 'px';
+  }
+  /** Fades the panel and the pictures together: they are not part of the page. */
+  function shine() {
+    if (glowing) return;
+    glowing = true; const pace_ = pace(.3);
+    const step = (now) => {
+      const to = peek ? 1 : 0; glow = still.matches || Math.abs(to - glow) < .02 ? to : glow + (to - glow) * pace_(now);
+      views.style.opacity = glow;
+      if (glow !== to) { shots(); return requestAnimationFrame(step); }
+      glowing = false; if (!to) { views.hidden = true; views.replaceChildren(); views.sign = ''; } shots(); report();
+    };
+    requestAnimationFrame(step);
+  }
+  /** Sends only the latest places: Windows may answer slower than the screen refreshes. */
+  async function shots() {
+    const q = devicePixelRatio, plain = views.classList.contains('plain');
+    const list = plain ? [] : [...views.querySelectorAll('.shot')].filter((n) => n.id_).map((n) => { const r = n.getBoundingClientRect(); return [n.id_, [r.left, r.top, r.width, r.height].map((v) => Math.round(v * q))]; });
+    shots.next = { key: peek ?? shots.key ?? '', list, opacity: glow }; shots.key = shots.next.key;
+    if (shots.busy) return;
+    shots.busy = true;
+    while (shots.next) { const next = shots.next; shots.next = null; await invoke('shots', next).catch(console.error); }
+    shots.busy = false;
+  }
+  views.onmouseenter = () => clearTimeout(views.timer);
+  setInterval(() => { if (peek) readViews(); }, 1000); // titles change
+
   /** Tells Windows where the glass goes and which zone takes clicks. */
   function report() {
     const r = nav.getBoundingClientRect(), q = devicePixelRatio, px = (l, t, r, b) => [l, t, Math.max(0, r - l), Math.max(0, b - t)].map((v) => Math.round(v * q));
@@ -185,9 +259,12 @@
     const p = dock.cfg.position, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) * open - dock.cfg.padding);
     if (p === 'left') { l = 0; d += out; } else if (p === 'right') { d = innerWidth; l -= out; } else { b = innerHeight; t -= out; }
     if (!menu.hidden) { const m = menu.getBoundingClientRect(); l = Math.min(l, m.left); t = Math.min(t, m.top); d = Math.max(d, m.right); b = Math.max(b, m.bottom); }
+    const more = [];
+    // The panel, and the way to it from the dock.
+    if (peek && !views.hidden) { const v = views.getBoundingClientRect(); more.push(p === 'left' ? px(d, v.top, v.right, v.bottom) : p === 'right' ? px(v.left, v.top, l, v.bottom) : px(v.left, v.top, v.right, t)); }
     // The glass stops at the edge: further, it would show on the neighbouring screen.
     const rect = px(Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q;
-    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) }], zones: away === 1 ? [] : [px(l, t, d, b)] }, key = JSON.stringify(a);
+    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) }], zones: away === 1 ? [] : [px(l, t, d, b), ...more] }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
     tell({ width: r.width, height: r.height, away, outlined: !!dock.outlined });
   }
@@ -206,7 +283,7 @@
     showTip(); report();
   }
   /** The dock stays while one of its menus is open. */
-  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && performance.now() > stay && !aside.hold && menu.hidden ? 1 : 0];
+  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && performance.now() > stay && !aside.hold && menu.hidden && !peek ? 1 : 0];
   const pace_ = pace(.25);
   function frame(now) {
     const part = pace_(now);
@@ -225,12 +302,12 @@
   const wake = () => { if (!busy && dock) { busy = true; requestAnimationFrame(frame); } };
 
   addEventListener('mousemove', (e) => {
-    if (!dock || !menu.hidden) return; // the dock stays still under an open menu
+    if (!dock || !menu.hidden || views.contains(e.target)) return; // the dock stays still under an open menu
     mouse = spot = dock.cfg.position === 'bottom' ? e.clientX - (innerWidth + aside.left - aside.right) / 2 : e.clientY - innerHeight / 2;
     wake();
   });
   /** Called by the application: the mouse left the dock. */
-  window.leave = () => { mouse = null; hovered = null; if (!menu.hidden) closeMenu(); wake(); };
+  window.leave = () => { mouse = null; hovered = null; if (!menu.hidden) closeMenu(); clearTimeout(views.timer); if (peek) views.timer = setTimeout(hideViews, 250); wake(); };
   /** Called by the application, for a hidden dock: the mouse is close to its edge, or not any more. */
   window.reach = (is) => {
     near = is; clearTimeout(timer);

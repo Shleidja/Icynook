@@ -365,6 +365,14 @@ pub fn focus(h: isize) {
 
 pub fn minimize(h: isize) { let _ = unsafe { ShowWindowAsync(hwnd(h), SW_MINIMIZE) }; }
 
+pub fn is_minimized(h: isize) -> bool { unsafe { IsIconic(hwnd(h)) }.as_bool() }
+
+pub fn title(h: isize) -> String {
+    let mut buf = [0u16; 256];
+    unsafe { GetWindowTextW(hwnd(h), &mut buf) };
+    text(&buf)
+}
+
 pub fn is_maximized(h: isize) -> bool { unsafe { IsZoomed(hwnd(h)) }.as_bool() }
 
 pub fn toggle_maximize(h: isize) {

@@ -2,10 +2,12 @@
 
 ## 0.7.2 — 27 December 2026
 
+- **Choose between windows**: hover an icon to see the windows of its application, live. Click one to bring it to the front, or its cross to close it. Two dots under an icon mean several windows. In Settings > Dock: always, from two windows, or never.
 - **Music**: the title and the artist show next to the symbol, in every layout. To keep only the symbol: Settings > Layout.
 - **Network symbol**: cable, Wi-Fi with its strength, connected without Internet, or not connected. Each has its own.
 - **Sound panel**: the general volume stands apart, a muted sound is greyed out, and moving its volume brings it back. An application that uses WebView2 shows under its own name.
 - **Pinned in Windows**: at the first start, the dock takes over every application of the Windows taskbar, in its order. For a dock you already have: Settings > Apps and folders > Take over.
+- **No more window frame** drawn around the dock when it changes sides.
 - **Date panel**: a title says what the icons at the top are, the applications running in the background.
 
 ## 0.7.1 — 27 December 2026

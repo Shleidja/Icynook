@@ -5,7 +5,7 @@
 1. Work on a branch, open a pull request to `main`, fill in its three sections.
 2. GitHub Actions posts one comment, kept up to date: **Ready to merge** or **Not ready to merge**, with the whole checklist.
 3. Something is red: open *details*, fix, push. After changing only the description, *Re-run failed jobs* is enough.
-4. Merge when it is ready.
+4. Merge when it is ready. GitHub refuses the merge until then.
 
 ## What is checked for you
 

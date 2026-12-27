@@ -13,9 +13,9 @@ A glass dock and top bar for Windows 11, on every screen. Everything turns off i
 
 ## Install
 
-Run `Icynook_x.y.z_x64-setup.exe`. It installs for your account only, without administrator rights. Windows may show a warning, because the installer has no paid signature.
+Download `Icynook_x.y.z_x64-setup.exe` from the [latest version](https://github.com/Shleidja/Icynook/releases/latest) and run it. It installs for your account only, without administrator rights. Windows may show a warning, because the installer has no paid signature.
 
-**Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > Updates installs them in one click, or lets them install by themselves. While the repository is private, this needs [GitHub CLI](https://cli.github.com) signed in to an account that can read it.
+**Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > Updates installs them in one click, or lets them install by themselves.
 
 The notes of each version are in [CHANGELOG.md](CHANGELOG.md), and in French in [CHANGELOG.fr.md](CHANGELOG.fr.md).
 

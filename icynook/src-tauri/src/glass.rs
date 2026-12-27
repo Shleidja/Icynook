@@ -81,7 +81,9 @@ pub fn frameless(h: *mut c_void) {
             let new = unsafe { &mut (*(l as *mut STYLESTRUCT)).styleNew };
             *new = if w as i32 == GWL_STYLE { *new & !FRAME | WS_POPUP } else { *new & !WS_EX_APPWINDOW | WS_EX_TOOLWINDOW };
         }
-        unsafe { DefSubclassProc(h, msg, w, l) }
+        // Never let Windows draw a frame: a white bar across the screen has been seen. -1 means "activate, do not draw".
+        if msg == WM_NCPAINT { return 0 }
+        unsafe { DefSubclassProc(h, msg, w, if msg == WM_NCACTIVATE { -1 } else { l }) }
     }
     unsafe {
         SetWindowSubclass(h, Some(on_style), 1, 0);

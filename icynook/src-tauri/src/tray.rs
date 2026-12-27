@@ -79,22 +79,26 @@ pub fn listen() {
     }
 }
 
-/// Opens the menu of the icon of this application, under the mouse, as a right click near the clock would. False if it has none.
-pub fn menu(exe: &str) -> bool {
-    let owner = |i: &Icon| {
-        let (h, mut pid) = (i.window as i32 as isize as HWND, 0);
-        unsafe { GetWindowThreadProcessId(h, &mut pid) };
-        (pid != 0 && i.message != 0 && apps::app_of(pid).is_some_and(|e| apps::stable_exe(&e).eq_ignore_ascii_case(exe))).then_some((h, pid))
-    };
+fn find(exe: &str) -> Option<(Icon, HWND, u32)> {
     let mut all = icons().clone();
     all.sort_by_key(|i| i.hidden);
-    let Some((i, (h, pid))) = all.into_iter().find_map(|i| { let o = owner(&i)?; Some((i, o)) }) else { return false };
+    all.into_iter().filter(|i| i.message != 0).find_map(|i| {
+        let (h, mut pid) = (i.window as i32 as isize as HWND, 0);
+        unsafe { GetWindowThreadProcessId(h, &mut pid) };
+        (pid != 0 && apps::app_of(pid).is_some_and(|e| apps::stable_exe(&e).eq_ignore_ascii_case(exe))).then_some((i, h, pid))
+    })
+}
+
+/// Did this application announce an icon?
+pub fn known(exe: &str) -> bool { find(exe).is_some() }
+
+/// Opens the menu of the icon of this application, under the mouse, as a right click near the clock would. False if it has none.
+pub fn menu(exe: &str) -> bool {
+    let Some((i, h, pid)) = find(exe) else { return false };
     unsafe {
         let mut p: POINT = mem::zeroed();
         GetCursorPos(&mut p);
-        // The application must be the one in front, otherwise its menu does not close at a click elsewhere.
-        AllowSetForegroundWindow(pid);
-        SetForegroundWindow(h);
+        AllowSetForegroundWindow(pid); // otherwise its menu does not close at a click elsewhere
         let send = |event: u32| {
             let (w, l) = if i.version >= 4 { ((p.x as u16 as u32 | (p.y as u16 as u32) << 16) as usize, event | (i.id & 0xFFFF) << 16) } else { (i.id as usize, event) };
             PostMessageW(h, i.message, w, l as isize);

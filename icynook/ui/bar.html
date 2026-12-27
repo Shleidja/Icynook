@@ -87,6 +87,8 @@
   #music span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; } #music b { font-weight: 600; } #music small { font-size: inherit; opacity: .75; } #music small:not(:empty)::before { content: " · "; }
   /* The width goes by steps: the dock hardly moves from one song to the next. */
   .low #music span { display: grid; width: 128px; transition: width .25s; text-align: left; line-height: 1.35; } .low #music b, .low #music small { overflow: hidden; text-overflow: ellipsis; } .low #music small::before { content: none; }
+  /* Without an artist, a page of a browser for example, a long title takes both lines. */
+  .low #music .alone b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .detached menu { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--rim), 0 12px 32px rgba(8,12,28,.35); }
   .ear { position: fixed; width: 14px; height: 14px; background: rgba(244,246,251,.87); } .dark .ear { background: rgba(31,30,39,.87); }
   .solid .ear { background: #f4f6fb; } .solid.dark .ear { background: #1f1e27; }
@@ -438,8 +440,10 @@
   /** As wide as the title and the artist need, by steps of 32 pixels. */
   function steps() {
     const text = $('#music span'), room = document.createRange();
+    text.classList.remove('alone'); // measured on one line
     const need = Math.max(...[...text.children].map((n) => { room.selectNodeContents(n); return room.getBoundingClientRect().width; }));
     if (need) text.style.width = shape().low ? Math.min(128, Math.ceil(need / 32) * 32) + 'px' : '';
+    text.classList.toggle('alone', !$('#music small').textContent);
   }
   // Every element that has a place of its own, in this order inside a group.
   const PLACED = ['search', 'music', 'net', 'display', 'sound', 'date'];

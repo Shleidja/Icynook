@@ -1,5 +1,5 @@
 //! The Windows notifications, read with the user's permission. Nothing is kept nor sent.
-use crate::{apps, dock::{Docks, Item}, launcher::Entry, weather};
+use crate::{apps, dock::{Docks, Item}, launcher::Entry, tray, weather};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use windows::{
@@ -47,7 +47,9 @@ pub async fn date(app: AppHandle, win: WebviewWindow) -> Date {
     let mut notices: Vec<Notice> = l.as_ref().and_then(|l| all(l).ok()).unwrap_or_default().iter().filter_map(|n| read(n).ok()).collect();
     notices.sort_by_key(|n| std::cmp::Reverse(n.id));
     notices.truncate(30);
-    let running = apps::tray();
+    let (mut running, open) = (apps::tray(), apps::windows());
+    // With a window and no icon, it is not in the background: the dock has it.
+    running.retain(|k| tray::known(k) || !open.iter().any(|w| apps::stable_exe(&w.exe).eq_ignore_ascii_case(k)));
     let docks = app.state::<Docks>();
     let mut s = docks.get();
     let mut tray: Vec<Entry> = running.into_iter().map(|k| { let name = s.names.entry(k.clone()).or_insert_with(|| apps::name_of(&k)).clone(); Entry::new(k, name) }).collect();

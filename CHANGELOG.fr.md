@@ -6,8 +6,8 @@
 - **Un seul clic suffit** pour ramener une fenêtre qui vient d'être réduite. Le dock la réduisait parfois une deuxième fois.
 - **Un dossier s'ouvre une seule fois** : si Téléchargements, ou un autre dossier du dock, est déjà ouvert, son icône ramène cette fenêtre au lieu d'en ouvrir une autre. Ses fenêtres apparaissent sur sa propre icône, avec leurs aperçus. Pour une autre fenêtre : clic droit > Nouvelle fenêtre.
 - **En arrière-plan** : un clic droit sur une application du panneau de la date ouvre son propre menu, avec ses raccourcis et de quoi la quitter. Le bouton des icônes de Windows est monté à côté du titre.
-- **Plus de barre blanche** en travers de l'écran. Windows dessinait une barre de titre sur nos fenêtres invisibles.
-- **Musique** : la place du titre et de l'artiste suit leur longueur.
+- **Barre blanche en travers de l'écran** : Windows pouvait dessiner une barre de titre sur nos fenêtres invisibles, il ne le peut plus. Nous n'avons pas réussi à la faire revenir à volonté pour en être sûrs : si tu la vois encore, [dis-le-nous](https://github.com/Shleidja/Icynook/issues).
+- **Musique** : la place du titre et de l'artiste suit leur longueur. Sans artiste, comme pour une page d'un navigateur, un long titre prend les deux lignes.
 - **Discret** : le dock n'apparaît plus dans Alt+Tab.
 - **Sur le bon écran** : l'Explorateur s'ouvre sur l'écran du dock où tu cliques.
 

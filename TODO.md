@@ -25,6 +25,7 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Corrections**
 
+- [ ] **Icônes du bureau décalées.** La barre du haut et le dock réservent 112 px de hauteur, contre 48 px pour la barre de Windows. Il ne reste que 9 rangées d'icônes au lieu de 10, et Windows pousse celles de la dernière rangée plus loin. À faire : noter la place de chaque icône avant l'allumage, la garder pendant le mode, la remettre à l'extinction.
 - [ ] Dock affiché devant un jeu qui se charge. Vu une fois, une cause probable est corrigée.
 - [ ] Clignotement des barres Windows à l'allumage, environ 3 secondes.
 - [ ] Lancement au démarrage perdu si on désinstalle l'ancienne version pendant une mise à jour.
@@ -41,6 +42,7 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Barre du haut**
 
+- [ ] Forme au choix : éléments flottants, chacun à sa place, ou barre complète d'un bord à l'autre.
 - [ ] Régler sa hauteur, la taille du texte et celle des icônes.
 - [ ] Réglages accessibles seulement en haut à gauche.
 
@@ -52,7 +54,10 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 **Identité**
 
-- [ ] Nom en anglais et logo « flocon avec sa tête », à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
+- [ ] Nom : **Icynook**, à la place de « Mode Mac » partout : programme, installateur, dossier de réglages, textes.
+- [ ] Logo : Icy, le flocon penché. C'est lui qui sert pour l'installateur et l'icône du programme, qui ne changent pas.
+- [ ] Icy vivant, dans la barre du haut et les réglages. La date choisit son costume : quatre saisons, Nouvel An, Saint-Valentin, visibilité trans, mois des Fiertés, Halloween, souvenir trans, Noël. L'heure choisit son expression : pas bien réveillé, en forme, fatigué, endormi.
+- [ ] Pouvoir figer un costume ou une expression.
 - [ ] Reprendre les réglages de la 0.1 au premier lancement.
 
 **Langues**
@@ -64,7 +69,6 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 
 ## Version 0.3 : le son et la musique
 
-- [ ] Barre en îlots de verre, ou sur toute la largeur.
 - [ ] Une seule fenêtre de panneau par écran, réutilisée par tous les panneaux, pour limiter la mémoire.
 - [ ] Panneau Son sur le modèle d'EarTrumpet : volume général, volume et coupure de chaque application, rangées par sortie audio.
 - [ ] Changer de sortie, et envoyer une application vers une autre sortie.
@@ -83,6 +87,7 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 - [ ] Réseau : Ethernet, Wi-Fi, Bluetooth. Ce que le PC n'a pas n'apparaît pas.
 - [ ] Luminosité de chaque écran.
 - [ ] Calendrier du mois.
+- [ ] Icy suit la météo : soleil, pluie, neige, canicule. Éteint au départ, car il faut donner une ville et interroger un service en ligne.
 - [ ] Notifications : liste, effacer une, tout effacer, ouvrir l'application.
 
 ## Version 0.6 : tout placer, et passer en public

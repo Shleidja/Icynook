@@ -1,6 +1,6 @@
 [package]
 name = "mode-mac"
-version = "0.9.0"
+version = "0.1.0"
 description = "Un dock et une barre du haut pour Windows, réversibles"
 edition = "2021"
 

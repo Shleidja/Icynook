@@ -27,8 +27,10 @@ Si la barre des tâches n'est pas revenue :
 Il faut Rust, Node et les Build Tools de Visual Studio.
 
 ```powershell
-cd mode-mac; npx @tauri-apps/cli@2 build
+cd mode-mac; $env:RUSTFLAGS="--remap-path-prefix=$env:USERPROFILE=~"; npx @tauri-apps/cli@2 build
 ```
+
+`RUSTFLAGS` évite que ton nom de session Windows se retrouve dans le programme.
 
 Le résultat est dans `mode-mac/src-tauri/target/release/bundle/nsis/`.
 

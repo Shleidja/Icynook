@@ -15,6 +15,8 @@ use windows_sys::Win32::{System::SystemInformation::GetTickCount, UI::Input::Key
 const REPO: &str = "https://api.github.com/repos/Shleidja/Icynook";
 /// Only what is signed with the matching private key, kept out of the repository, can be installed.
 const KEY: &str = "RWSe2qZ42izUkt87PZyYxr3XTqj1HGNi7o3r9vR+NbD+iRp2Cpm5jIL9";
+/// When this build was made, if it is one to try before its version is out (scripts/release.mjs). ISO 8601, in UTC.
+pub const TEST: Option<&str> = option_env!("ICYNOOK_TEST");
 const NO_WINDOW: u32 = 0x0800_0000;
 
 /// The notes of every version, this one included.
@@ -67,11 +69,13 @@ fn get(url: &str, accept: &str) -> Result<Vec<u8>> {
 
 fn setup_name(version: &str) -> String { format!("Icynook_{version}_x64-setup.exe") }
 
-/// The latest version, if newer than `now` and complete.
-fn read_release(json: &[u8], now: &str) -> Result<Option<Found>> {
+/// The latest version, if newer than `now` and complete. A build to try carries the number of the version it announces:
+/// that same number, published after it was made, replaces it.
+fn read_release(json: &[u8], now: &str, test: Option<&str>) -> Result<Option<Found>> {
     let v: Value = serde_json::from_slice(json)?;
     let version = v["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_owned();
-    if !newer(&version, now) { return Ok(None) }
+    let final_one = version == now && test.is_some_and(|made| v["published_at"].as_str().is_some_and(|out| out > made));
+    if !newer(&version, now) && !final_one { return Ok(None) }
     let link = |name: String| v["assets"].as_array().into_iter().flatten().find(|a| a["name"] == *name)
         .and_then(|a| a["url"].as_str()).filter(|u| u.starts_with("https://api.github.com/repos/") && u.contains("/releases/assets/")).map(str::to_owned);
     let (setup, sig) = (link(setup_name(&version)), link(setup_name(&version) + ".minisig"));
@@ -121,7 +125,7 @@ fn begin(app: &AppHandle, state: &'static str) -> bool {
 fn check(app: &AppHandle) {
     if !begin(app, "checking") { return }
     let now = app.package_info().version.to_string();
-    match get(&format!("{REPO}/releases/latest"), "Accept: application/vnd.github+json").and_then(|b| read_release(&b, &now)) {
+    match get(&format!("{REPO}/releases/latest"), "Accept: application/vnd.github+json").and_then(|b| read_release(&b, &now, TEST)) {
         Ok(Some(mut f)) => {
             let all = get(&format!("{REPO}/releases?per_page=50"), "Accept: application/vnd.github+json").ok();
             f.notes = all.and_then(|b| since(&b, &now, &f.version, i18n::french())).unwrap_or_else(|| format!("## {}\n\n{}", f.version, f.notes));
@@ -180,11 +184,13 @@ pub fn release_notes() -> &'static str { if i18n::french() { NOTES_FR } else { N
 pub fn check_rules() {
     assert!(newer("0.2.0", "0.1.9") && newer("v0.10.0", "0.9.9") && newer("1.0.0", "0.99.99"));
     for v in ["0.2.0", "0.1.9", "0.3", "0.3.0.1", "0.3.0-beta", "", "x.y.z"] { assert!(!newer(v, "0.2.0"), "{v}") }
-    let json = |sig: &str, host: &str| format!(r#"{{"tag_name":"v0.3.0","body":"- Sound","assets":[{{"name":"Icynook_0.3.0_x64-setup.exe","url":"{host}/releases/assets/1"}},{{"name":"Icynook_0.3.0_x64-setup.exe{sig}","url":"{host}/releases/assets/2"}}]}}"#);
-    let read = |j: String, now: &str| read_release(j.as_bytes(), now).unwrap();
+    let json = |sig: &str, host: &str| format!(r#"{{"tag_name":"v0.3.0","published_at":"2026-12-27T15:52:10Z","body":"- Sound","assets":[{{"name":"Icynook_0.3.0_x64-setup.exe","url":"{host}/releases/assets/1"}},{{"name":"Icynook_0.3.0_x64-setup.exe{sig}","url":"{host}/releases/assets/2"}}]}}"#);
+    let read = |j: String, now: &str| read_release(j.as_bytes(), now, None).unwrap();
     assert_eq!(read(json(".minisig", REPO), "0.2.0").map(|f| (f.version, f.notes)), Some(("0.3.0".into(), "- Sound".into())));
     assert!(read(json(".minisig", "https://api.github.com/repos/Shleidja/Other-name"), "0.2.0").is_some());
     assert_eq!(read(json(".minisig", REPO), "0.3.0"), None);
+    let tried = |made: &str| read_release(json(".minisig", REPO).as_bytes(), "0.3.0", Some(made)).unwrap().is_some();
+    assert!(tried("2026-12-27T14:00:00.123Z") && !tried("2026-12-28T09:00:00.123Z")); // tried before it was out, then a later try
     assert_eq!(read(json(".txt", REPO), "0.2.0"), None);
     assert_eq!(read(json(".minisig", "https://example.com"), "0.2.0"), None);
     let all = serde_json::json!([{ "tag_name": "v0.9.0", "body": "- Nine" }, { "tag_name": "v0.10.0", "body": format!("- Ten\n{FRENCH}\n- Dix") }, { "tag_name": "v0.8.0", "body": "- Eight" },

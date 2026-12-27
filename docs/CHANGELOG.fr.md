@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.8.1 — 27 décembre 2026
+
+- **Les versions de test laissent la place** : une version essayée avant sa sortie le dit maintenant dans Paramètres > Général, avec sa date, et propose la version publiée comme mise à jour.
+
 ## 0.8.0 — 27 décembre 2026
 
 - **Le dock sur tous les bords** : à gauche, à droite, en bas, et maintenant en haut. Sur chacun, au début, au milieu ou à la fin : clique sur l'endroit voulu sur un dessin de l'écran, dans Paramètres > Disposition. En un seul morceau avec la barre, les deux se déplacent ensemble.

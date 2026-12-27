@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const run = (cmd, args, opt = {}) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], ...opt }).trim();
-const tauri = (...args) => run('cmd', ['/c', 'npx', '--yes', '@tauri-apps/cli@2.13.1', ...args], { env: { ...process.env, RUSTFLAGS: `--remap-path-prefix=${homedir()}=~` } });
+// Everything but what `main` publishes is a build to try: it says so, and gives way to the published one.
+const test = process.env.GITHUB_REF === 'refs/heads/main' ? {} : { ICYNOOK_TEST: new Date().toISOString() };
+const tauri = (...args) => run('cmd', ['/c', 'npx', '--yes', '@tauri-apps/cli@2.13.1', ...args], { env: { ...process.env, ...test, RUSTFLAGS: `--remap-path-prefix=${homedir()}=~` } });
 
 const version = readFileSync(join(root, 'src-tauri/Cargo.toml'), 'utf8').match(/^version = "(.+)"/m)[1];
 const notesFrom = (file) => {

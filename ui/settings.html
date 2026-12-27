@@ -368,6 +368,8 @@
   function updates() {
     const b = el('button', { className: 'button', onclick: () => invoke('update', { action: s.update.available ? 'install' : 'check' }) });
     const fresh = el('div'), past = el('div'); let seen = null;
+    // A build to try has the number of the version it announces: its date tells them apart.
+    const mine = () => s.test ? t('{0}, test build of {1}', s.version, new Date(s.test).toLocaleString(language, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) : s.version;
     const range = (from, to) => el('p', { className: 'range', textContent: `${from} → ${to}` });
     const after = (v, than) => { const [a, b] = [v, than].map((x) => x.split('.').map(Number)), i = a.findIndex((n, i) => n !== b[i]); return i >= 0 && a[i] > b[i]; };
     /** What came with the last update, from the version before it. The older ones a few at a time. */
@@ -381,10 +383,10 @@
       const a = s.update.available; b.textContent = a ? t('Install') : t('Check now'); b.disabled = ['checking', 'downloading'].includes(s.update.state);
       if (unfolded.has('notes') && !past.asked && !indexing) { past.asked = true; invoke('release_notes').then(history); }
       if ((a?.version ?? '') === seen) return;
-      seen = a?.version ?? ''; fresh.replaceChildren(...(a ? [range(s.version, seen), notes(a.notes)] : []));
+      seen = a?.version ?? ''; fresh.replaceChildren(...(a ? [range(mine(), seen), notes(a.notes)] : []));
     });
     const states = { checking: t('Checking…'), latest: t('You have the latest version'), downloading: t('Downloading… Icynook will close, then come back') };
-    const l = row(t('Updates'), () => { const v = s.update.available ? t('Version {0} is ready', s.update.available.version) : t('Version {0}', s.version), more = s.update.state === 'error' ? t('Failed: {0}', s.update.error) : states[s.update.state]; return more ? `${v}. ${more}` : v; }, b);
+    const l = row(t('Updates'), () => { const v = s.update.available ? t('Version {0} is ready', s.update.available.version) : t('Version {0}', mine()), more = s.update.state === 'error' ? t('Failed: {0}', s.update.error) : states[s.update.state]; return more ? `${v}. ${more}` : v; }, b);
     return [l, fresh,
       choice(t('Installation'), () => ({ ask: t('A pink dot shows on Icy'), auto: t('At startup, or after ten minutes away from the computer'), never: t('Icynook does not look for anything by itself') })[s.updates],
         [['ask', t('When I want')], ['auto', t('Automatic')], ['never', t('Never')]], () => s.updates, (updates) => set({ updates })),

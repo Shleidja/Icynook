@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.4 — 27 December 2026
+
+- **Pinned in Windows, for every dock**: taking over Word no longer removes Excel. Applications installed in the same folder stay apart, and a window lights a single icon. The settings now say how many applications were taken over.
+- **Two shortcuts with the same name** both keep opening the right thing. The second one used to replace the first.
+- **A screen plugged in while Icynook runs** starts with the applications and folders of the main one, not with those of the first day.
+- **Reordering the dock** no longer changes what an icon opens.
+- **Folders on two screens**: a folder chosen on one can be added to the other, and "All screens" really adds it to all of them.
+- **Settings held for a moment by another program**, such as an antivirus, are read again instead of being replaced by new ones.
+- **Easier to see**: the dots under the open applications and the lines between groups on light glass, the text of the bar with the transparent background, and the chosen section in a small settings window.
+- **Refused settings**: the message stays in view, and the slider goes back to its real value.
+- **Dock alone**: the pink dot of an update now shows on Icy there too.
+- **Your presets**: a twenty-first one no longer deletes another. Icynook asks you to delete one first.
+
 ## 0.7.3 — 27 December 2026
 
 - **Task Manager comes back**: a click on its icon shows it again after it was minimised, and minimises it. The same goes for every application that runs as administrator.

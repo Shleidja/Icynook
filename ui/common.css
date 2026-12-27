@@ -10,4 +10,4 @@ menu button { display: flex; justify-content: space-between; align-items: center
 menu button:hover { background: var(--accent); color: var(--on-accent); }
 menu small { font-size: 12px; opacity: .75; }
 menu hr { margin: 6px 12px; border: 0; border-top: 1px solid var(--line); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } ::picker-icon, ::picker(select) { transition: none !important; } }

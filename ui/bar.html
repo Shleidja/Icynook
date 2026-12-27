@@ -7,7 +7,7 @@
   body { font-size: var(--font); --h: 36px; --font: 13px; --icon: 16px; --m: 8px; --r: 14px; --ink: var(--text); }
   header { position: fixed; inset: var(--m) var(--m) auto; height: var(--h); display: flex; justify-content: space-between; color: var(--ink); }
   .dark header { --ink: #fff; }
-  .clear header { --ink: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.75); } .clear header svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  .clear header { --ink: #fff; text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.8); } header button { text-shadow: inherit; } .clear header svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .island { display: flex; align-items: center; gap: 2px; padding: 3px; box-sizing: border-box; height: var(--h); border-radius: var(--r); }
   .floating .island { box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear .floating .island { box-shadow: none; }
   /* While a joined menu is open, the island and the menu are one shape: no rim between them. */
@@ -33,7 +33,7 @@
   /* Close to the dock: the empty middle group keeps its room. In one piece, a thin line on each side of it. */
   .glued header { justify-content: center; } .glued #right { margin: 0; } .glued #middle { display: block; flex: none; position: static; translate: none; padding: 0; box-shadow: none; visibility: hidden; }
   .one .island { box-shadow: none; position: relative; }
-  .one.beside .island:not(#middle)::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 1px; background: rgba(255,255,255,.45); box-shadow: 0 0 2px rgba(0,0,0,.35); } .one .island:first-of-type::after { right: 0; } .one #right::after { left: 0; }
+  .one.beside .island:not(#middle)::after { content: ""; position: absolute; top: 15%; bottom: 15%; width: 1px; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(20,22,31,.35), 0 0 2px rgba(0,0,0,.35); } .one .island:first-of-type::after { right: 0; } .one #right::after { left: 0; }
   #sheet.outlined { outline: 3px solid var(--accent); }
   #sheet { position: fixed; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear #sheet { box-shadow: none; }
   /* A button that comes or goes takes its width with it, and the rest follows. */

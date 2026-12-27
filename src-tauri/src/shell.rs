@@ -385,6 +385,7 @@ pub fn check_rules() {
     crate::update::check_rules();
     crate::adopt::check_rules();
     crate::apps::check_rules();
+    crate::apps::check_copies().expect("the copies of the shortcuts");
     crate::previews::check_rules();
     tray::check_rules();
     crate::desktop::check_rules();
@@ -402,6 +403,13 @@ pub fn check_rules() {
     assert!(!same_app(r"C:\Program Files\Steam\steam.exe", r"C:\Program Files\Steam\steamapps\common\Game\game.exe"));
     assert_eq!(crate::apps::stable_exe(r"C:\P\Steam\bin\cef\cef.win64\steamwebhelper.exe"), r"C:\P\Steam\steam.exe");
     assert!(!same_app("", r"C:\a\b\c.exe"));
+    assert!(same_app(r"C:\Program Files\LibreOffice\program\swriter.exe", r"C:\Program Files\LibreOffice\program\soffice.bin"));
+    for (pin, exe) in [("blender-launcher", "blender"), ("UbisoftConnect", "upc"), ("EALauncher", "EADesktop"), ("LauncherPatcher", "Launcher"), ("launcher", "opera")] {
+        assert!(same_app(&format!(r"C:\P\x\{pin}.exe"), &format!(r"C:\P\x\{exe}.exe")), "{pin}");
+    }
+    assert!(same_app(r"C:\P\Battle.net\Battle.net Launcher.exe", r"C:\P\Battle.net\Battle.net.exe"));
+    assert!(!same_app(r"C:\Users\a\Downloads\tool.exe", r"C:\Users\a\Downloads\x\other.exe"));
+    assert!(!same_app(r"C:\Users\a\Work\notes.txt", r"C:\Users\a\Work\dev\app.exe")); // a pinned document has no window of its own
 }
 
 /// Ten toggles: the final state must be the initial one.

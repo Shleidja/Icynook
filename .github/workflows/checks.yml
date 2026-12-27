@@ -1,0 +1,127 @@
+# Every pull request is checked, built and installed. Every new version merged into main is signed and published.
+# The name of each step is a line of the checklist posted on the pull request.
+name: Checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rules:
+    name: Guidelines
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The version and its notes agree, in both languages
+        run: node .github/rules.mjs version
+      - name: No key or password in the files
+        if: ${{ !cancelled() }}
+        run: node .github/rules.mjs secrets
+      - name: The code is in English
+        if: ${{ !cancelled() }}
+        run: node .github/rules.mjs english
+      - name: The description says what changes and what was tried
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        run: node .github/rules.mjs description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+      - name: The search ranks its results well
+        if: ${{ !cancelled() }}
+        run: node icynook/search.test.mjs
+
+  build:
+    name: Build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { workspaces: icynook/src-tauri }
+      - name: It compiles without a warning, and the installer is made
+        run: node icynook/release.mjs
+        env: { CARGO_BUILD_WARNINGS: deny }
+      - name: The application passes its own checks
+        shell: bash
+        run: icynook/src-tauri/target/release/icynook.exe --check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: icynook
+          path: |
+            icynook/src-tauri/target/release/icynook.exe
+            icynook/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  install:
+    name: Install on Windows 11
+    needs: build
+    # The only consumer Windows GitHub offers. Its other machines run Windows Server, which Icynook does not target.
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: icynook, path: built }
+      - name: The published version installs and runs
+        run: .github/install.ps1 published
+      - name: The new version replaces it, keeps the settings and runs
+        run: .github/install.ps1 update
+      - name: Uninstalling leaves nothing but the settings
+        run: .github/install.ps1 uninstall
+
+  verdict:
+    name: Ready to merge
+    needs: [rules, build, install]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: node .github/verdict.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+
+  release:
+    name: Sign and publish
+    needs: verdict
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # The very files that were just checked, not a new build.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: icynook, path: icynook/src-tauri/target/release }
+      - run: node icynook/release.mjs --publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

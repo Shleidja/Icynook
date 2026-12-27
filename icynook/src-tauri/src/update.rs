@@ -89,6 +89,11 @@ fn verify(setup: &[u8], sig: &str, version: &str) -> Result<()> {
     if sig.trusted_comment().ends_with(&format!("file:{}", setup_name(version))) { Ok(()) } else { Err(Error::other("this file is not the announced version")) }
 }
 
+/// Before publishing: installed copies must accept this installer, whose signature is beside it.
+pub fn verify_file(setup: &str) -> Result<()> {
+    verify(&std::fs::read(setup)?, &std::fs::read_to_string(format!("{setup}.minisig"))?, env!("CARGO_PKG_VERSION"))
+}
+
 fn set(app: &AppHandle, change: impl FnOnce(&mut Update)) {
     change(&mut app.state::<Docks>().get().update);
     if shell::is_active() { dock::refresh(app) } else { settings::push(app) }

@@ -3,6 +3,7 @@ name = "icynook"
 version = "0.6.0"
 description = "A dock and a top bar for Windows, fully reversible"
 edition = "2021"
+license = "MIT"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -6,5 +6,15 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # These only work together.
+      windows:
+        patterns: ["windows*"]
       minor-and-patch:
         update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -13,9 +13,9 @@ A glass dock and top bar for Windows 11, on every screen. Everything turns off i
 
 ## Install
 
-Run `Icynook_x.y.z_x64-setup.exe`. It installs for your account only, without administrator rights. Windows may show a warning, because the installer has no paid signature.
+Download `Icynook_x.y.z_x64-setup.exe` from the [latest version](https://github.com/Shleidja/Icynook/releases/latest) and run it. It installs for your account only, without administrator rights. Windows may show a warning, because the installer has no paid signature.
 
-**Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > Updates installs them in one click, or lets them install by themselves. While the repository is private, this needs [GitHub CLI](https://cli.github.com) signed in to an account that can read it.
+**Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > Updates installs them in one click, or lets them install by themselves.
 
 The notes of each version are in [CHANGELOG.md](CHANGELOG.md), and in French in [CHANGELOG.fr.md](CHANGELOG.fr.md).
 
@@ -46,14 +46,12 @@ If the taskbar did not come back:
 
 **Checks:** `icynook.exe --check` tests the rules without touching the desktop, and `node icynook/search.test.mjs` the ranking of the search. `--selftest` hides and restores the taskbar ten times.
 
-## Make a version
+## Contribute, and make a version
 
-You need Rust, Node and the Visual Studio Build Tools.
-
-1. Change `version` in `icynook/src-tauri/Cargo.toml`.
-2. Write its notes in `CHANGELOG.md` and `CHANGELOG.fr.md`.
-3. Run `node icynook/release.mjs`. With `--publish`, it also creates the release on GitHub.
-
-The installer is signed with `~/.tauri/icynook.key`. **This key is not in the repository and must be backed up**: without it, installed copies refuse every update.
+Every pull request is checked, built and installed by GitHub Actions, and every new version merged into `main` is signed and published the same way. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 What comes next is in [TODO.md](TODO.md), and the reasons behind the choices in [PLAN.md](PLAN.md) (both in French).
+
+## License
+
+[MIT](LICENSE)

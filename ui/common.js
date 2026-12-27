@@ -6,6 +6,8 @@ const invoke = (name, args) => window.__TAURI__.core.invoke(name, args);
 const el = (tag, props = {}, ...inside) => { const n = Object.assign(document.createElement(tag), props); n.append(...inside); return n; };
 /** The text in the chosen language. {0}, {1}… take the values. English is the key, so a missing translation shows in English. */
 const t = (text, ...values) => (LOCALES[language]?.[text] ?? text).replace(/\{(\d)\}/g, (_, i) => values[i]);
+/** A window title without the name of its application at the end: its icon already says it. */
+const shortTitle = (title, app) => (app && title.endsWith(app) && title.slice(0, -app.length).match(/^(.*?)\s*[-–—:|]\s+$/)?.[1]) || title;
 /** The flag of a country, from its two letters: Windows draws no flag emoji. Hidden when there is none. */
 const countryFlag = (code = '', img = el('img', { className: 'flag', alt: '', onerror: () => { img.hidden = true; } })) => {
   if (img.code !== code) { img.code = code; img.hidden = !/^[A-Z]{2}$/.test(code); if (!img.hidden) img.src = `flags/${code}.svg`; }

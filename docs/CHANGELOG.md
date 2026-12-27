@@ -16,7 +16,7 @@
 
 - **Pinned in Windows, for every dock**: taking over Word no longer removes Excel. Applications installed in the same folder stay apart, and a window lights a single icon. The settings now say how many applications were taken over.
 - **Two shortcuts with the same name** both keep opening the right thing. The second one used to replace the first.
-- **A new screen** starts with the applications and folders of the main one, not with those of the first day.
+- **A screen plugged in while Icynook runs** starts with the applications and folders of the main one, not with those of the first day.
 - **Reordering the dock** no longer changes what an icon opens.
 - **Folders on two screens**: a folder chosen on one can be added to the other, and "All screens" really adds it to all of them.
 - **Settings held for a moment by another program**, such as an antivirus, are read again instead of being replaced by new ones.

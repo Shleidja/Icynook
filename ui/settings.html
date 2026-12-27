@@ -241,7 +241,7 @@
   /** The user's own presets: the look and the settings of a dock, without its applications. */
   function presets() {
     const box = el('div', { className: 'mine' }), name = el('input', { type: 'text', className: 'text', maxLength: 40, placeholder: t('Name'), ariaLabel: t('Name') });
-    const save = () => { const { pins, folders, ...mine } = dock(); return run('save_preset', { name: name.value, preset: { dock: mine, look: { theme: s.look.theme, material: s.look.material, accent: s.look.accent, symbols: s.look.symbols } } }).then(() => { name.value = ''; }); };
+    const save = () => { const { pins, folders, ...mine } = dock(); return run('save_preset', { name: name.value, preset: { dock: mine, look: { theme: s.look.theme, material: s.look.material, accent: s.look.accent, symbols: s.look.symbols } } }).then(() => { if (!alertBox.textContent) name.value = ''; }); };
     name.onkeydown = (e) => { if (e.key === 'Enter') save(); };
     follow(() => box.replaceChildren(...Object.entries(s.presets).map(([n, p]) => el('span', {}, el('button', { textContent: n, onclick: () => setDock(p.dock).then(() => set(p.look)) }), el('button', { textContent: '×', title: t('Delete {0}', n), ariaLabel: t('Delete {0}', n), onclick: () => run('delete_preset', { name: n }) })))));
     return [row(t('Your presets'), t('Keeps the settings and the look of this dock, not its applications'), el('div', { className: 'slider' }, name, el('button', { className: 'button', textContent: t('Save'), onclick: save }))), box];

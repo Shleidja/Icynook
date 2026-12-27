@@ -151,10 +151,12 @@ pub fn apply(app: &AppHandle) {
     let gone: Vec<Screen> = {
         let mut s = docks.get();
         let old = mem::replace(&mut s.screens, now.clone());
-        let main = now.iter().find(|x| (x.rect.0, x.rect.1) == (0, 0)).map(|x| x.id.clone()).unwrap_or_default();
+        // The main screen, or the one it replaces: a laptop closed on its dock, another cable.
+        let at_zero = |l: &[Screen]| l.iter().find(|x| (x.rect.0, x.rect.1) == (0, 0)).map(|x| x.id.clone()).unwrap_or_default();
+        let main = Some(at_zero(&now)).filter(|id| old.iter().any(|o| o.id == *id)).unwrap_or_else(|| at_zero(&old));
         let mut news = false;
         for n in &now {
-            // Those there from the start keep following the shared settings, as before.
+            // Those there from the start get the shared settings, as before.
             if old.is_empty() || old.iter().any(|o| o.id == n.id) { s.cfg.keep(&n.id) } else { news |= s.cfg.welcome(&n.id, &main) }
         }
         if news { let _ = s.cfg.save(); }
@@ -359,8 +361,9 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     let explorer: Vec<&apps::Win> = here.iter().filter(|w| w.exe.eq_ignore_ascii_case(EXPLORER)).copied().collect();
     used.extend(explorer.iter().map(|w| w.hwnd));
     let pins: Vec<&Pin> = cfg.apps(&screen.id).pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(EXPLORER)).collect();
+    let owners: Vec<Option<usize>> = here.iter().map(|w| apps::owner(&pins, &w.exe)).collect();
     let mut list: Vec<Item> = pins.iter().enumerate().map(|(n, &p)| {
-        let mine: Vec<isize> = here.iter().filter(|w| apps::owner(&pins, &w.exe) == Some(n)).map(|w| w.hwnd).collect();
+        let mine: Vec<isize> = here.iter().zip(&owners).filter(|(_, o)| **o == Some(n)).map(|(w, _)| w.hwnd).collect();
         used.extend(mine.iter().copied());
         Item { count: mine.len(), active: mine.contains(&front), windows: mine, ..p.into() }
     }).collect();

@@ -16,14 +16,14 @@
 
 - **Épinglées dans Windows, pour chaque dock** : reprendre Word n'enlève plus Excel. Les applications installées dans le même dossier restent séparées, et une fenêtre n'allume qu'une seule icône. Les paramètres disent maintenant combien d'applications ont été reprises.
 - **Deux raccourcis du même nom** ouvrent chacun la bonne chose. Le deuxième remplaçait le premier.
-- **Un nouvel écran** commence avec les applications et les dossiers de l'écran principal, et non avec ceux du premier jour.
+- **Un écran branché pendant qu'Icynook tourne** commence avec les applications et les dossiers de l'écran principal, et non avec ceux du premier jour.
 - **Changer l'ordre du dock** ne change plus ce qu'une icône ouvre.
 - **Dossiers sur deux écrans** : un dossier choisi sur l'un peut être ajouté à l'autre, et « Tous les écrans » l'ajoute vraiment à tous.
 - **Paramètres bloqués un instant par un autre programme**, comme un antivirus : ils sont relus au lieu d'être remplacés par des neufs.
 - **Plus facile à voir** : les points sous les applications ouvertes et les traits entre les groupes sur un verre clair, le texte de la barre avec le fond transparent, et la section choisie dans une petite fenêtre de paramètres.
 - **Réglage refusé** : le message reste visible, et le curseur revient à sa vraie valeur.
 - **Dock seul** : le point rose d'une mise à jour s'affiche aussi sur Icy.
-- **Tes préréglages** : un vingt et unième n'en efface plus un autre. Icynook te demande d'en supprimer un d'abord.
+- **Tes ambiances** : une vingt et unième n'en efface plus une autre. Icynook te demande d'en supprimer une d'abord.
 
 ## 0.7.3 — 27 décembre 2026
 

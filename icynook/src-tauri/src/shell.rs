@@ -384,6 +384,7 @@ pub fn restore_firmly() -> io::Result<()> {
 pub fn check_rules() {
     crate::update::check_rules();
     crate::adopt::check_rules();
+    crate::apps::check_rules();
     crate::desktop::check_rules();
     crate::i18n::check_rules();
     crate::config::check_rules();

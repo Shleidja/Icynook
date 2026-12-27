@@ -78,6 +78,8 @@ pub struct DockCfg {
     pub bar_icons: u32,
     pub edge: Edge,
     pub music: Place,
+    /// Title and artist next to its symbol.
+    pub music_text: bool,
     pub search: Place,
     pub net: Place,
     pub display: Place,
@@ -97,7 +99,7 @@ impl Default for DockCfg {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft, tile: Tile::White,
             pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            music: Place::Right, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
+            music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }

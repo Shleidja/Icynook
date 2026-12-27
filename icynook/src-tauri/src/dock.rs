@@ -89,6 +89,9 @@ pub struct State {
     /// Bars with an open panel: visible even without a bar.
     panels: HashSet<String>,
     pub names: HashMap<String, String>,
+    /// The folder each File Explorer window shows, and where the folders of the docks really are.
+    shown: HashMap<isize, String>,
+    places: HashMap<String, String>,
     /// Front-most window of each screen, by bar.
     front: HashMap<String, isize>,
     status: Status,
@@ -104,6 +107,9 @@ impl State {
         let list = self.items.entry(label.into()).or_default();
         for i in new { if !list.iter().any(|o| o.key == i.key) { list.push(i) } }
     }
+
+    /// The File Explorer windows that show this folder.
+    fn open_on(&self, folder: &str) -> Vec<isize> { showing(&self.shown, &self.places, folder) }
 
     /// Where the docks are on screen: left, top, width, height.
     pub fn dock_zones(&self) -> Vec<Rect> {
@@ -320,7 +326,26 @@ fn show(app: &AppHandle) {
     }
 }
 
-fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track: Option<&Track>, names: &mut HashMap<String, String>) -> Vec<Item> {
+fn showing(shown: &HashMap<isize, String>, places: &HashMap<String, String>, folder: &str) -> Vec<isize> {
+    let Some(place) = places.get(folder) else { return vec![] };
+    shown.iter().filter(|(_, p)| p.eq_ignore_ascii_case(place)).map(|(h, _)| *h).collect()
+}
+
+/// Asks Explorer what its windows show.
+fn read_folders(app: &AppHandle) {
+    let docks = app.state::<Docks>();
+    let new: Vec<String> = {
+        let s = docks.get();
+        let all = s.cfg.screens.values().chain(Some(&s.cfg.shared)).flat_map(|d| d.folders.iter().map(String::as_str)).chain([TRASH]);
+        all.filter(|f| !s.places.contains_key(*f)).map(str::to_owned).collect()
+    };
+    for f in new { let place = apps::place_of(&f).unwrap_or_default(); docks.get().places.insert(f, place); }
+    let any = apps::windows().iter().any(|w| w.exe.eq_ignore_ascii_case(EXPLORER));
+    let shown = if any { apps::shown_folders() } else { HashMap::new() };
+    docks.get().shown = shown;
+}
+
+fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track: Option<&Track>, names: &mut HashMap<String, String>, folder: impl Fn(&str) -> Vec<isize>) -> Vec<Item> {
     let here: Vec<&apps::Win> = wins.iter().filter(|w| cfg.all_windows || w.screen == screen.device).collect();
     let mut used = HashSet::new();
     // File Explorer belongs on the right, with the folders.
@@ -350,15 +375,24 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
         list.push(Item { active: t.playing, ..Item::place("music", name, "music") });
     }
     if cfg.dock(&screen.id).search == Place::Dock { list.push(Item::place("search", i18n::t("Search"), "search")) }
+    // A folder of the dock keeps its own windows, File Explorer has the other ones.
+    let place = |key: &str, name: String, kind| {
+        let mine = folder(key);
+        let windows: Vec<isize> = explorer.iter().map(|w| w.hwnd).filter(|h| mine.contains(h)).collect();
+        Item { count: windows.len(), active: windows.contains(&front), windows, ..Item::place(key, name, kind) }
+    };
+    let mut right: Vec<Item> = vec![];
+    for d in &cfg.apps(&screen.id).folders {
+        let name = names.entry(d.clone()).or_insert_with(|| apps::folder_name(d)).clone();
+        right.push(place(d, name, "folder"));
+    }
+    right.push(place(TRASH, i18n::t("Recycle Bin"), "trash"));
+    let explorer: Vec<&apps::Win> = explorer.iter().filter(|w| !right.iter().any(|i| i.windows.contains(&w.hwnd))).copied().collect();
     list.push(Item {
         count: explorer.len(), active: explorer.iter().any(|w| w.hwnd == front), windows: explorer.iter().map(|w| w.hwnd).collect(),
         ..Item::place(EXPLORER, i18n::t("File Explorer"), "app")
     });
-    for d in &cfg.apps(&screen.id).folders {
-        let name = names.entry(d.clone()).or_insert_with(|| apps::folder_name(d)).clone();
-        list.push(Item::place(d, name, "folder"));
-    }
-    list.push(Item::place(TRASH, i18n::t("Recycle Bin"), "trash"));
+    list.append(&mut right);
     // Without the top bar, Icy lives in the dock: the settings must stay within reach.
     if !cfg.dock(&screen.id).bar { list.insert(0, Item { right: false, ..Item::place("icy", "Icynook".into(), "icy") }) }
     list
@@ -408,7 +442,7 @@ pub fn refresh(app: &AppHandle) {
         let mut guard = docks.get();
         let s = &mut *guard;
         for sc in &s.screens {
-            let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names);
+            let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); }
             let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list }).to_string();
@@ -475,13 +509,19 @@ pub async fn icon(app: AppHandle, win: WebviewWindow, key: String) -> Result<Res
 /// A click in the dock or in its menu.
 #[tauri::command]
 pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> Result<(), String> {
-    let i = find(&app, win.label(), &key)?;
+    let mut i = find(&app, win.label(), &key)?;
+    let near = win.hwnd().map_or(0, |h| h.0 as isize);
+    // Open on the other screen: that one comes back.
+    if action == "open" && i.windows.is_empty() && matches!(i.kind, "folder" | "trash") {
+        i.windows = app.state::<Docks>().get().open_on(&key);
+        if !i.windows.is_empty() { let open = apps::windows(); i.windows.retain(|h| open.iter().any(|w| w.hwnd == *h)) }
+    }
     match (i.kind, action.as_str()) {
         ("icy", _) => return crate::bar::bar_action(app, win, if action == "open" { "settings".into() } else { action }),
         ("search", _) => { crate::launcher::open(&app, "search"); }
         ("music", "open") => { tauri::async_runtime::spawn(crate::music::music_action("toggle".into(), None)); }
         ("music", "next" | "previous") => { tauri::async_runtime::spawn(crate::music::music_action(action, None)); }
-        ("app", "open") if !i.windows.is_empty() => {
+        ("app" | "folder" | "trash", "open") if !i.windows.is_empty() => {
             // Like the Windows taskbar: bring to front, minimise, or go to the next one if there are several.
             if !i.windows.contains(&apps::foreground()) { apps::focus(i.windows[0]) }
             else if i.windows.len() == 1 { apps::minimize(i.windows[0]) }
@@ -492,10 +532,11 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
             let open = apps::windows().into_iter().find(|w| apps::stable_exe(&w.exe).eq_ignore_ascii_case(&i.key)).map(|w| w.hwnd);
             if let Some(h) = open { apps::focus(h) } else { std::thread::spawn(move || if let Err(e) = apps::launch(&i.launch) { warn(format!("{} : {e}", i.name)) }); }
         }
-        (_, "open") | ("app", "new") => {
-            std::thread::spawn(move || if let Err(e) = apps::launch(&i.launch) { warn(format!("{} : {e}", i.name)) });
+        (_, "open") | ("app" | "folder", "new") => {
+            let again = i.kind == "folder" && action == "new";
+            std::thread::spawn(move || if let Err(e) = if i.kind == "app" && i.key != EXPLORER { apps::launch(&i.launch) } else { apps::launch_folder(&i.launch, near, again) } { warn(format!("{} : {e}", i.name)) });
         }
-        ("app", "close") => i.windows.iter().for_each(|&h| apps::close(h)),
+        ("app" | "folder" | "trash", "close") => i.windows.iter().for_each(|&h| apps::close(h)),
         ("trash", "empty") => { std::thread::spawn(apps::empty_trash); }
         ("folder", "remove") => change(&app, move |c, id| c.apps_mut(id).folders.retain(|d| *d != key), &win),
         ("app", "pin") if !i.pinned => {
@@ -619,6 +660,14 @@ pub fn watch_windows(app: AppHandle) {
         loop {
             if shell::is_active() { let now = status::read(); h.state::<Docks>().get().status = now }
             std::thread::sleep(Duration::from_millis(1500));
+        }
+    });
+    let h = app.clone();
+    std::thread::spawn(move || {
+        apps::com_apart();
+        loop {
+            if shell::is_active() { read_folders(&h) }
+            std::thread::sleep(Duration::from_millis(500));
         }
     });
     loop {

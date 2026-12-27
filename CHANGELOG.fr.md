@@ -1,5 +1,12 @@
 # Nouveautés
 
+## 0.7.3 — 27 décembre 2026
+
+- **Le gestionnaire des tâches revient** : un clic sur son icône le remontre quand il est réduit, et le réduit. C'est pareil pour toutes les applications qui tournent en administrateur.
+- **Un seul clic suffit** pour ramener une fenêtre qui vient d'être réduite. Le dock la réduisait parfois une deuxième fois.
+- **Un dossier s'ouvre une seule fois** : si Téléchargements, ou un autre dossier du dock, est déjà ouvert, son icône ramène cette fenêtre au lieu d'en ouvrir une autre. Ses fenêtres apparaissent sur sa propre icône, avec leurs aperçus. Pour une autre fenêtre : clic droit > Nouvelle fenêtre.
+- **Sur le bon écran** : l'Explorateur s'ouvre sur l'écran du dock où tu cliques.
+
 ## 0.7.2 — 27 décembre 2026
 
 - **Choisir entre les fenêtres** : survole une icône pour voir en direct les fenêtres de son application. Clique sur l'une d'elles pour la mettre devant, ou sur sa croix pour la fermer. Deux points sous une icône annoncent plusieurs fenêtres. Dans Réglages > Dock : toujours, à partir de deux fenêtres, ou jamais.

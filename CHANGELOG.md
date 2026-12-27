@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.3 — 27 December 2026
+
+- **Task Manager comes back**: a click on its icon shows it again after it was minimised, and minimises it. The same goes for every application that runs as administrator.
+- **One click is enough** to bring back a window that was just minimised. The dock sometimes minimised it a second time.
+- **A folder opens once**: if Downloads, or any folder of the dock, is already open, its icon brings that window back instead of opening another one. Its windows show on its own icon, with previews. Another window: right click > New window.
+- **On the right screen**: File Explorer opens on the screen of the dock you clicked.
+
 ## 0.7.2 — 27 December 2026
 
 - **Choose between windows**: hover an icon to see the windows of its application, live. Click one to bring it to the front, or its cross to close it. Two dots under an icon mean several windows. In Settings > Dock: always, from two windows, or never.

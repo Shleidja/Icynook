@@ -173,14 +173,15 @@
   function openMenu(b) {
     const it = item(b); if (!it) return;
     hideViews();
+    const shut = it.count ? [['close', it.count > 1 ? t('Close the {0} windows', it.count) : t('Close')]] : [];
     const choices = {
       icy: () => [['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
       app: () => [...(it.right ? [] : [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')]]), ['new', it.count ? t('New window') : t('Open')],
-        ...(it.count ? [['close', it.count > 1 ? t('Close the {0} windows', it.count) : t('Close')]] : [])],
+        ...shut],
       search: () => [['open', t('Search')]],
       music: () => [['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],
-      folder: () => [['open', t('Open')], ['remove', t('Remove from the dock')]],
-      trash: () => [['open', t('Open')], ['empty', t('Empty')]],
+      folder: () => [it.count ? ['new', t('New window')] : ['open', t('Open')], ...shut, ['remove', t('Remove from the dock')]],
+      trash: () => [['open', t('Open')], ...shut, ['empty', t('Empty')]],
     }[it.kind]();
     menu.replaceChildren(...choices.map(([action, textContent]) => el('button', { textContent, onclick: () => { closeMenu(); act(it.key, action); } })));
     menu.hidden = false; tip.hidden = true; attach(menu, b, dock.cfg.padding + 6); report();
@@ -193,7 +194,7 @@
   function askViews() {
     clearTimeout(views.timer);
     const it = hovered && item(hovered), from = { always: 1, several: 2, never: Infinity }[dock.cfg.previews];
-    if (it?.kind === 'app' && it.count >= from && menu.hidden && !drag && !aside.hold) { if (peek !== it.key) views.timer = setTimeout(() => readViews(it.key), peek ? 80 : 350); }
+    if (['app', 'folder', 'trash'].includes(it?.kind) && it.count >= from && menu.hidden && !drag && !aside.hold) { if (peek !== it.key) views.timer = setTimeout(() => readViews(it.key), peek ? 80 : 350); }
     else if (peek) views.timer = setTimeout(hideViews, 200);
   }
   function hideViews() { clearTimeout(views.timer); if (!peek) return; peek = null; shine(); showTip(); wake(); }

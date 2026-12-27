@@ -29,6 +29,7 @@
   .slider { flex: none; display: flex; align-items: center; gap: 10px; } .slider input[type=range] { width: 170px; margin: 0; accent-color: var(--accent); }
   .slider input[type=number] { width: 58px; } .slider span { width: 22px; font-size: 13px; color: var(--muted); }
   input[type=number], input[type=date], input.text { box-sizing: border-box; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); color: var(--text); font: inherit; font-size: 13px; }
+  .place { flex: none; display: flex; align-items: center; gap: 10px; }
   .choice { position: relative; flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); }
   .choice button { position: relative; height: 30px; padding: 0 12px; border-radius: 8px; font-weight: 500; font-size: 13px; color: var(--muted); }
   .row.mixed b::after, .tiles.mixed::after { content: attr(data-mixed); margin-left: 10px; padding: 2px 8px; border-radius: 6px; background: var(--well); font-weight: 400; font-size: 12px; color: var(--muted); } .tiles.mixed::after { grid-column: 1 / -1; margin: 0; justify-self: start; }
@@ -285,12 +286,12 @@
     }],
     icy: [() => 'Icy', false, () => {
       const birthday = el('input', { type: 'date', onchange: () => setIcy({ birthday: birthday.value }) });
-      const city = el('input', { type: 'text', className: 'text', maxLength: 80, placeholder: t('City'), onchange: () => run('set_city', { city: city.value }) });
-      follow(() => { if (document.activeElement !== city) city.value = s.look.icy.city; });
+      const city = el('input', { type: 'text', className: 'text', maxLength: 80, placeholder: t('City'), ariaLabel: t('City for the weather'), onchange: () => run('set_city', { city: city.value }) }), country = countryFlag();
+      follow(() => { if (document.activeElement !== city) city.value = s.look.icy.city; countryFlag(s.look.icy.country, country); });
       follow(() => { if (document.activeElement !== birthday) birthday.value = s.look.icy.birthday; });
       return [
         choice(t('Automatic costumes'), '', [['all', t('Seasons and events')], ['seasons', t('Seasons')], ['none', t('None')]], () => s.look.icy.events, (events) => setIcy({ events })),
-        row(t('City for the weather'), t('Icy follows the sun, the rain and the snow. The city is sent to open-meteo.com, nothing else. Empty: no weather.'), city),
+        row(t('City for the weather'), t('Icy follows the sun, the rain and the snow. The city is sent to open-meteo.com, nothing else. Empty: no weather.'), el('div', { className: 'place' }, country, city)),
         row(t('Your birthday'), t('Stays on this computer'), birthday),
         ...pictures(t('Mood'), t('Follows the time of day'), 'mood', FACES, (id) => snowflake('everyday', id)),
         ...pictures(t('Costume'), t('Follows the date'), 'costume', COSTUMES, (id) => snowflake(id, 'day'))];

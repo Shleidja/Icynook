@@ -41,7 +41,7 @@ If the taskbar did not come back:
 | `launcher.rs` | Start menu, search, shortcuts, power |
 | `audio.rs`, `music.rs`, `network.rs`, `display.rs`, `notices.rs`, `weather.rs` | One file per panel |
 | `update.rs` | Looks for updates, checks their signature, installs them |
-| `ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake |
+| `ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake, `flags/` holds the flags |
 | `scripts/` | Builds and publishes the installer, checks the pull requests |
 | `docs/` | The notes of each version |
 
@@ -57,4 +57,4 @@ What comes next is in the [issues](https://github.com/Shleidja/Icynook/issues), 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The flags of `ui/flags/` come from [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) 1.6.20, also under the [MIT license](ui/flags/LICENSE).

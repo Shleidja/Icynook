@@ -70,6 +70,12 @@
   .tray { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -4px 0; } .panel .tray button { width: 40px; height: 40px; padding: 0; border-radius: 12px; } .tray img, .tray i { width: 24px; height: 24px; }
   .panel .networks { max-height: 264px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; } .panel .networks > button { width: 100%; height: 42px; padding: 0 8px; gap: 12px; justify-content: start; font-weight: 400; } .networks b { flex: 1; text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .networks small { color: var(--muted); font-size: 13px; } .networks .lock { width: 14px; height: 14px; opacity: .7; } svg .weak { opacity: .35; }
   .networks form { display: flex; gap: 8px; padding: 2px 8px 10px 40px; flex-wrap: wrap; animation: settle .22s; } .networks form input { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--well); color: inherit; font: inherit; user-select: text; } .networks form small { width: 100%; }
+  /* The weather: one line, then the next hours and days. */
+  .panel .weather { width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; height: 44px; text-align: left; } .panel .weather small { font-variant-numeric: tabular-nums; } .panel .weather .chevron { width: 14px; height: 14px; opacity: .7; }
+  .panel svg.sky { flex: none; width: 22px; height: 22px; stroke-width: 1.8; } .sky .sun { stroke: #b86e00; } .sky .drop { stroke: #2b74c9; } .dark .sky .sun { stroke: #ffc34d; } .dark .sky .drop { stroke: #7ab8ff; }
+  .panel .now { display: flex; align-items: center; gap: 14px; padding: 6px 0 2px; } .now b { font-size: 32px; line-height: 40px; font-weight: 600; } .panel .now .sky { width: 44px; height: 44px; stroke-width: 1.4; } .now .sky:empty { display: none; } .now span { color: var(--muted); }
+  .hours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 0; padding: 12px 0 2px; font-variant-numeric: tabular-nums; } .hours div { display: grid; justify-items: center; align-content: start; white-space: nowrap; gap: 4px; font-size: 13px; } .hours b { font-weight: 600; } .hours small { font-size: 12px; color: var(--muted); } .panel .hours small svg { width: 10px; height: 10px; margin-right: 2px; stroke-width: 2.500; }
+  .panel .back { margin: 0 -4px 0 -8px; } .panel .line.next { min-height: 34px; font-variant-numeric: tabular-nums; } .panel .line.next b { font-weight: 500; } .panel .line.next span { width: 40px; text-align: right; } .panel .line.next .min { color: var(--muted); }
   /* Panels: sound and music. */
   .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
   .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
@@ -308,7 +314,7 @@
     return el('div', { className: 'line' }, el('span', { textContent: l.name }), range, value);
   }), link(t('Windows display settings'), 'ms-settings:display')];
 
-  let month = 0, picked = null; // months away from this one, and the day chosen, in the open calendar
+  let month = 0, picked = null, forecast = false; // months away from this one, and the day chosen, in the open calendar; the weather in detail instead
   function calendar() {
     const box = el('div'), now = new Date(), info = new Intl.Locale(locale()), start = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay ?? 1;
     const move = (by, label, d) => el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => { month += by; draw(); } }, drawing(d));
@@ -325,7 +331,49 @@
     draw();
     return box;
   }
+  // What the sky looks like: its name, the sun or the moon, the cloud, what falls from it.
+  const CLOUD = 'M7 18a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 17 18z', HIGH = 'M7 14.500a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 17 14.500z', BEHIND = 'M9 19a3.500 3.500 0 0 1-.300-7 4.800 4.800 0 0 1 9.200-.800A3.900 3.900 0 0 1 17.500 19z';
+  const SKIES = {
+    sun: () => [t('Sunny'), 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400'],
+    moon: () => [t('Clear night'), 'M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z'],
+    partly: () => [t('Partly cloudy'), 'M4.700 11.300a4 4 0 1 1 6.900-3.800M8 1.500v1M1.500 8h1M3.400 3.400l.700 .700M12.600 3.400l-.700 .700', BEHIND],
+    'partly-night': () => [t('Partly cloudy'), 'M4.300 13.200A5.500 5.500 0 0 1 7 3a4.500 4.500 0 0 0 4 4.800', BEHIND],
+    clouds: () => [t('Cloudy'), '', CLOUD],
+    rain: () => [t('Rain'), '', HIGH, 'M8 18l-1 3M12.500 18l-1 3M17 18l-1 3'],
+    snow: () => [t('Snow'), '', HIGH, 'M7.500 18.500v0M12 18.500v0M16.500 18.500v0M9.700 21.500v0M14.300 21.500v0'],
+    storm: () => [t('Storm'), 'M13 12l-3 5h4l-3 5', 'M8 14.500H7a4 4 0 0 1-.500-8 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 17 14.500h-.500'],
+    fog: () => [t('Fog'), '', 'M3.300 12a4 4 0 0 1 3.200-5.500 5.500 5.500 0 0 1 10.600-1A4.500 4.500 0 0 1 21 12M3 16h14M7 20h14'],
+  };
+  /** The picture of the sky, with its name. An unknown one keeps its room, empty. */
+  function sky(icon) {
+    const [name, light, cloud, falling] = SKIES[icon]?.() ?? [], n = drawing('', 'sky');
+    n.innerHTML = name ? `<title>${name}</title><path class="sun" d="${light}"/><path d="${cloud ?? ''}"/><path class="drop" d="${falling ?? ''}"/>` : '';
+    if (name) { n.removeAttribute('aria-hidden'); n.role = 'img'; n.ariaLabel = name; }
+    return n;
+  }
+  /** Goes to the weather in detail, or back. The keyboard follows. */
+  function turnTo(detail) {
+    forecast = detail; menu.replaceChildren(...PANELS.date(JSON.parse(shown))); menu.scrollTop = detail ? 0 : menu.scrollHeight;
+    menu.classList.add('fresh'); clearTimeout(open.timer); open.timer = setTimeout(() => menu.classList.remove('fresh'), 300);
+    menu.querySelector(detail ? '.back' : '.weather')?.focus({ preventScroll: true }); layout();
+  }
+  const foretold = (weather) => !!weather && weather.hours.length + weather.days.length > 0;
+  function weatherLine(weather) {
+    const inside = [countryFlag(weather.country), el('b', { textContent: weather.city, title: weather.city }), sky(weather.icon), el('small', { textContent: `${weather.degrees} °C` })];
+    return foretold(weather) ? el('button', { className: 'line weather', title: t('Weather of the next hours and days'), onclick: () => turnTo(true) }, ...inside, drawing('M10 6l6 6-6 6', 'chevron')) : el('div', { className: 'line' }, ...inside);
+  }
+  function weatherDetail({ city, country, icon, degrees, hours, days }) {
+    const time = (h) => new Date(2000, 0, 1, h).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }).replace(/^0?(\d+):00(?=\s)/, '$1'), percent = (v) => (v / 100).toLocaleString(locale(), { style: 'percent' });
+    return [el('div', { className: 'line' }, el('button', { className: 'square back', title: t('Back'), ariaLabel: t('Back'), onclick: () => turnTo(false) }, drawing('M14 6l-6 6 6 6')), countryFlag(country), el('b', { textContent: city, title: city })),
+      el('div', { className: 'now' }, sky(icon), el('b', { textContent: `${degrees} °C` }), el('span', { textContent: SKIES[icon]?.()[0] ?? '' })),
+      ...(hours.length ? [el('hr', { className: 'rule' }), el('h3', { textContent: t('Next hours') }), el('div', { className: 'hours' }, ...hours.map((h) => el('div', {}, el('small', { textContent: time(h.hour) }), sky(h.icon), el('b', { textContent: `${h.degrees}°` }),
+        h.rain === null ? '' : el('small', { title: t('Chance of rain: {0}', percent(h.rain)) }, drawing('M12 3C8 9 6 12 6 15a6 6 0 0 0 12 0C18 12 16 9 12 3z'), percent(h.rain)))))] : []),
+      ...(days.length ? [el('hr', { className: 'rule' }), el('h3', { textContent: t('Next days') }), ...days.map((d) => { const name = new Date(d.date + 'T12:00').toLocaleDateString(locale(), { weekday: 'long' });
+        return el('div', { className: 'line next', title: t('From {0} to {1}', `${d.min} °C`, `${d.max} °C`) }, el('b', { textContent: name[0].toUpperCase() + name.slice(1) }), sky(d.icon), el('span', { className: 'min', textContent: `${d.min}°` }), el('span', { textContent: `${d.max}°` })); })] : []),
+      el('hr', { className: 'rule' }), el('small', { textContent: t('Weather from open-meteo.com') })];
+  }
   PANELS.date = ({ tray, allowed, notices, weather }) => {
+    if (forecast &&= foretold(weather)) return weatherDetail(weather);
     const cross = 'M6 6l12 12M18 6L6 18', clear = (id) => again(invoke('clear_notices', { id }));
     return [el('div', { className: 'line' }, el('h2', { textContent: t('Running in the background') }), el('button', { className: 'square', title: t('Show the icons of Windows'), ariaLabel: t('Show the icons of Windows'), onclick: () => act('tray') }, drawing('M6 15l6-6 6 6'))), el('div', { className: 'tray', role: 'group', ariaLabel: t('Running in the background') }, ...tray.map((a) => { const tell = (action) => { close(); invoke('act', { key: a.key, action }).catch(console.error); }; return el('button', { title: `${a.name}\n${t('Right click: its menu')}`, ariaLabel: a.name, onclick: () => tell('show'), oncontextmenu: (e) => { e.preventDefault(); tell('menu'); } }, lazyIcon(a.key)); })), el('hr', { className: 'rule' }),
       el('div', { className: 'line' }, el('h2', { textContent: t('Notifications') }), ...(notices.length ? [el('button', { textContent: t('Clear all'), onclick: () => clear() })] : [])),
@@ -333,7 +381,7 @@
         return el('div', { className: 'note' }, el('button', { className: 'open', title: [n.title, n.text].join('\n'), onclick: () => { clear(n.id); launch(n.key); } }, lazyIcon(n.key), el('div', {}, el('b', { textContent: n.title || n.app }), el('span', { textContent: n.text || n.app }))), el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => clear(n.id) }, drawing(cross))); })),
       ...(allowed ? notices.length ? [] : [el('small', { textContent: t('Nothing new') })] : [link(t('Let Icynook read the notifications'), 'ms-settings:privacy-notifications')]),
       el('hr', { className: 'rule' }), calendar(),
-      ...(weather ? [el('hr', { className: 'rule' }), el('div', { className: 'line' }, el('b', { textContent: weather.city }), el('small', { textContent: `${weather.degrees} °C` }))] : [])];
+      ...(weather ? [el('hr', { className: 'rule' }), weatherLine(weather)] : [])];
   };
   // Brightness: the button only shows when a screen accepts it.
   invoke('display').then((l) => { dimmable = !!l.length; if (s) { arrange(); layout(); } }, () => {});
@@ -347,7 +395,7 @@
   // Taking the keyboard blurs the page for an instant: only a lasting loss is a click elsewhere.
   addEventListener('blur', () => setTimeout(() => { if (typed(opened) && !document.hasFocus()) close(); }, 150));
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') { if (opened === 'date' && forecast) turnTo(false); else close(); }
     else if (opened === 'start' && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); PANELS.search.first = e.key; open('search'); } // typing searches
   });
   /** The same picture as long as the track is the same: no flicker. */
@@ -365,7 +413,7 @@
     if (!LIVE.includes(id)) return;
     const data = await invoke(id).catch(console.error), sign = JSON.stringify(data);
     if (opened !== id || id === 'net' && (joining.typing || joining.busy)) return;
-    if (data !== undefined && sign !== shown && !menu.querySelector(':active')) { shown = sign; const top = menu.scrollTop; menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = top; layout(); }
+    if (data !== undefined && sign !== shown && !menu.querySelector(':active')) { shown = sign; const top = menu.scrollTop, held = ['.weather', '.back'].find((q) => menu.querySelector(q + ':focus')); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = top; if (held) menu.querySelector(held)?.focus({ preventScroll: true }); layout(); }
     clearTimeout(feeding); feeding = setTimeout(() => feed(id), 1000);
   }
 
@@ -375,7 +423,7 @@
     if (asked !== id) return;
     const fresh = !drawn;
     if (joining.typing && !TYPED.includes(id)) invoke('keyboard', { on: false }).catch(console.error);
-    month = 0; picked = null; joining = {};
+    month = 0; picked = null; forecast = false; joining = {};
     if (opened) button(opened).ariaExpanded = false;
     clearTimeout(feeding);
     if (TYPED.includes(id)) invoke('keyboard', { on: true }).catch(console.error); else if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);

@@ -10,5 +10,6 @@ menu button { display: flex; justify-content: space-between; align-items: center
 menu button:hover { background: var(--accent); color: var(--on-accent); }
 menu small { font-size: 12px; opacity: .75; }
 menu hr { margin: 6px 12px; border: 0; border-top: 1px solid var(--line); }
+.flag { flex: none; width: 21px; height: 14px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); }
 .still * { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

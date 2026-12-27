@@ -357,5 +357,17 @@ LOCALES.fr = {
   "Could not connect": "Connexion impossible",
   "Could not connect. Is the password right?": "Connexion impossible. Le mot de passe est-il le bon ?",
   "This network is out of reach": "Ce réseau est hors de portée",
-  "A Wi-Fi password has 8 to 63 characters": "Un mot de passe Wi-Fi a entre 8 et 63 caractères"
+  "A Wi-Fi password has 8 to 63 characters": "Un mot de passe Wi-Fi a entre 8 et 63 caractères",
+  "Clear night": "Nuit claire",
+  "Partly cloudy": "Éclaircies",
+  "Cloudy": "Nuageux",
+  "Fog": "Brouillard",
+  "Storm": "Orage",
+  "Weather of the next hours and days": "Météo des prochaines heures et des prochains jours",
+  "Next hours": "Prochaines heures",
+  "Next days": "Prochains jours",
+  "Chance of rain: {0}": "Risque de pluie : {0}",
+  "From {0} to {1}": "De {0} à {1}",
+  "Back": "Retour",
+  "Weather from open-meteo.com": "Météo d’open-meteo.com"
 };

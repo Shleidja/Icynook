@@ -1,5 +1,10 @@
 # Nouveautés
 
+## 0.12.0 — 27 décembre 2026
+
+- **Un onglet Éléments plus simple** : le dessin de l’écran est le réglage. Clique sur une chose pour ses styles et pour la retirer, glisse-la pour la déplacer, « + » pour ajouter. Plus de boîte « Masqué », de fiche sous le dessin ni de ligne à déplier.
+- **Le raccourci de la recherche** est maintenant dans Général, avec l’autre.
+
 ## 0.11.1 — 27 décembre 2026
 
 - **Plus d’Explorateur en double dans les réglages** : masqué, il ne s’affiche plus sur le dessin du dock.

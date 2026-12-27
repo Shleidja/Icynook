@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 — 27 December 2026
+
+- **A simpler Elements tab**: the drawing of the screen is the setting. Click something for its looks and to remove it, drag to move it, "+" to add. No more "Hidden" box, panel under the drawing or line to unfold.
+- **The search shortcut** is now under General, next to the other one.
+
 ## 0.11.1 — 27 December 2026
 
 - **No more second File Explorer in the settings**: hidden, it no longer shows on the drawing of the dock.

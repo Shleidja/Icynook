@@ -61,9 +61,12 @@
   .grid button.target { box-shadow: inset 3px 0 0 var(--mark) !important; }
   .grid canvas { width: 44px; height: 44px; } .grid svg { width: 60px; height: 60px; } .grid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* The elements of the bar, on a larger one. */
-  .sheet { align-self: stretch; } .sheet:empty { display: none; } .sheet h2 { margin: 4px 0; font-size: 14px; } .sheet .says { margin: 0 0 8px; } .plain button[aria-pressed=true] { background: var(--selected); }
+  .bubble { position: absolute; z-index: 3; width: max-content; max-width: 100%; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 1px var(--rim), 0 16px 40px rgba(8,12,28,.35); animation: enter .2s cubic-bezier(.2,.8,.3,1); }
+  .bubble[hidden], .palette[hidden] { display: none; } .bubble > b { padding: 0 4px; font-weight: 600; } .bubble > small { max-width: 280px; padding: 0 4px; font-size: 13px; line-height: 18px; color: var(--muted); }
+  .bubble > div { display: flex; align-items: center; gap: 12px; } .bubble .remove { height: 30px; margin-left: auto; padding: 0 10px; border-radius: 8px; font-weight: 600; font-size: 13px; } .bubble .remove:hover { background: var(--hover); }
+  .plain button[aria-pressed=true] { background: var(--selected); }
   .chip[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--mark); } .chip canvas { width: 24px; height: 24px; } .chip .face { width: 24px; height: 24px; } .chip .face svg { width: 24px; height: 24px; } .chip .rule { width: 2px; height: 20px; border-radius: 1px; background: var(--off); } [data-zone=dock] .chip { min-width: 26px; padding: 0 2px; } [data-zone=dock] .pane { flex-wrap: wrap; } .side [data-zone=dock] .pane { flex-wrap: nowrap; }
-  .board { flex-direction: column; align-items: stretch; gap: 12px; padding: 10px 0 14px; } .board > div:empty { display: none; }
+  .board { flex-direction: column; align-items: stretch; gap: 12px; padding: 10px 0 14px; } .stage { position: relative; display: flex; flex-direction: column; }
   .scene { flex: none; min-height: 216px; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-radius: 12px; background: #7b92ba; box-shadow: inset 0 0 0 1px var(--line); } .dark .scene { background: #4a5a80; }
   .strip { display: flex; align-items: end; justify-content: center; gap: 6px; } .strip.start { justify-content: start; } .strip.end { justify-content: end; } .strip.high { align-items: start; } .strip.bottom, .strip.top { justify-content: space-between; } .strip.middle { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; } .middle > div:not(.zone) { display: flex; gap: 12px; } .middle > :last-child { justify-content: end; }
   .strip.top { display: grid; grid-template-columns: 1fr auto 1fr; } .strip.top > :first-child { justify-self: start; } .strip.top > :last-child { justify-self: end; }
@@ -75,17 +78,25 @@
   [data-zone=desktop] { align-self: center; } [data-zone=panel] { align-self: end; } [data-zone=panel].high { align-self: start; } :is([data-zone=desktop], [data-zone=panel]) .pane { justify-content: center; } .side { align-self: center; } .side.start { align-self: start; } .side.end { align-self: end; } .side .pane { width: 44px; flex-direction: column; align-self: center; }
    .pane .name { width: 44px; height: 6px; margin: 0 6px; border-radius: 3px; background: var(--off); opacity: .55; }
   .chip { position: relative; flex: none; min-width: 32px; height: 32px; padding: 0 7px; display: flex; align-items: center; gap: 8px; border-radius: 9px; cursor: grab; } .chip:hover { background: var(--hover); } .chip svg { width: 18px; height: 18px; }
-  .scene .chip .hint { position: absolute; z-index: 1; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 8px; border-radius: 7px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(8,10,24,.3); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; } .scene .chip:is(:hover, :focus-visible) .hint { opacity: 1; } .moving .chip .hint { opacity: 0 !important; } .moving .shelf .chip .hint { opacity: 1 !important; }
+  .scene .chip .hint { position: absolute; z-index: 1; bottom: calc(100% + 6px); left: 50%; translate: -50%; padding: 4px 8px; border-radius: 7px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 4px 12px rgba(8,10,24,.3); font-size: 12px; line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; } .scene .chip:is(:hover, :focus-visible) .hint { opacity: 1; } .moving .chip .hint { opacity: 0 !important; }
   .high .chip .hint { bottom: auto; top: calc(100% + 6px); } .scene :is([data-zone=right], [data-zone=panel]) .chip .hint { left: auto; right: 0; translate: none; } .scene [data-zone=left] .chip .hint { left: 0; translate: none; }
-  .shelf { flex-direction: row; align-items: center; gap: 12px; } .zone.shelf > small { margin: 0 !important; color: var(--muted) !important; } .shelf .pane { flex: 1; flex-wrap: wrap; background: var(--well); }
-  /* An element looks in the drawing as on the screen, with its name under it. */
-  .chip.tagged { flex-direction: column; justify-content: center; gap: 1px; height: auto; min-height: 40px; padding: 3px; } .chip .tag { font-size: 10px; line-height: 12px; white-space: nowrap; color: var(--muted); }
+  /* An element looks in the drawing as on the screen. */
   .scene :is(.pane) { flex-wrap: wrap; } .scene .side .pane { flex-wrap: nowrap; }
   .mini { display: flex; align-items: center; gap: 5px; height: 24px; box-sizing: border-box; padding: 0 6px; border-radius: 7px; background: var(--well); font-size: 10px; line-height: 11px; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
   .mini.cover { width: 24px; padding: 0; justify-content: center; background: var(--accent); color: var(--on-accent); } .mini.song { padding-left: 2px; } .mini.song > .cover { width: 20px; height: 20px; border-radius: 5px; } .mini.cover svg { width: 14px; height: 14px; }
-  .mini strong { display: block; font-weight: 600; } .mini { flex: none; } .shelf .chip .tag { display: none; } .shelf .chip.tagged { flex-direction: row; gap: 6px; padding: 0 7px; } .mini.field { min-width: 78px; color: var(--muted); } .mini.field svg { width: 13px; height: 13px; }
+  .mini strong { display: block; font-weight: 600; } .mini { flex: none; } .mini.field { min-width: 78px; color: var(--muted); } .mini.field svg { width: 13px; height: 13px; }
   .choice button.styled { height: auto; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 5px; padding-block: 7px; } .choice button.styled > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; }
-  .like { display: flex; justify-content: end; gap: 8px; }
+  .like { display: flex; justify-content: end; gap: 8px; } .like:empty { display: none; }
+  /* At rest the drawing shows what is on the screen, no more: places and their names come while something moves. */
+  .stage .zone > small { opacity: 0; } .moving .zone > small, .stage [data-zone=panel]:has(.chip) > small { opacity: 1; }
+  .stage:not(.moving) .zone:is([data-zone=desktop], [data-zone=panel]):not(:has(.chip)) { visibility: hidden; }
+  /* A dock alone on its line has the room to be drawn larger. */
+  .strip > [data-zone=dock]:only-child .chip { min-width: 38px; height: 38px; } .strip > [data-zone=dock]:only-child :is(.chip canvas, .chip .face, .chip .face svg) { width: 30px; height: 30px; } .strip > [data-zone=dock]:only-child .chip > svg { width: 22px; height: 22px; }
+  .scene .chip[aria-pressed=true] .hint { display: none; }
+  .strip > [data-zone=dock]:only-child .plus { width: 38px; height: 38px; }
+  .plus { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1.5px dashed var(--off); } .plus:hover, .plus[aria-expanded=true], .plus.over { background: var(--selected); } .plus svg { width: 18px; height: 18px; }
+  .palette { padding: 12px; border-radius: 12px; background: var(--well); } .palette .text { width: 100%; } .palette .grid { padding: 10px 0 0; max-height: 220px; overflow-y: auto; } .palette .grid .face, .palette .grid .face svg { width: 44px; height: 44px; } .palette .grid > button > svg { width: 44px; height: 44px; padding: 10px; box-sizing: border-box; } .palette .says { margin: 10px 0 0; font-size: 13px; }
+  .palette .row { margin-top: 8px; }
   .moving .zone { opacity: .45; } .moving .zone.can { opacity: 1; } .moving .can .pane { outline: 2px dashed var(--mark); outline-offset: -2px; } .zone.over .pane { background: var(--selected); } .chip.next { box-shadow: -3px 0 0 -1px var(--mark); }
   .range { margin: 16px 0 10px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Pictures of the layouts and of the presets. */
@@ -263,10 +274,8 @@
     return list;
   }
 
-  let selected = null; // the element whose choices show under the drawing
+  let selected = null, adding = false; // what has its choices open above the drawing, and whether the list of what to add is open
   let undo = null; // how a screen was before it was made like another one
-  // Under each element of the drawing, a name short enough to fit.
-  const TAGS = { icy: () => 'Icy', search: () => t('Search'), music: () => t('Music'), background: () => t('Tray'), net: () => t('Network'), display: () => t('Brightness'), sound: () => t('Sound'), date: () => t('Date') };
   const note = () => drawing(ELEMENTS.music[1]);
   const coverBox = () => el('span', { className: 'mini cover' }, note());
   /** How an element looks on the screen with these styles, when a symbol does not say it. */
@@ -277,11 +286,16 @@
   };
   /** A vertical dock keeps squares. */
   const squares = (c, spot) => spot === 'dock' && ['left', 'right'].includes(c.position);
-  /** The screen as it is, with everything on it: dragged, or chosen then set up underneath. */
+  addEventListener('pointerdown', (e) => { if (selected && !e.target.closest('.bubble, .chip')) { selected = null; follow_(); } });
+  /** The screen as it is, and it is the setting: drag to move, click for the choices, "+" to add. */
   function board() {
-    const scene = el('div', { className: 'scene' }), shelf = el('div'), sheet = el('div', { className: 'sheet' });
-    const n = row(t('What shows, and where'), () => t('Drag it where you want it, or click it for its choices'));
-    n.classList.add('board'); n.append(scene, shelf, sheet);
+    const scene = el('div', { className: 'scene' }), bubble = el('div', { className: 'bubble', hidden: true, role: 'group' }), stage = el('div', { className: 'stage' }, scene, bubble);
+    const seek = el('input', { type: 'search', className: 'text', placeholder: t('Search'), ariaLabel: t('Search'), oninput: () => offers() }), offered = el('div', { className: 'grid' });
+    const palette = el('div', { className: 'palette', hidden: true, role: 'group', ariaLabel: t('Add') }, seek, offered, el('p', { className: 'says', textContent: t('For another application: open it, right-click its icon, then choose Keep in the dock.') }),
+      ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []), takeOver());
+    const n = row(t('What shows, and where'), () => t('Click something for its choices, drag it to move it, + to add'));
+    n.classList.add('board'); n.append(stage, palette);
+    n.onkeydown = (e) => { if (e.key !== 'Escape' || !selected && !adding) return; e.preventDefault(); selected = null; adding = false; follow_(); };
     const known = (key) => s.candidates.find((c) => c.key === key);
     const nameOf = (key) => key === LINE ? t('Line of the dock') : isElement(key) ? ELEMENTS[key][0]() : known(key)?.name ?? key;
 
@@ -308,7 +322,6 @@
       } else if (key !== LINE && from !== to) {
         const field = key === EXPLORER ? 'explorer' : key === TRASH ? 'trash' : known(key)?.kind === 'folder' ? 'folders' : 'pins';
         next = { ...c, [field]: Array.isArray(c[field]) ? [...c[field].filter((k) => k !== key), ...(to === 'dock' ? [key] : [])] : to === 'dock' };
-        if (to === 'hidden') dropped.add(key);
         await keep(key, to === 'dock');
       }
       if (to !== 'dock' || before === undefined) return;
@@ -343,7 +356,7 @@
         ...s.screens.filter((x) => x.id !== screen_).map((x) => button(t('Same as {0}', x.name), () => makeLike(x.id)))];
     };
     const others = el('div', { className: 'like' });
-    n.insertBefore(others, scene);
+    n.insertBefore(others, stage);
 
     let held = null, seen = '';
     const picture = (key) => {
@@ -363,12 +376,17 @@
     };
     const chip = (key) => {
       const name = nameOf(key), spot = spotOf(dock(), key);
-      const tag = TAGS[key]?.();
-      const b = el('button', { className: 'chip' + (tag ? ' tagged' : ''), draggable: true, ariaLabel: `${name}, ${PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; follow_(); } }, picture(key), tag ? el('span', { className: 'tag', textContent: tag }) : '', el('span', { className: 'hint', textContent: name }));
+      const b = el('button', { className: 'chip', draggable: true, ariaLabel: `${name}, ${PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; adding = false; follow_(); } }, picture(key), el('span', { className: 'hint', textContent: name }));
       b.dataset.key = key;
-      b.onkeydown = (e) => { const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (e.altKey && by) { e.preventDefault(); shift(key, by); } };
-      b.ondragstart = (e) => { held = key; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', name); n.classList.add('moving'); for (const z of n.querySelectorAll('.zone')) z.classList.toggle('can', placesOf(dock(), key).includes(z.dataset.zone)); };
-      b.ondragend = () => { held = null; n.classList.remove('moving'); };
+      // Without a mouse: Alt and left or right for the order, up or down for the place, Delete to remove.
+      b.onkeydown = (e) => {
+        const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key], step = { ArrowUp: -1, ArrowDown: 1 }[e.key], places = placesOf(dock(), key).filter((p) => p !== 'hidden');
+        if (e.altKey && by) { e.preventDefault(); shift(key, by); }
+        else if (e.altKey && step && places.length > 1) { e.preventDefault(); move(key, places[(places.indexOf(spotOf(dock(), key)) + step + places.length) % places.length]); }
+        else if (e.key === 'Delete' && placesOf(dock(), key).includes('hidden')) { e.preventDefault(); take(key); }
+      };
+      b.ondragstart = (e) => { held = key; selected = null; bubble.hidden = true; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', name); n.classList.add('moving'); for (const z of n.querySelectorAll('.zone')) z.classList.toggle('can', placesOf(dock(), key).includes(z.dataset.zone)); plus(); };
+      b.ondragend = () => { held = null; n.classList.remove('moving'); plus(); };
       return b;
     };
     /** What a place holds, in order. */
@@ -390,29 +408,54 @@
     };
     const strip = (className, ...zones) => el('div', { className: 'strip ' + className }, ...zones);
 
+    const take = (key) => { selected = null; bubble.hidden = true; move(key, 'hidden').then(follow_); follow_(); };
+    /** The "+" at the end of the dock. While something is dragged, it is where to drop it to remove it. */
+    const adder = el('button', { className: 'plus', onclick: () => { adding = !adding; selected = null; follow_(); if (adding) { seek.focus({ preventScroll: true }); palette.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); } } });
+    const plus = () => { const out = held && placesOf(dock(), held).includes('hidden'); adder.replaceChildren(drawing(out ? 'M7 7l10 10M17 7L7 17' : 'M12 6v12M6 12h12')); adder.title = adder.ariaLabel = out ? t('Remove') : t('Add'); adder.ariaExpanded = adding; adder.classList.remove('over'); };
+    adder.ondragover = (e) => { e.stopPropagation(); if (held && placesOf(dock(), held).includes('hidden')) { e.preventDefault(); adder.classList.add('over'); } };
+    adder.ondragleave = () => adder.classList.remove('over');
+    adder.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); if (held) take(held); };
+
+    /** What is not on this screen. */
+    const away = () => { const c = dock(); return [...Object.keys(ELEMENTS).filter((k) => placesOf(c, k).length > 1 && spotOf(c, k) === 'hidden'), ...(c.dock ? [...(c.explorer ? [] : [EXPLORER]), ...(c.trash ? [] : [TRASH]), ...s.candidates.filter((x) => (x.kind === 'app' || x.kind === 'folder') && !keeps(c, x.key)).sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, language)).map((x) => x.key)] : [])]; };
+    /** Into the dock if it may, under the date for the applications in the background, else next to the clock. */
+    const home = (key) => { const places = placesOf(dock(), key); return (key === 'background' ? ['panel'] : []).concat('dock', 'right', 'desktop').find((p) => places.includes(p)); };
+    const plain = (x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    function offers() {
+      const tile = (key, name, face, onclick) => { const b = el('button', { title: name, onclick }, face, el('span', { textContent: name })); if (key) b.dataset.key = key; return b; };
+      const found = away().filter((k) => plain(nameOf(k)).includes(plain(seek.value.trim())));
+      const face = (key) => isElement(key) && key !== 'icy' ? drawing(ELEMENTS[key][1]) : picture(key);
+      offered.replaceChildren(...found.map((key) => tile(key, nameOf(key), face(key), () => move(key, home(key)).then(follow_))),
+        ...(dock().dock ? [tile('', t('Other folder…'), drawing('M4 7.500a2 2 0 0 1 2-2h3.500l2 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 11v5M9.500 13.500h5'), () => run('add_folder', { screens: same_() }))] : []));
+    }
+
     /** A few buttons, the current one pressed. */
-    const pick = (title, options, now, write) => { const group = el('div', { className: 'choice plain', role: 'group' }, ...options.map(([v, label, look]) => el('button', { className: look ? 'styled' : '', ariaPressed: v === now, onclick: () => write(v) }, ...(look ? [look, el('span', { textContent: label })] : [label])))); oneStop([...group.children]); return row(title, '', group); };
-    /** Under the drawing: where the chosen element is, how it looks, and its place among its neighbours. */
+    const pick = (title, options, now, write) => { const group = el('div', { className: 'choice plain', role: 'group', ariaLabel: title }, ...options.map(([v, label, look]) => el('button', { className: look ? 'styled' : '', ariaPressed: v === now, onclick: () => write(v) }, ...(look ? [look, el('span', { textContent: label })] : [label])))); oneStop([...group.children]); return group; };
+    /** Above the chosen element: how it looks, and the way to remove it. */
     function setUp(key) {
-      const c = dock(), spot = spotOf(c, key), places = placesOf(c, key), list = spot === 'hidden' || spot === 'desktop' || spot === 'panel' ? [] : group(spot), i = list.indexOf(key), inBar = ['left', 'center', 'right'].includes(spot);
+      const c = dock(), spot = spotOf(c, key), inBar = ['left', 'center', 'right'].includes(spot);
       const about = isElement(key) ? ELEMENTS[key][2]?.() : key === EXPLORER ? t('Without its icon, it still shows while one of its windows is open') : '';
       const style = (values) => setDock(values);
-      const rows = [
-        places.length > 1 && pick(t('Place'), places.map((p) => [p, PLACES[p]()]), spot, (p) => move(key, p)),
-        key === 'search' && (inBar || spot === 'desktop' || spot === 'dock') && !squares(c, spot) && pick(t('Style'), [[false, t('Magnifying glass'), LOOKS.search({ search_field: false })], [true, t('Field'), LOOKS.search({ search_field: true })]], c.search_field, (search_field) => style({ search_field })),
-        key === 'search' && pick(t('Search shortcut'), [['alt', t('Alt+Space')], ['ctrl', t('Ctrl+Space')], ['none', t('None')]], s.search_key, (search_key) => set({ search_key })),
+      const looks = [
+        key === 'search' && !squares(c, spot) && pick(t('Style'), [[false, t('Magnifying glass'), LOOKS.search({ search_field: false })], [true, t('Field'), LOOKS.search({ search_field: true })]], c.search_field, (search_field) => style({ search_field })),
         key === 'music' && (inBar || spot === 'dock') && pick(t('Style'), [['note', t('Symbol'), note()], ['cover', t('Cover'), coverBox()], ...(squares(c, spot) ? [] : [['title', t('Cover and title'), LOOKS.music({ cover: true, music_text: true })]])], !c.cover ? 'note' : c.music_text && !squares(c, spot) ? 'title' : 'cover', (v) => style(v === 'title' ? { cover: true, music_text: true } : { cover: v === 'cover', music_text: false })),
-        key === 'date' && spot !== 'hidden' && pick(t('Style'), [[false, t('Time')], [true, t('Time and date')]], c.date_full, (date_full) => style({ date_full })),
-        list.length > 1 && i >= 0 && row(t('Order'), '', el('div', { className: 'slider' }, ...[[-1, t('Earlier'), i > 0], [1, t('Later'), i < list.length - 1]].map(([by, textContent, can]) => el('button', { className: 'button quiet', textContent, disabled: !can, onclick: () => shift(key, by) })))),
+        key === 'date' && pick(t('Style'), [[false, t('Time')], [true, t('Time and date')]], c.date_full, (date_full) => style({ date_full })),
       ].filter(Boolean);
-      for (const r of rows) { const small = r.querySelector('small'); small.hidden = true; }
-      return [el('h2', { textContent: nameOf(key) }), ...(about ? [el('p', { className: 'says', textContent: about })] : []), ...rows];
+      const remove = placesOf(c, key).includes('hidden') && el('button', { className: 'remove', textContent: t('Remove'), onclick: () => take(key) });
+      bubble.ariaLabel = nameOf(key);
+      return [el('b', { textContent: nameOf(key) }), ...(about ? [el('small', { textContent: about })] : []), ...(looks.length || remove ? [el('div', {}, ...looks, ...(remove ? [remove] : []))] : [])];
+    }
+    /** Over the element it belongs to, or under it near the top of the drawing. */
+    function place(chip) {
+      const box = stage.getBoundingClientRect(), r = chip.getBoundingClientRect(), w = bubble.offsetWidth, h = bubble.offsetHeight;
+      bubble.style.left = `${Math.max(0, Math.min(box.width - w, r.left + r.width / 2 - box.left - w / 2))}px`;
+      bubble.style.top = `${r.top - box.top > box.height / 2 ? r.top - box.top - h - 8 : r.bottom - box.top + 8}px`;
     }
 
     follow(() => {
-      const c = dock(), icy = icyNow(s.look.icy), away = () => [...Object.keys(ELEMENTS).filter((k) => placesOf(c, k).length > 1 && spotOf(c, k) === 'hidden'), ...[...(c.explorer ? [] : [EXPLORER]), ...(c.trash ? [] : [TRASH]), ...[...dropped].filter((k) => !keeps(c, k) && k !== EXPLORER && k !== TRASH)].filter(() => c.dock)];
+      const c = dock(), icy = icyNow(s.look.icy);
       const names = s.candidates.map((x) => x.key + x.name);
-      const sign = JSON.stringify([c.bar, c.edge, c.dock, c.position, c.align, c.floating, c.app_name, c.icy, dockKeys(c), Object.keys(ELEMENTS).map((k) => spotOf(c, k)), away(), selected, c.search_field, c.cover, c.music_text, c.date_full, c.order, s.search_key, icy, names, screen_, undo?.id]);
+      const sign = JSON.stringify([c.bar, c.edge, c.dock, c.position, c.align, c.floating, c.app_name, c.icy, dockKeys(c), Object.keys(ELEMENTS).map((k) => spotOf(c, k)), away(), selected, adding, c.search_field, c.cover, c.music_text, c.date_full, c.order, icy, names, screen_, undo?.id]);
       if (sign === seen) return;
       const at = (key) => [...n.querySelectorAll('.chip')].find((b) => b.dataset.key === key), before = seen && !still.matches ? new Map([...n.querySelectorAll('.chip')].map((b) => [b.dataset.key, b.getBoundingClientRect()])) : new Map(), focus = n.contains(document.activeElement) && document.activeElement.dataset.key;
       seen = sign;
@@ -425,19 +468,18 @@
       const high = [top && bar, up && beside && bar, up && alone].filter(Boolean); for (const l of high) l.classList.add('high');
       if (panel && (top || up && beside)) panel.classList.add('high');
       scene.replaceChildren(...high, desk, ...[!up && alone, !high.includes(bar) && bar].filter(Boolean));
-      const gone = away(), off = el('div', { className: 'zone shelf', role: 'group', ariaLabel: PLACES.hidden() }, el('small', { textContent: PLACES.hidden() }), el('div', { className: 'pane' }, ...gone.map(chip), ...(gone.length ? [] : [el('i', { className: 'nothing', textContent: t('Drop here what you do not need') })])));
-      off.dataset.zone = 'hidden';
-      off.ondragover = (e) => { if (held && placesOf(dock(), held).includes('hidden')) { e.preventDefault(); off.classList.add('over'); } };
-      off.ondragleave = (e) => { if (!off.contains(e.relatedTarget)) off.classList.remove('over'); };
-      off.ondrop = (e) => { e.preventDefault(); off.classList.remove('over'); if (held) move(held, 'hidden'); };
-      shelf.replaceChildren(off);
+      plus(); (middle ?? ends.at(-1))?.querySelector('.pane').append(adder);
       others.replaceChildren(...like());
-      sheet.replaceChildren(...(selected && (isElement(selected) || selected === LINE || known(selected)) ? setUp(selected) : []));
+      const within = bubble.contains(document.activeElement);
+      palette.hidden = !adding; if (adding) offers();
+      const chosen = selected && [...scene.querySelectorAll('.chip')].find((b) => b.dataset.key === selected);
+      bubble.hidden = !chosen;
+      if (chosen) { bubble.replaceChildren(...setUp(selected)); if (chosen.isConnected && stage.isConnected) place(chosen); if (within) bubble.querySelector('[aria-pressed=true], button')?.focus({ preventScroll: true }); }
       if (focus) at(focus)?.focus();
       for (const [key, was] of before) { const b = at(key), now = b?.getBoundingClientRect(), x = was.left - now?.left, y = was.top - now?.top; if (x || y) b.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: motion === 'fast' ? 140 : 280, easing: 'cubic-bezier(.3,1.2,.5,1)' }); }
     });
     // The search finds each element by its name, and shows it on the drawing.
-    const WORDS = { search: () => [t('Search shortcut'), t('Magnifying glass'), t('Field')], music: () => [t('Cover'), t('Cover and title')], date: () => [t('Time and date')] };
+    const WORDS = { search: () => [t('Magnifying glass'), t('Field')], music: () => [t('Cover'), t('Cover and title')], date: () => [t('Time and date')] };
     n.parts = () => Object.entries(ELEMENTS).map(([part, [name]]) => { const c = dock(), list = placesOf(c, part); return { part, name: name(), help: PLACES[spotOf(c, part)](), words: [...list.flatMap((p) => [p, PLACES[p]()]), ...(WORDS[part]?.() ?? [])] }; });
     return n;
   }
@@ -671,15 +713,7 @@
           choice(t('Window previews'), t('When hovering an icon'), [['always', t('Always')], ['several', t('Several windows')], ['never', t('Never')]], () => dock().previews, (previews) => setDock({ previews })),
           ...(s.screens.length > 1 ? [choice(t('Open applications'), t('The ones each dock shows'), [[false, t('On its screen')], [true, t('All')]], () => s.all_windows, (all_windows) => set({ all_windows }))] : []))];
     }],
-    elements: [() => t('Elements'), true, () => [
-      board(),
-      fold('add', t('Add or remove'), t('Applications and folders of the dock'),
-        ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []),
-        varies(row(t('Applications'), t('Drag to reorder (keyboard: Alt and arrow keys), click to remove')), () => dock().pins),
-        keepGrid('app', 'pins', 'set_pins', 'keys'),
-        takeOver(),
-        varies(row(t('Folders'), t('Drag to reorder, click to remove')), () => dock().folders),
-        keepGrid('folder', 'folders', 'set_folders', 'list'))]],
+    elements: [() => t('Elements'), true, () => [board()]],
     look: [() => t('Appearance'), null, () => {
       const several = s.screens.length > 1;
       const glass = when(() => s.look.material === 'glass', slider(t('Glass opacity'), 'opacity', 10, 90, '%'), t('Only with the glass background'));
@@ -730,6 +764,7 @@
         toggle(t('Desktop icons'), t('Hidden, they come back with Windows'), () => s.desktop_icons, (desktop_icons) => set({ desktop_icons })),
         languages(),
         ...updates(),
+        choice(t('Search shortcut'), '', [['alt', t('Alt+Space')], ['ctrl', t('Ctrl+Space')], ['none', t('None')]], () => s.search_key, (search_key) => set({ search_key })),
         choice(t('Emergency shortcut'), () => {
           const keys = (letter) => t('Ctrl+Alt+Shift+M').replace(/M$/, letter), says = t('{0} brings Windows back, even if the dock no longer responds', keys(s.emergency_key));
           return s.look.emergency === s.emergency_key ? says : says + '. ' + t('Now {0}: a new one is taken at the next start of Icynook, if it is free.', keys(s.look.emergency));
@@ -769,7 +804,7 @@
   }
 
   // Other words people look for, by the English title.
-  const ALSO = { Dock: 'position top bottom haut bas masquer screen écran', 'Its place along the edge': 'left right centre align gauche droite centré aligner bord', 'Dock on a side': 'left right vertical gauche droite côté', 'What shows, and where': 'move drag order déplacer placer ordre corbeille explorateur trash explorer', 'Background applications': 'tray icons notification area système zone de notification', 'Start menu of Icynook': 'démarrer windows key touche', 'Pinned in the start menu': 'épinglées démarrer', 'Glass up to a maximised window': 'full width fullscreen bande plein largeur agrandie wallpaper', 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', 'Notification dots': 'badge pastille point rond', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'The bar': 'layout disposition position barre haut', 'Icon size': 'bigger smaller grand petit taille', Language: 'langue english français' };
+  const ALSO = { Dock: 'position top bottom haut bas masquer screen écran', 'Its place along the edge': 'left right centre align gauche droite centré aligner bord', 'Dock on a side': 'left right vertical gauche droite côté', 'What shows, and where': 'move drag order add remove pin folder application déplacer placer ordre ajouter retirer épingler dossier corbeille explorateur trash explorer recherche musique search music', 'Background applications': 'tray icons notification area système zone de notification', 'Start menu of Icynook': 'démarrer windows key touche', 'Pinned in the start menu': 'épinglées démarrer', 'Glass up to a maximised window': 'full width fullscreen bande plein largeur agrandie wallpaper', 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', 'Notification dots': 'badge pastille point rond', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'The bar': 'layout disposition position barre haut', 'Icon size': 'bigger smaller grand petit taille', Language: 'langue english français' };
   /** Every row of every section, read from the rows themselves. */
   function everything() {
     const kept = followers, all = new Map(), english = new Map(Object.entries(LOCALES[language] ?? {}).map(([en, own]) => [own, en]));
@@ -831,6 +866,7 @@
   window.goTo = (id, row) => {
     const [real, part] = ALIASES[id] ?? [id];
     if (!TABS[real]) return;
+    if (tab !== real) { selected = null; adding = false; }
     tab = real; alertBox.textContent = ''; if (finder) finder.value = '';
     if (part) unfolded.add(part);
     if (row?.fold) unfolded.add(row.fold);
@@ -840,6 +876,7 @@
   function reveal() {
     $('main').scrollTop = 0;
     const n = wanted && [...content.querySelectorAll('.row, .tiles')].find((n) => !n.hidden && (wanted.name ? (n.querySelector('b')?.textContent ?? n.ariaLabel) === (wanted.row ?? wanted.name) : n.dataset.fold === wanted.fold));
+    if (n?.closest('.palette') || wanted?.part && tab === 'elements' && spotOf(dock(), wanted.part) === 'hidden') { adding = true; follow_(); }
     const start = wanted?.name ? 'center' : 'start', part = wanted?.part && n?.querySelector(`[data-key=${wanted.part}]`); wanted = null;
     if (!n) return;
     n.scrollIntoView({ block: start }); n.classList.add('found'); setTimeout(() => n.classList.remove('found'), 1800);

@@ -1,5 +1,5 @@
 //! Network and Bluetooth: what is connected, and the switches this computer has.
-use crate::apps;
+use crate::{apps, wifi};
 use serde::Serialize;
 use tauri::AppHandle;
 use windows::{
@@ -11,9 +11,9 @@ use windows::{
 #[derive(Serialize)]
 pub struct Link { name: String, wifi: bool, internet: bool }
 
-/// A missing switch is a radio this computer does not have.
+/// A missing switch is a radio this computer does not have. `hidden`: Windows wants the location allowed before it shows the networks.
 #[derive(Default, Serialize)]
-pub struct Net { links: Vec<Link>, wifi: Option<bool>, bluetooth: Option<bool>, devices: Vec<String> }
+pub struct Net { links: Vec<Link>, wifi: Option<bool>, bluetooth: Option<bool>, devices: Vec<String>, networks: Vec<wifi::Network>, hidden: bool }
 
 fn links() -> Result<Vec<Link>> {
     let mut found: Vec<Link> = vec![];
@@ -47,8 +47,9 @@ pub async fn net() -> Net {
     apps::com();
     let radios = radios().unwrap_or_default();
     let state = |kind| radios.iter().find(|r| r.0 == kind).and_then(|r| r.1.State().ok()).filter(|s| *s != RadioState::Unknown).map(|s| s == RadioState::On);
-    let bluetooth = state(RadioKind::Bluetooth);
-    Net { links: links().unwrap_or_default(), wifi: state(RadioKind::WiFi), devices: if bluetooth == Some(true) { devices().unwrap_or_default() } else { vec![] }, bluetooth }
+    let (wifi, bluetooth) = (state(RadioKind::WiFi), state(RadioKind::Bluetooth));
+    let around = if wifi == Some(true) { wifi::around() } else { None };
+    Net { hidden: around == Some(Err(())), networks: around.and_then(|a| a.ok()).unwrap_or_default(), links: links().unwrap_or_default(), wifi, devices: if bluetooth == Some(true) { devices().unwrap_or_default() } else { vec![] }, bluetooth }
 }
 
 #[tauri::command]
@@ -63,3 +64,10 @@ pub async fn set_radio(app: AppHandle, kind: String, on: bool) -> std::result::R
     };
     run().map_err(|e| e.to_string())
 }
+
+/// Joins a Wi-Fi network. The password goes to Windows, which keeps it; Icynook does not.
+#[tauri::command]
+pub async fn connect(name: String, password: Option<String>) -> std::result::Result<(), String> { wifi::join(&name, password.as_deref()) }
+
+#[tauri::command]
+pub async fn disconnect() { wifi::leave() }

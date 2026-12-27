@@ -19,6 +19,7 @@ mod shell;
 mod status;
 mod update;
 mod weather;
+mod wifi;
 
 use std::{
     io::{self, BufRead, BufReader, Write},
@@ -128,7 +129,7 @@ fn run() {
         .manage(dock::Docks::load())
         .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, dock::reorder, settings::save_preset, settings::delete_preset, bar::bar_action,
             audio::sound, audio::set_sound, audio::use_output, launcher::start, launcher::open_search, launcher::pin_start, launcher::find_files, launcher::open_link, launcher::power, launcher::keyboard,
-            network::net, network::set_radio, display::display, display::set_brightness, notices::date, notices::clear_notices, weather::set_city,
+            network::net, network::set_radio, network::connect, network::disconnect, display::display, display::set_brightness, notices::date, notices::clear_notices, weather::set_city,
             music::music, music::cover, music::music_action,
             settings::set_options, settings::set_pins, settings::highlight, settings::set_folders, settings::add_folder, settings::set_icy,
             settings::toggle_mode, settings::set_startup, update::update, update::release_notes])

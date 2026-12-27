@@ -188,16 +188,25 @@ pub fn peeking() -> Option<HWND> {
     None
 }
 
+/// Signs the keys we send, so that our own listening leaves them alone.
+pub const OURS: usize = 0x1C7;
+
 /// Presses a keyboard shortcut, such as Win+A, then releases everything.
 pub fn press(keys: &[u16]) {
-    let key = |vk: u16, up: bool| {
+    send(&keys.iter().map(|&k| (k, false)).chain(keys.iter().rev().map(|&k| (k, true))).collect::<Vec<_>>());
+}
+
+/// Sends keys one by one: which one, and whether it goes up.
+pub fn send(keys: &[(u16, bool)]) {
+    let key = |&(vk, up): &(u16, bool)| {
         let mut i: INPUT = unsafe { mem::zeroed() };
         i.r#type = INPUT_KEYBOARD;
         i.Anonymous.ki.wVk = vk;
         i.Anonymous.ki.dwFlags = if up { KEYEVENTF_KEYUP } else { 0 };
+        i.Anonymous.ki.dwExtraInfo = OURS;
         i
     };
-    let all: Vec<INPUT> = keys.iter().map(|&k| key(k, false)).chain(keys.iter().rev().map(|&k| key(k, true))).collect();
+    let all: Vec<INPUT> = keys.iter().map(key).collect();
     unsafe { SendInput(all.len() as u32, all.as_ptr(), mem::size_of::<INPUT>() as i32) };
 }
 
@@ -386,6 +395,7 @@ pub fn check_rules() {
     crate::launcher::check_rules();
     crate::display::check_rules();
     crate::weather::check_rules();
+    crate::wifi::check_rules();
     use crate::apps::same_app;
     assert!(same_app(r"C:\Users\x\AppData\Local\Discord\Discord.exe", r"C:\Users\x\AppData\Local\Discord\app-1.0.9\Discord.exe"));
     assert!(same_app(r"C:\Windows\explorer.exe", r"C:\WINDOWS\Explorer.EXE"));

@@ -239,7 +239,7 @@ fn place_widgets(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
         None if !wanted => return Ok(()),
         Some(w) => w,
         None => WebviewWindowBuilder::new(app, &label, WebviewUrl::App("widgets.html".into()))
-            .title("Icynook").decorations(false).transparent(true).shadow(false)
+            .title("").decorations(false).transparent(true).shadow(false)
             .always_on_bottom(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
             .build()?,
     };
@@ -255,7 +255,8 @@ fn settle(app: &AppHandle, s: Surface) -> tauri::Result<()> {
     let win = match app.get_webview_window(s.label) {
         Some(w) => w,
         None => WebviewWindowBuilder::new(app, s.label, WebviewUrl::App(s.page.into()))
-            .title("Icynook").decorations(false).transparent(true).shadow(false)
+            // Without a title, screenshot tools do not offer this mostly invisible window.
+            .title("").decorations(false).transparent(true).shadow(false)
             .always_on_top(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
             .build()?,
     };
@@ -321,7 +322,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     // File Explorer belongs on the right, with the folders.
     let explorer: Vec<&apps::Win> = here.iter().filter(|w| w.exe.eq_ignore_ascii_case(EXPLORER)).copied().collect();
     used.extend(explorer.iter().map(|w| w.hwnd));
-    let mut list: Vec<Item> = cfg.dock(&screen.id).pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(EXPLORER)).map(|p| {
+    let mut list: Vec<Item> = cfg.apps(&screen.id).pins.iter().filter(|p| !p.exe.eq_ignore_ascii_case(EXPLORER)).map(|p| {
         let mine: Vec<isize> = here.iter().filter(|w| apps::same_app(&p.exe, &w.exe)).map(|w| w.hwnd).collect();
         used.extend(mine.iter().copied());
         Item { count: mine.len(), active: mine.contains(&front), windows: mine, ..p.into() }
@@ -349,7 +350,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
         count: explorer.len(), active: explorer.iter().any(|w| w.hwnd == front), windows: explorer.iter().map(|w| w.hwnd).collect(),
         ..Item::place(EXPLORER, i18n::t("File Explorer"), "app")
     });
-    for d in &cfg.dock(&screen.id).folders {
+    for d in &cfg.apps(&screen.id).folders {
         let name = names.entry(d.clone()).or_insert_with(|| apps::folder_name(d)).clone();
         list.push(Item::place(d, name, "folder"));
     }
@@ -482,17 +483,22 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
             else if i.windows.len() == 1 { apps::minimize(i.windows[0]) }
             else { apps::focus(*i.windows.last().unwrap()) }
         }
+        // From the notification icons: the window if there is one, otherwise starting it again brings it back.
+        ("app", "show") => {
+            let open = apps::windows().into_iter().find(|w| apps::stable_exe(&w.exe).eq_ignore_ascii_case(&i.key)).map(|w| w.hwnd);
+            if let Some(h) = open { apps::focus(h) } else { std::thread::spawn(move || if let Err(e) = apps::launch(&i.launch) { warn(format!("{} : {e}", i.name)) }); }
+        }
         (_, "open") | ("app", "new") => {
             std::thread::spawn(move || if let Err(e) = apps::launch(&i.launch) { warn(format!("{} : {e}", i.name)) });
         }
         ("app", "close") => i.windows.iter().for_each(|&h| apps::close(h)),
         ("trash", "empty") => { std::thread::spawn(apps::empty_trash); }
-        ("folder", "remove") => change(&app, move |c, id| c.dock_mut(id).folders.retain(|d| *d != key), &win),
+        ("folder", "remove") => change(&app, move |c, id| c.apps_mut(id).folders.retain(|d| *d != key), &win),
         ("app", "pin") if !i.pinned => {
             let pin = Pin { name: i.name, launch: i.launch, exe: i.key };
-            change(&app, move |c, id| c.dock_mut(id).pins.push(pin), &win)
+            change(&app, move |c, id| c.apps_mut(id).pins.push(pin), &win)
         }
-        ("app", "unpin") => change(&app, move |c, id| c.dock_mut(id).pins.retain(|p| p.exe != key), &win),
+        ("app", "unpin") => change(&app, move |c, id| c.apps_mut(id).pins.retain(|p| p.exe != key), &win),
         _ => return Err("unknown action".into()),
     }
     Ok(())
@@ -502,7 +508,7 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
 #[tauri::command]
 pub fn reorder(app: AppHandle, win: WebviewWindow, keys: Vec<String>) {
     let rank = move |k: &str| keys.iter().position(|o| o == k).unwrap_or(usize::MAX);
-    change(&app, move |c, id| { let d = c.dock_mut(id); d.pins.sort_by_key(|p| rank(&p.exe)); d.folders.sort_by_key(|f| rank(f)) }, &win);
+    change(&app, move |c, id| { let d = c.apps_mut(id); d.pins.sort_by_key(|p| rank(&p.exe)); d.folders.sort_by_key(|f| rank(f)) }, &win);
 }
 
 /// Applications and folders dropped on a dock: they stay there.
@@ -513,7 +519,7 @@ pub fn dropped(app: &AppHandle, label: &str, paths: &[std::path::PathBuf]) {
     let folders: Vec<String> = folders.iter().map(|p| p.to_string_lossy().into_owned()).collect();
     let pins: Vec<Pin> = files.iter().filter_map(|p| apps::pin_of(p)).collect();
     change(app, move |c, id| {
-        let d = c.dock_mut(id);
+        let d = c.apps_mut(id);
         for f in folders { if !d.folders.contains(&f) { d.folders.push(f) } }
         for p in pins { if !d.pins.iter().any(|o| o.exe.eq_ignore_ascii_case(&p.exe)) { d.pins.push(p) } }
         c.sanitize();
@@ -556,8 +562,12 @@ pub fn update(app: &AppHandle, edit: impl FnOnce(&mut Config) -> Result<(), Stri
         let mut s = docks.get();
         let mut next = s.cfg.clone();
         edit(&mut next)?;
-        // When linking, each screen keeps the dock it had: splitting gives it back.
-        if next.linked && !s.cfg.linked { for x in &s.screens { next.keep(&x.id) } }
+        // The applications of the main screen become those of every dock. Each keeps its own for later.
+        if let Some(main) = s.screens.iter().find(|x| (x.rect.0, x.rect.1) == (0, 0)).filter(|_| next.same_apps && !s.cfg.same_apps) {
+            for x in &s.screens { next.keep(&x.id) }
+            let from = s.cfg.dock(&main.id);
+            (next.shared.pins, next.shared.folders) = (from.pins.clone(), from.folders.clone());
+        }
         s.cfg = next;
         (s.cfg.save(), s.cfg.theme)
     };

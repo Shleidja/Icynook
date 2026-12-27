@@ -1,5 +1,20 @@
 # Nouveautés
 
+## 0.7.1 — 27 décembre 2026
+
+Ce qu'une première journée avec la 0.7.0 a montré.
+
+- **La touche Windows ouvre un seul menu** : le menu démarrer de Windows n'apparaît plus derrière celui d'Icynook.
+- **Un dock réglé pour se cacher se cache vraiment**, même quand les réglages sont ouverts. Il revient un instant pour montrer chaque changement.
+- **Tous les écrans, ou un seul** : en haut des réglages, choisis où va un changement. Une valeur différente d'un écran à l'autre est signalée. Avoir les mêmes applications sur tous les docks est maintenant un choix à part.
+- **La recherche dans le dock** : le bouton s'élargit en champ de texte, et les résultats s'ouvrent au-dessus.
+- **Les panneaux restent au-dessus du dock**, dans sa largeur et centrés sur leur bouton.
+- **Wi-Fi** : choisis un réseau, tape son mot de passe et déconnecte-toi, sans passer par Windows.
+- **Notifications** : Tout effacer les efface. Les applications des icônes de notification sont maintenant en haut de ce panneau, à la place d'une flèche dans le dock.
+- **Calendrier** : clique sur un jour pour savoir lequel c'est, et dans combien de temps.
+- **Fond des icônes** : blanc, sombre, couleur principale, ou aucun.
+- **Captures d'écran** : les outils comme ShareX ne proposent plus les fenêtres invisibles du dock.
+
 ## 0.7.0 — 27 décembre 2026
 
 - **Tout ensemble, au centre** : Icy, la recherche, le dock, les icônes et l'heure partagent maintenant un seul morceau de verre. C'est la nouvelle disposition de départ. Une mise à jour garde la tienne : pour changer, ouvre Réglages > Ambiances > Centrée.

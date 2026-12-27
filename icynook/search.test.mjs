@@ -9,3 +9,10 @@ assert.deepEqual(names('desktop git'), ['GitHub Desktop']);
 assert.deepEqual(names(' '), []);
 assert.equal(rank(PAGES, 'clavier', 3, (p) => `${p.name} ${p.also}`).length, 2);
 console.log('search ok');
+
+// The scripts of a page share their names: one declared twice, or a comma missing in the texts, and the page stays blank.
+for (const page of ['bar', 'dock', 'settings', 'widgets']) {
+  const html = fs.readFileSync(new URL(`ui/${page}.html`, import.meta.url), 'utf8');
+  const code = [...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(([, src, text]) => src ? fs.readFileSync(new URL('ui/' + src, import.meta.url), 'utf8') : text);
+  new Function(`(async () => {${code.join('\n;')}\n})`);
+}

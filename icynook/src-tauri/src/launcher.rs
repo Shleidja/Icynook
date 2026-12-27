@@ -20,7 +20,9 @@ use windows::{
 };
 
 #[derive(Clone, Serialize)]
-pub struct Entry { key: String, name: String, #[serde(skip_serializing_if = "String::is_empty")] detail: String }
+pub struct Entry { pub key: String, pub name: String, #[serde(skip_serializing_if = "String::is_empty")] detail: String }
+
+impl Entry { pub fn new(key: String, name: String) -> Self { Self { key, name, detail: String::new() } } }
 
 static KNOWN: Mutex<Option<(Instant, Vec<Entry>)>> = Mutex::new(None);
 fn known() -> std::sync::MutexGuard<'static, Option<(Instant, Vec<Entry>)>> { KNOWN.lock().unwrap_or_else(|e| e.into_inner()) }
@@ -222,12 +224,13 @@ unsafe extern "system" fn on_key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     if code >= 0 {
         let k = unsafe { &*(l.0 as *const KBDLLHOOKSTRUCT) };
         let (down, win) = (matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN), k.vkCode == VK_LWIN.0 as u32 || k.vkCode == VK_RWIN.0 as u32);
-        // Keys sent by programs, ours included, do not count.
-        if !k.flags.contains(LLKHF_INJECTED) {
+        if k.dwExtraInfo != shell::OURS {
             if down { ALONE.store(win, Ordering::Relaxed) }
             else if win && ALONE.swap(false, Ordering::Relaxed) && shell::is_active() {
-                shell::press(&[NOTHING]);
+                // Windows must see the other key before this release: hold it back, and send both in the right order.
+                shell::send(&[(NOTHING, false), (NOTHING, true), (k.vkCode as u16, true)]);
                 let _ = unsafe { PostThreadMessageW(KEYS_THREAD.load(Ordering::Relaxed), START, WPARAM(0), LPARAM(0)) };
+                return LRESULT(1);
             }
         }
     }

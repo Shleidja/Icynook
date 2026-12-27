@@ -7,7 +7,7 @@ use tauri::{
     AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 use windows_sys::Win32::System::Registry::{
-    RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ,
+    RegCloseKey, RegDeleteKeyValueW, RegEnumKeyW, RegGetValueW, RegOpenKeyExW, RegSetKeyValueW, HKEY_CURRENT_USER, KEY_READ, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ,
 };
 
 pub const LABEL: &str = "settings";
@@ -91,13 +91,13 @@ pub fn push(app: &AppHandle) {
             json!({ "id": x.id, "name": x.name(), "main": main, "detail": format!("{} × {}", x.rect.2, x.rect.3) })
         }).collect();
         let docks: Map<String, Value> = s.screens.iter().map(|x| {
-            let d = s.cfg.dock(&x.id);
-            let mut v = json!(d);
-            v["pins"] = d.pins.iter().map(|p| p.exe.as_str()).collect();
+            let (mut v, kept) = (json!(s.cfg.dock(&x.id)), s.cfg.apps(&x.id));
+            v["folders"] = json!(kept.folders);
+            v["pins"] = kept.pins.iter().map(|p| p.exe.as_str()).collect();
             (x.id.clone(), v)
         }).collect();
         let json = json!({
-            "mode": shell::is_active(), "startup": at_startup(), "linked": s.cfg.linked, "all_windows": s.cfg.all_windows,
+            "mode": shell::is_active(), "startup": at_startup(), "same_apps": s.cfg.same_apps, "all_windows": s.cfg.all_windows,
             "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "presets": s.cfg.presets, "update": s.update, "version": app.package_info().version.to_string(),
             "screens": screens, "docks": docks, "candidates": s.items[LABEL],
         }).to_string();
@@ -112,12 +112,17 @@ fn known_screen(app: &AppHandle, id: &str) -> Result<(), String> {
     app.state::<Docks>().get().screens.iter().any(|x| x.id == id).then_some(()).ok_or_else(|| i18n::t("unknown screen"))
 }
 
-/// Changes settings: those of a screen, or of the whole application without `screen`.
+/// Changes settings: those of a screen, of every screen for `*`, or of the whole application without `screen`.
 #[tauri::command]
 pub fn set_options(app: AppHandle, screen: Option<String>, values: Map<String, Value>) -> Result<(), String> {
-    if let Some(id) = &screen { known_screen(&app, id)? }
+    let every: Vec<String> = app.state::<Docks>().get().screens.iter().map(|x| x.id.clone()).collect();
+    if let Some(id) = screen.as_ref().filter(|s| *s != "*") { known_screen(&app, id)? }
     dock::update(&app, |c| {
         match &screen {
+            Some(id) if id == "*" => {
+                for x in &every { c.keep(x) }
+                for d in c.all_mut() { *d = config::patched(d, &values)?; d.sanitize() }
+            }
             Some(id) => { let d = c.dock_mut(id); *d = config::patched(d, &values)?; d.sanitize() }
             None => { *c = config::patched(c, &values)?; c.sanitize() }
         }
@@ -131,16 +136,16 @@ pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(),
     known_screen(&app, &screen)?;
     let known = app.state::<Docks>().get().known.clone();
     let pins = keys.iter().map(|c| known.iter().find(|p| p.exe == *c).cloned()).collect::<Option<Vec<_>>>().ok_or_else(|| i18n::t("unknown application"))?;
-    dock::update(&app, |c| { c.dock_mut(&screen).pins = pins; Ok(()) })
+    dock::update(&app, |c| { c.apps_mut(&screen).pins = pins; Ok(()) })
 }
 
 /// The folders on the right of the dock, in order. A new one comes from the page's list or from the Windows picker.
 #[tauri::command]
 pub fn set_folders(app: AppHandle, screen: String, list: Vec<String>) -> Result<(), String> {
     known_screen(&app, &screen)?;
-    let now = app.state::<Docks>().get().cfg.dock(&screen).folders.clone();
+    let now = app.state::<Docks>().get().cfg.apps(&screen).folders.clone();
     if list.iter().any(|f| !FOLDERS.contains(&f.as_str()) && !now.contains(f)) { return Err(i18n::t("unknown folder")) }
-    dock::update(&app, |c| { c.dock_mut(&screen).folders = list; c.sanitize(); Ok(()) })
+    dock::update(&app, |c| { c.apps_mut(&screen).folders = list; c.sanitize(); Ok(()) })
 }
 
 const FOLDERS: [&str; 7] = ["shell:Desktop", "shell:Personal", "shell:Downloads", "shell:My Pictures", "shell:My Music", "shell:My Video", "shell:MyComputerFolder"];
@@ -149,7 +154,7 @@ const FOLDERS: [&str; 7] = ["shell:Desktop", "shell:Personal", "shell:Downloads"
 pub async fn add_folder(app: AppHandle, screen: String) -> Result<(), String> {
     known_screen(&app, &screen)?;
     let Some(f) = std::thread::spawn(apps::pick_folder).join().ok().flatten() else { return Ok(()) };
-    dock::update(&app, |c| { let d = &mut c.dock_mut(&screen).folders; if !d.contains(&f) { d.push(f) } c.sanitize(); Ok(()) })
+    dock::update(&app, |c| { let d = &mut c.apps_mut(&screen).folders; if !d.contains(&f) { d.push(f) } c.sanitize(); Ok(()) })
 }
 
 /// Changes the settings of Icy.
@@ -181,12 +186,25 @@ const NAME: &str = "Icynook";
 
 fn command() -> io::Result<String> { Ok(format!("\"{}\"", std::env::current_exe()?.display())) }
 
-fn read(key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
+pub fn read(key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
     let mut buf = vec![0u8; 2048];
     let mut len = buf.len() as u32;
     let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), shell::wide(name).as_ptr(), kind, ptr::null_mut(), buf.as_mut_ptr() as _, &mut len) };
     buf.truncate(len as usize);
     (r == 0).then_some(buf)
+}
+
+pub const TEXT: u32 = RRF_RT_REG_SZ;
+
+/// Names of the keys inside this one, in the settings of the user.
+pub fn subkeys(key: &str) -> Vec<String> {
+    let (mut k, mut names, mut buf) = (ptr::null_mut(), vec![], [0u16; 256]);
+    unsafe {
+        if RegOpenKeyExW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), 0, KEY_READ, &mut k) != 0 { return names }
+        while RegEnumKeyW(k, names.len() as u32, buf.as_mut_ptr(), 256) == 0 { names.push(String::from_utf16_lossy(&buf[..buf.iter().position(|&c| c == 0).unwrap_or(0)])) }
+        RegCloseKey(k);
+    }
+    names
 }
 
 /// True if Windows will indeed start this very copy of the application.

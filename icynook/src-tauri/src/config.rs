@@ -1,4 +1,4 @@
-//! Settings: shared by linked docks, or specific to each screen. Both are kept.
+//! Settings: each screen has its own. A change goes to one of them, or to all.
 use crate::{apps, shell};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -24,6 +24,8 @@ choices! {
     Theme { Light, Dark }
     /// What shows behind the dock and the bar.
     Material { Glass, Clear, Solid }
+    /// Behind the icons that do not fill their shape.
+    Tile { White, Dark, Accent, None }
     Language { Auto, En, Fr }
     /// Install updates on request, unattended, or never look for them.
     Updates { Ask, Auto, Never }
@@ -61,6 +63,7 @@ pub struct DockCfg {
     pub opacity: u32,
     pub position: Position,
     pub shape: Shape,
+    pub tile: Tile,
     pub pins: Vec<Pin>,
     /// Between File Explorer and the Recycle Bin.
     pub folders: Vec<String>,
@@ -76,7 +79,6 @@ pub struct DockCfg {
     pub edge: Edge,
     pub music: Place,
     pub search: Place,
-    pub tray: Place,
     pub net: Place,
     pub display: Place,
     pub sound: Place,
@@ -93,9 +95,9 @@ pub struct DockCfg {
 impl Default for DockCfg {
     fn default() -> Self {
         Self {
-            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft,
+            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft, tile: Tile::White,
             pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            music: Place::Right, search: Place::Left, tray: Place::Right, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
+            music: Place::Right, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -148,10 +150,11 @@ impl Default for Icy {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
-    /// Linked docks all follow `shared`.
-    pub linked: bool,
+    /// Every dock keeps the applications and folders of `shared`, instead of its own.
+    pub same_apps: bool,
     /// Each dock shows the windows of every screen, not only its own.
     pub all_windows: bool,
+    /// For a screen never seen before: what was last chosen for all of them.
     pub shared: DockCfg,
     /// By hardware id: Windows may swap screens 1 and 2.
     pub screens: BTreeMap<String, DockCfg>,
@@ -185,7 +188,7 @@ const ACCENT: &str = "#2f62b5";
 impl Default for Config {
     fn default() -> Self {
         Self {
-            linked: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
+            same_apps: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
             accent: ACCENT.into(), language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(), presets: BTreeMap::new(),
         }
     }
@@ -196,6 +199,7 @@ impl Config {
         let mut raw: Value = serde_json::from_slice(bytes)?;
         if raw.get("commun").is_some() { raw = from_french(raw) }
         keep_top_bar(&mut raw);
+        unlink(&mut raw);
         let mut c: Self = serde_json::from_value(raw)?;
         c.sanitize();
         Ok(c)
@@ -209,12 +213,19 @@ impl Config {
     }
 
     pub fn dock(&self, screen: &str) -> &DockCfg {
-        if self.linked { &self.shared } else { self.screens.get(screen).unwrap_or(&self.shared) }
+        self.screens.get(screen).unwrap_or(&self.shared)
     }
+
+    /// The dock whose applications and folders this screen shows.
+    pub fn apps(&self, screen: &str) -> &DockCfg { if self.same_apps { &self.shared } else { self.dock(screen) } }
+
+    pub fn apps_mut(&mut self, screen: &str) -> &mut DockCfg { if self.same_apps { &mut self.shared } else { self.dock_mut(screen) } }
+
+    /// Every dock, those of the screens unplugged for now included.
+    pub fn all_mut(&mut self) -> impl Iterator<Item = &mut DockCfg> { self.screens.values_mut().chain(Some(&mut self.shared)) }
 
     /// The settings to change for this screen. A screen never seen starts from the shared ones.
     pub fn dock_mut(&mut self, screen: &str) -> &mut DockCfg {
-        if self.linked { return &mut self.shared }
         self.keep(screen);
         self.screens.get_mut(screen).unwrap()
     }
@@ -239,6 +250,20 @@ fn keep_top_bar(raw: &mut Value) {
             d.entry("edge").or_insert("top".into());
             d.entry("search").or_insert("right".into());
         }
+    }
+}
+
+/// Up to 0.7, linked docks shared everything, and the arrow of the notification icons had a place of its own.
+fn unlink(raw: &mut Value) {
+    let Some(raw) = raw.as_object_mut() else { return };
+    if raw.remove("linked") == Some(true.into()) {
+        let shared = raw.get("shared").cloned().unwrap_or_else(|| Value::Object(Map::new()));
+        for d in raw.get_mut("screens").and_then(Value::as_object_mut).into_iter().flat_map(Map::values_mut) { *d = shared.clone() }
+        raw.insert("same_apps".into(), true.into());
+    }
+    // A preset only holds settings that still exist.
+    for p in raw.get_mut("presets").and_then(Value::as_object_mut).into_iter().flat_map(Map::values_mut) {
+        if let Some(d) = p.get_mut("dock").and_then(Value::as_object_mut) { d.remove("tray"); }
     }
 }
 
@@ -298,26 +323,30 @@ pub fn load() -> Config {
 }
 
 pub fn check_rules() {
-    // Split, set, link then split again gives each screen its own settings back.
+    // A screen keeps its own settings, and the applications of all docks may be the same.
     let mut c = Config::parse(b"{\"shared\":{\"size\":999}}").unwrap();
     assert_eq!(c.shared.size, 96);
     c.dock_mut("B").size = 40;
     assert_eq!((c.dock("A").size, c.dock("B").size), (96, 40));
-    c.linked = true;
-    c.dock_mut("B").size = 50;
-    assert_eq!((c.dock("A").size, c.dock("B").size), (50, 50));
-    c.linked = false;
-    assert_eq!(c.dock("B").size, 40);
+    c.all_mut().for_each(|d| d.gap = 3);
+    assert_eq!((c.dock("A").gap, c.dock("B").gap, c.dock("A").size, c.dock("B").size), (3, 3, 96, 40));
+    c.same_apps = true;
+    c.apps_mut("B").folders.clear();
+    assert_eq!((c.apps("A").folders.len(), c.apps("B").folders.len(), c.dock("B").folders.len()), (0, 0, 1));
+    // Docks linked in 0.7 stay alike, and a preset of 0.7 can still be applied.
+    let c = Config::parse(br#"{"linked":true,"shared":{"size":44},"screens":{"B":{"size":60}},"presets":{"p":{"dock":{"tray":"left","size":30}}}}"#).unwrap();
+    assert!(c.same_apps && c.dock("B").size == 44 && patched(c.dock("B"), &c.presets["p"].dock).is_ok());
+    let c = Config::parse(b"{\"shared\":{\"size\":999}}").unwrap();
     assert!(Config::parse(b"{\"shared\":").is_err());
     assert_eq!(Config::parse(br#"{"accent":"red"}"#).unwrap().accent, ACCENT);
     // The settings page can only change known values, of the right type.
     let patch = |t: &str| patched(&c.shared, &serde_json::from_str(t).unwrap());
     assert_eq!(patch("{\"size\":44,\"position\":\"left\"}").unwrap().size, 44);
     for bad in ["{\"nope\":1}", "{\"size\":\"big\"}", "{\"position\":\"top\"}", "{\"pins\":[]}"] { assert!(patch(bad).is_err(), "{bad}") }
-    let old = br#"{"lies":true,"theme":"sombre","mises_a_jour":"seules","demarrage":true,"vue":"0.2.1","commun":{"taille":44,"loupe":160,"verre":60,"position":"gauche","lieux":false,
+    let old = br#"{"lies":false,"theme":"sombre","mises_a_jour":"seules","demarrage":true,"vue":"0.2.1","commun":{"taille":44,"loupe":160,"verre":60,"position":"gauche","lieux":false,
         "epingles":[{"nom":"A","lancer":"a.lnk","exe":"a.exe"}]},"ecrans":{"X":{"dock":false,"auto":true}}}"#;
     let c = Config::parse(old).unwrap();
-    assert!(c.linked && c.startup && c.theme == Theme::Dark && c.updates == Updates::Auto && c.seen_version == "0.2.1");
+    assert!(!c.same_apps && c.startup && c.theme == Theme::Dark && c.updates == Updates::Auto && c.seen_version == "0.2.1");
     assert_eq!((c.shared.size, c.shared.zoom, c.shared.opacity, c.shared.position, c.shared.folders.len()), (44, 125, 60, Position::Left, 0));
     assert_eq!(c.shared.pins, [Pin { name: "A".into(), launch: "a.lnk".into(), exe: "a.exe".into() }]);
     // A new dock is in one piece, an updated one keeps its top bar.

@@ -1,6 +1,6 @@
 [package]
 name = "icynook"
-version = "0.7.0"
+version = "0.7.1"
 description = "A dock and a top bar for Windows, fully reversible"
 edition = "2021"
 license = "MIT"
@@ -21,9 +21,9 @@ windows-sys = { version = "0.61", features = [
 windows = { version = "0.62", features = [
   "ApplicationModel", "Devices_Bluetooth", "Devices_Enumeration", "Devices_Radios", "Networking_Connectivity", "UI_Notifications", "UI_Notifications_Management", "Win32_Devices_Display",
   "Foundation", "Foundation_Collections", "Foundation_Numerics", "Media_Control", "Storage_Streams", "System", "UI", "UI_Composition", "UI_Composition_Desktop",
-  "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Networking_NetworkListManager",
+  "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_NetworkManagement_Ndis", "Win32_NetworkManagement_WiFi", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Networking_NetworkListManager",
   "Win32_Security", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem",
-  "Win32_Storage_Packaging_Appx", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_System_Variant",
+  "Win32_Storage_Packaging_Appx", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_ProcessStatus", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_System_Variant",
   "Win32_System_WinRT", "Win32_System_WinRT_Composition", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging",
 ] }
 windows-numerics = "0.3"

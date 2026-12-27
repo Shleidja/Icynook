@@ -39,8 +39,13 @@
   /* A button that comes or goes takes its width with it, and the rest follows. */
   header button { interpolate-size: allow-keywords; transition: width .25s, padding .25s, opacity .2s, background .15s, display .25s allow-discrete; } header button[hidden] { width: 0; padding: 0; opacity: 0; } @starting-style { header button { width: 0; padding: 0; opacity: 0; } }
   .island { transition: color .15s; } .leaving { pointer-events: none; } .fresh > * { animation: settle .22s backwards; } @keyframes settle { from { opacity: 0; translate: 0 6px; } }
+  /* Searching: the button widens into a text field. On the other side, as much room keeps the dock still. */
+  #field { box-sizing: border-box; height: calc(var(--h) - 6px); width: 300px; padding: 0 12px; display: flex; align-items: center; gap: 10px; overflow: hidden; border-radius: calc(var(--r) - 3px); background: var(--hover); interpolate-size: allow-keywords; transition: width .25s, padding .25s, opacity .2s, display .25s allow-discrete; } .low #field { height: calc(var(--h) - 16px); }
+  #field[hidden] { width: 0; padding: 0; opacity: 0; } @starting-style { #field { width: 0; padding: 0; opacity: 0; } } #field svg { flex: none; }
+  #field input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: none; color: inherit; font: inherit; font-size: calc(var(--font) + 2px); user-select: text; } #field input::placeholder { color: inherit; opacity: .7; }
+  #balance { flex: none; width: 0; transition: width .25s; }
   /* The start menu and the search. */
-  .panel.start { width: 584px; padding: 20px 0 0; overflow: hidden; } .panel.search { width: 640px; padding: 0; overflow: hidden; }
+  .panel.start { width: 584px; padding: 20px 0 0; overflow: hidden; } .panel.search { width: 640px; padding: 0; overflow: hidden; } .panel.search.under { width: 520px; } .under .found { border: 0; padding: 4px 8px 10px; }
   .start .head, .start footer { position: static; height: auto; display: flex; align-items: center; justify-content: space-between; color: inherit; }
   .start .head { padding: 0 24px 12px; } .start h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
   .panel .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); } .panel .tabs button { height: 30px; border-radius: 7px; } .panel .tabs [aria-pressed=true] { background: var(--selected); }
@@ -60,7 +65,10 @@
   .panel input[type=checkbox]:checked { background: var(--accent); } .panel input[type=checkbox]:checked::after { left: 21px; }
   .notes { max-height: 300px; overflow-y: auto; scrollbar-width: none; } .panel .note { display: flex; align-items: center; } .panel .note .open { flex: 1; min-width: 0; height: auto; padding: 8px 0 8px 4px; gap: 12px; justify-content: start; text-align: left; font-weight: 400; } .note img, .note i { flex: none; width: 34px; height: 34px; } .note div { min-width: 0; } .note b, .note span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .note b { font-weight: 600; } .note span { color: var(--muted); }
   .panel .square { width: 34px; padding: 0; } .panel .rule { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
-  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; border-radius: 10px; } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .days .today { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; margin-top: 6px; } .days span { height: 32px; line-height: 32px; } .panel .days button { width: 100%; height: 32px; padding: 0; border-radius: 10px; font-weight: 400; transition: background .15s, box-shadow .15s; } .panel .days .picked { box-shadow: inset 0 0 0 2px var(--accent); } .days .name, .days .other { color: var(--muted); } .days .other { opacity: .6; } .panel .days .today, .panel .days .today:hover { background: var(--accent); color: var(--on-accent); font-weight: 600; } .panel .days .today.picked { box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3.5px var(--on-accent); }
+  .tray { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px -4px 0; } .panel .tray button { width: 40px; height: 40px; padding: 0; border-radius: 12px; } .tray img, .tray i { width: 24px; height: 24px; }
+  .panel .networks { max-height: 264px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; } .panel .networks > button { width: 100%; height: 42px; padding: 0 8px; gap: 12px; justify-content: start; font-weight: 400; } .networks b { flex: 1; text-align: left; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .networks small { color: var(--muted); font-size: 13px; } .networks .lock { width: 14px; height: 14px; opacity: .7; } .networks .weak { opacity: .35; }
+  .networks form { display: flex; gap: 8px; padding: 2px 8px 10px 40px; flex-wrap: wrap; animation: settle .22s; } .networks form input { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--well); color: inherit; font: inherit; user-select: text; } .networks form small { width: 100%; }
   /* Panels: sound and music. */
   .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
   .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
@@ -90,14 +98,15 @@
   </div>
   <div class="island" id="middle"></div>
   <div class="island" id="right">
-    <button id="tray"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <button id="search" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><span></span></button>
+    <div id="field" hidden><svg viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20"/></svg><input spellcheck="false"></div>
     <button id="music" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path/></svg><span></span></button>
     <button id="net" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
     <button id="display" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg></button>
     <button id="sound" aria-expanded="false"><svg viewBox="0 0 24 24"><path/></svg></button>
     <button id="date" aria-expanded="false"></button>
   </div>
+  <i id="balance"></i>
 </header>
 <menu hidden></menu>
 <i class="ear" hidden></i><i class="ear" hidden></i>
@@ -110,11 +119,11 @@
   const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')], still = matchMedia('(prefers-reduced-motion: reduce)');
   const ROUND = 14, OPEN = .87; // radius of the joints and menus, opacity of an open menu
   const act = (action) => { close(); invoke('bar_action', { action }).catch(console.error); };
-  let s = null, opened = null, drawn = null, asked = null, shown = '', feeding = 0, grown = 1, timer = 0, last = '';
+  let s = null, opened = null, drawn = null, asked = null, shown = '', feeding = 0, grown = 1, tall = 0, rolling = false, timer = 0, last = ''; // of the drawn menu: how far it is open, and its height right now
 
   // An entry: [action, text, shortcut]. null separates two groups.
   const MENUS = {
-    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], null,
+    logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ...($('#date').hidden ? [['tray', t('Show notification icons')]] : []), null,
       ['windows', t('Back to Windows'), t('Ctrl+Alt+Shift+M')], ['quit', t('Quit Icynook')]],
     app: () => [['new', t('New window')], ['hide', t('Hide {0}', s.app)], null, ['close-all', s.windows > 1 ? t('Close the {0} windows', s.windows) : t('Close {0}', s.app)]],
     window: () => [['minimize', t('Minimise')], ['maximize', s.maximized ? t('Restore') : t('Maximise')], null, ['close', t('Close the window')]],
@@ -197,7 +206,8 @@
   };
 
   PANELS.search = ({ apps }) => {
-    const found = el('div', { className: 'found', role: 'listbox', hidden: true }), input = el('input', { placeholder: t('Application, file, setting…'), ariaLabel: t('Search'), value: PANELS.search.first ?? '', spellcheck: false });
+    const inside = inBar('search'), found = el('div', { className: 'found', role: 'listbox', hidden: true });
+    const input = Object.assign(inside ? $('#field input') : el('input'), { placeholder: t('Application, file, setting…'), ariaLabel: t('Search'), value: PANELS.search.first ?? '', spellcheck: false });
     const pages = PAGES.map((p) => ({ ...p, english: p.name, name: t(p.name) }));
     let files = [], waiting = 0, at = 0;
     PANELS.search.first = '';
@@ -226,15 +236,44 @@
       if (by) { e.preventDefault(); select(at + by); } else if (e.key === 'Enter' && !e.isComposing) rows()[at]?.click();
     };
     setTimeout(() => { input.focus(); if (input.value) input.oninput(); });
-    return [el('label', {}, drawing('M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20'), input), found];
+    return inside ? [found] : [el('label', {}, drawing('M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20'), input), found];
   };
   const link = (textContent, target) => el('button', { className: 'link', textContent, onclick: () => go(target) });
   const CABLE = 'M4 6h16v10H4zM8 16v3h8v-3M9 6v3M12 6v3M15 6v3', WIFI = 'M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4 4 0 0 1 6 0M12 19.500v0', BLUETOOTH = 'M7 8l10 8-5 4V4l5 4-10 8';
-  PANELS.net = ({ links, wifi, bluetooth, devices }) => {
+  const LOCK = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', ARCS = ['M12 19.500v0', 'M9 16.300a4 4 0 0 1 6 0', 'M6 13a8.500 8.500 0 0 1 12 0', 'M3 9.500a13 13 0 0 1 18 0'];
+  // The network being joined: its name, whether its password is being typed, what went wrong.
+  let joining = {}, lastNet = null;
+  const typed = (id) => TYPED.includes(id) || id === 'net' && !!joining.typing;
+  const redraw = () => { if (opened !== 'net') return; const list = menu.querySelector('.networks')?.scrollTop, top = menu.scrollTop; menu.replaceChildren(...PANELS.net(lastNet)); menu.scrollTop = top; if (list) menu.querySelector('.networks').scrollTop = list; layout(); };
+  function ask(typing, name, error) {
+    if (typing !== !!joining.typing) invoke('keyboard', { on: typing }).catch(console.error);
+    joining = { typing, name, error }; redraw();
+    if (typing) setTimeout(() => menu.querySelector('form input')?.focus(), 60);
+  }
+  async function join(n, password) {
+    const typing = joining.typing; joining = { typing, name: n.name, busy: true }; redraw();
+    const error = await invoke('connect', { name: n.name, password }).then(() => '', String);
+    if (joining.name !== n.name) return; // closed, or another one chosen meanwhile
+    ask(!!error && n.secure, error ? n.name : null, error); feed('net');
+  }
+  function networks(list) {
+    return el('div', { className: 'networks' }, ...list.flatMap((n) => {
+      const mine = joining.name === n.name, picture = drawing(''); picture.innerHTML = ARCS.map((d, i) => `<path d="${d}" ${n.signal > i * 25 ? '' : 'class="weak"'}/>`).join('');
+      const state = mine && joining.busy ? t('Connecting…') : n.connected ? t('Connected') : '';
+      const b = el('button', { title: n.connected ? t('Disconnect') : t('Connect'), disabled: !!joining.busy, onclick: () => {
+        if (n.connected) again(invoke('disconnect')); else if (!n.simple && !n.known) go('ms-availablenetworks:'); else if (n.known || !n.secure) join(n); else ask(!mine, mine ? null : n.name);
+      } }, picture, el('b', { textContent: n.name }), el('small', { textContent: state }), ...(n.secure && !state ? [drawing(LOCK, 'lock')] : []));
+      if (!mine || joining.busy || !joining.typing && !joining.error) return [b];
+      const input = el('input', { type: 'password', placeholder: t('Password'), ariaLabel: t('Password of {0}', n.name), autocomplete: 'off' });
+      return [b, el('form', { onsubmit: (e) => { e.preventDefault(); if (input.value) join(n, input.value); } }, ...(joining.typing ? [input, el('button', { className: 'main', textContent: t('Connect') })] : []), ...(joining.error ? [el('small', { role: 'alert', textContent: joining.error })] : []))];
+    }));
+  }
+  PANELS.net = (net) => {
+    const { links, wifi, bluetooth, devices, networks: list, hidden } = lastNet = net;
     const line = (d, name, ...end) => el('div', { className: 'line' }, drawing(d), el('b', { textContent: name, title: name }), ...end), small = (textContent) => el('small', { textContent });
     const radio = (kind, d, name, on) => { const c = el('input', { type: 'checkbox', role: 'switch', checked: on, ariaLabel: name }); c.onchange = () => again(invoke('set_radio', { kind, on: c.checked })); return line(d, name, c); };
-    return [...links.map((l) => line(l.wifi ? WIFI : CABLE, l.name, small(l.internet ? t('Connected') : t('No Internet access')))), ...(links.length ? [] : [line(CABLE, t('No connection'))]),
-      ...(wifi === null ? [] : [radio('wifi', WIFI, 'Wi-Fi', wifi), ...(wifi ? [link(t('Choose a Wi-Fi network'), 'ms-availablenetworks:')] : [])]),
+    return [...links.filter((l) => !l.wifi || !list.length).map((l) => line(l.wifi ? WIFI : CABLE, l.name, small(l.internet ? t('Connected') : t('No Internet access')))), ...(links.length ? [] : [line(CABLE, t('No connection'))]),
+      ...(wifi === null ? [] : [radio('wifi', WIFI, 'Wi-Fi', wifi), ...(!wifi ? [] : hidden ? [el('small', { textContent: t('Windows only shows the networks to applications allowed to know the location') }), link(t('Allow the location'), 'ms-settings:privacy-location')] : list.length ? [networks(list)] : [el('small', { textContent: t('Looking for networks…') })])]),
       ...(bluetooth === null ? [] : [radio('bluetooth', BLUETOOTH, 'Bluetooth', bluetooth), ...devices.map((d) => line(BLUETOOTH, d, small(t('Connected'))))]),
       link(t('Windows network settings'), 'ms-settings:network')];
   };
@@ -253,7 +292,7 @@
     return el('div', { className: 'line' }, el('span', { textContent: l.name }), range, value);
   }), link(t('Windows display settings'), 'ms-settings:display')];
 
-  let month = 0; // months away from this one, in the open calendar
+  let month = 0, picked = null; // months away from this one, and the day chosen, in the open calendar
   function calendar() {
     const box = el('div'), now = new Date(), info = new Intl.Locale(locale()), start = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay ?? 1;
     const move = (by, label, d) => el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => { month += by; draw(); } }, drawing(d));
@@ -262,14 +301,19 @@
       const day = (i) => new Date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() - start + 7) % 7 + i);
       box.replaceChildren(el('div', { className: 'line' }, el('h2', { textContent: title[0].toUpperCase() + title.slice(1) }), move(-1, t('Previous month'), 'M14 6l-6 6 6 6'), move(1, t('Next month'), 'M10 6l6 6-6 6')),
         el('div', { className: 'days' }, ...[0, 1, 2, 3, 4, 5, 6].map((i) => el('span', { className: 'name', textContent: day(i).toLocaleDateString(locale(), { weekday: 'narrow' }) })),
-          ...Array.from({ length: 42 }, (_, i) => { const d = day(i); return el('span', { textContent: d.getDate(), className: d.toDateString() === now.toDateString() ? 'today' : d.getMonth() !== first.getMonth() ? 'other' : '' }); })));
+          ...Array.from({ length: 42 }, (_, i) => { const d = day(i); const on = picked?.getTime() === d.getTime();
+            return el('button', { textContent: d.getDate(), ariaPressed: on, ariaLabel: d.toLocaleDateString(locale(), { dateStyle: 'full' }), className: `${d.toDateString() === now.toDateString() ? 'today' : d.getMonth() !== first.getMonth() ? 'other' : ''} ${on ? 'picked' : ''}`,
+              onclick: () => { picked = on ? null : d; month += on ? 0 : (d.getFullYear() - first.getFullYear()) * 12 + d.getMonth() - first.getMonth(); draw(); layout(); } }); })),
+        ...(picked ? [el('div', { className: 'line' }, el('b', { textContent: picked.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }), el('small', { textContent: new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(Math.round((picked - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5), 'day') }))] : []));
     };
     draw();
     return box;
   }
-  PANELS.date = ({ allowed, notices, weather }) => {
+  PANELS.date = ({ tray, allowed, notices, weather }) => {
     const cross = 'M6 6l12 12M18 6L6 18', clear = (id) => again(invoke('clear_notices', { id }));
-    return [el('div', { className: 'line' }, el('h2', { textContent: t('Notifications') }), ...(notices.length ? [el('button', { textContent: t('Clear all'), onclick: () => clear() })] : [])),
+    return [el('div', { className: 'tray', role: 'group', ariaLabel: t('Notification icons') }, ...tray.map((a) => el('button', { title: a.name, ariaLabel: a.name, onclick: () => { close(); invoke('act', { key: a.key, action: 'show' }).catch(console.error); } }, lazyIcon(a.key))),
+        el('button', { title: t('Show the icons of Windows'), ariaLabel: t('Show the icons of Windows'), onclick: () => act('tray') }, drawing('M6 15l6-6 6 6'))), el('hr', { className: 'rule' }),
+      el('div', { className: 'line' }, el('h2', { textContent: t('Notifications') }), ...(notices.length ? [el('button', { textContent: t('Clear all'), onclick: () => clear() })] : [])),
       el('div', { className: 'notes' }, ...notices.map((n) => { const label = t('Clear the notification of {0}', n.app);
         return el('div', { className: 'note' }, el('button', { className: 'open', title: [n.title, n.text].join('\n'), onclick: () => { clear(n.id); launch(n.key); } }, lazyIcon(n.key), el('div', {}, el('b', { textContent: n.title || n.app }), el('span', { textContent: n.text || n.app }))), el('button', { className: 'square', title: label, ariaLabel: label, onclick: () => clear(n.id) }, drawing(cross))); })),
       ...(allowed ? notices.length ? [] : [el('small', { textContent: t('Nothing new') })] : [link(t('Let Icynook read the notifications'), 'ms-settings:privacy-notifications')]),
@@ -280,11 +324,13 @@
   invoke('display').then((l) => { dimmable = !!l.length; if (s) { arrange(); layout(); } }, () => {});
   const LIVE = ['sound', 'music', 'net', 'date'], TYPED = ['start', 'search']; // refreshed every second; take the keyboard
   /** The button a menu or panel hangs from. The start menu hangs from Icy. */
-  const button = (id) => $('#' + (id === 'start' ? 'logo' : id));
+  const button = (id) => $('#' + (id === 'start' ? 'logo' : id === 'search' && !$('#field').hidden ? 'field' : id));
+  /** Whether this element has a place in the bar. */
+  const inBar = (id) => s.cfg.bar && ['left', 'center', 'right'].includes(s.cfg[id]);
   /** Called by the application: a shortcut, the dock or a menu asks for a panel. */
   window.summon = (id) => opened === id ? close() : open(id);
   // Taking the keyboard blurs the page for an instant: only a lasting loss is a click elsewhere.
-  addEventListener('blur', () => setTimeout(() => { if (TYPED.includes(opened) && !document.hasFocus()) close(); }, 150));
+  addEventListener('blur', () => setTimeout(() => { if (typed(opened) && !document.hasFocus()) close(); }, 150));
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();
     else if (opened === 'start' && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); PANELS.search.first = e.key; open('search'); } // typing searches
@@ -303,52 +349,60 @@
     clearTimeout(feeding);
     if (!LIVE.includes(id)) return;
     const data = await invoke(id).catch(console.error), sign = JSON.stringify(data);
-    if (opened !== id) return;
+    if (opened !== id || id === 'net' && (joining.typing || joining.busy)) return;
     if (data !== undefined && sign !== shown && !menu.querySelector(':active')) { shown = sign; const top = menu.scrollTop; menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = top; layout(); }
     clearTimeout(feeding); feeding = setTimeout(() => feed(id), 1000);
   }
 
   async function open(id) {
     asked = id;
-    const data = PANELS[id] && await invoke(TYPED.includes(id) ? 'start' : id).catch(() => ({ sound: [], display: [], music: null, net: { links: [], wifi: null, bluetooth: null, devices: [] }, date: { allowed: true, notices: [], weather: null } })[id] ?? { apps: [], pinned: [] });
+    const data = PANELS[id] && await invoke(TYPED.includes(id) ? 'start' : id).catch(() => ({ sound: [], display: [], music: null, net: { links: [], wifi: null, bluetooth: null, devices: [], networks: [] }, date: { tray: [], allowed: true, notices: [], weather: null } })[id] ?? { apps: [], pinned: [] });
     if (asked !== id) return;
     const fresh = !drawn;
-    month = 0;
+    if (joining.typing && !TYPED.includes(id)) invoke('keyboard', { on: false }).catch(console.error);
+    month = 0; picked = null; joining = {};
     if (opened) button(opened).ariaExpanded = false;
     clearTimeout(feeding);
     if (TYPED.includes(id)) invoke('keyboard', { on: true }).catch(console.error); else if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
     const other = opened !== id;
-    opened = drawn = id; button(id).ariaExpanded = true;
-    menu.className = `${PANELS[id] ? `panel ${id}` : ''} ${other ? 'fresh' : ''}`; clearTimeout(open.timer); open.timer = setTimeout(() => menu.classList.remove('fresh'), 300);
+    opened = drawn = id; arrange(); button(id).ariaExpanded = true;
+    menu.className = `${PANELS[id] ? `panel ${id}` : ''} ${id === 'search' && inBar('search') ? 'under' : ''} ${other ? 'fresh' : ''}`; clearTimeout(open.timer); open.timer = setTimeout(() => menu.classList.remove('fresh'), 300);
     if (PANELS[id]) { shown = JSON.stringify(data); menu.replaceChildren(...PANELS[id](data)); menu.scrollTop = 0; if (LIVE.includes(id)) feeding = setTimeout(() => feed(id), 1000); }
     else menu.replaceChildren(...MENUS[id]().map((c) => c ? el('button', { onclick: () => act(c[0]) }, c[1], ...(c[2] ? [el('small', { textContent: c[2] })] : [])) : el('hr')));
     menu.hidden = false;
-    if (fresh) grown = 0;
+    if (fresh) grown = tall = 0;
     unroll();
   }
   const unrolling = pace(.3), leaving = pace(.25);
   /** Opens or closes the drawn menu, step by step. */
-  function unroll(now = performance.now()) {
-    cancelAnimationFrame(unroll.next);
-    const to = opened ? 1 : 0;
-    grown = still.matches || Math.abs(to - grown) < .02 ? to : grown + (to - grown) * unrolling(now);
-    if (!to && !grown) { drawn = null; menu.hidden = true; }
-    layout();
-    if (grown !== to) unroll.next = requestAnimationFrame(unroll);
+  function unroll() {
+    if (rolling) return;
+    rolling = true;
+    const step = (now) => {
+      const part = unrolling(now), to = opened ? 1 : 0, ease = (v, to, near) => still.matches || Math.abs(to - v) < near ? to : v + (to - v) * part;
+      grown = ease(grown, to, .02); tall = ease(tall, height(), 1);
+      if (!to && !grown && !tall) { drawn = null; menu.hidden = true; }
+      layout();
+      rolling = grown !== (opened ? 1 : 0) || tall !== height();
+      if (rolling) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
+  /** Where the height of the drawn menu is going. */
+  const height = () => opened ? menu.offsetHeight : 0;
   function close() {
     asked = null; clearTimeout(feeding);
     if (!opened) return;
     // Without a bar, the window goes away with the keyboard: once the panel is closed.
-    if (TYPED.includes(opened)) setTimeout(() => { if (!TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error); }, s.cfg.bar ? 0 : 250);
-    button(opened).ariaExpanded = false; opened = null; menu.classList.add('leaving'); unroll(); slide();
+    if (typed(opened)) setTimeout(() => { if (!typed(opened)) invoke('keyboard', { on: false }).catch(console.error); }, s.cfg.bar ? 0 : 250);
+    button(opened).ariaExpanded = false; opened = null; arrange(); menu.classList.add('leaving'); unroll(); slide();
   }
   for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'net', 'display', 'date']) {
     $('#' + id).onclick = (e) => { e.stopPropagation(); opened === id ? close() : open(id); };
     // An open menu follows the mouse from one button to the next.
-    $('#' + id).onmouseenter = () => { if (opened && opened !== id && !TYPED.includes(opened) && id !== 'search') open(id); };
+    $('#' + id).onmouseenter = () => { if (opened && opened !== id && !typed(opened) && id !== 'search') open(id); };
   }
-  $('#tray').onclick = () => act('tray');
+  $('#field').onclick = (e) => e.stopPropagation();
   $('#sound').addEventListener('wheel', (e) => {
     if (s.status.volume === null) return;
     s.status.volume = Math.max(0, Math.min(100, s.status.volume - 2 * Math.sign(e.deltaY)));
@@ -358,7 +412,7 @@
   addEventListener('click', close);
   addEventListener('mousemove', () => clearTimeout(timer));
   /** Called by the application: the mouse left the bar and its menu. It may come right back. */
-  window.leave = () => { clearTimeout(timer); if (TYPED.includes(opened)) return; timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
+  window.leave = () => { clearTimeout(timer); if (typed(opened) || joining.busy) return; timer = setTimeout(close, PANELS[opened] ? 900 : 350); };
 
   // The dock of this screen: its size on every frame, and how far it slid away.
   let dock = { width: 0, height: 0, away: 0 };
@@ -370,13 +424,19 @@
     return { low, beside, glued, one, gap: one ? 0 : 8, h, floating, m: floating ? 8 : 0, r: !floating ? 0 : low ? Math.min(c.radius, h / 2) : h / 2.6 };
   }
   // Every element that has a place of its own, in this order inside a group.
-  const PLACED = ['search', 'music', 'tray', 'net', 'display', 'sound', 'date'];
+  const PLACED = ['search', 'music', 'net', 'display', 'sound', 'date'];
+  const balance = $('#balance');
   let dimmable = false, arranged = '';
   function arrange() {
     const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, ...PLACED.map((k) => c[k])]);
     // Moved only on change: a button that moves loses the mouse.
-    if (sign !== arranged) { arranged = sign; for (const k of PLACED) homes[c[k]]?.append($('#' + k)); }
+    if (sign !== arranged) { arranged = sign; for (const k of PLACED) homes[c[k]]?.append($('#' + k), ...(k === 'search' ? [$('#field')] : [])); }
     for (const k of PLACED) $('#' + k).hidden = !homes[c[k]] || k === 'music' && !s.status.music || k === 'display' && !dimmable;
+    const wide = $('#search').offsetWidth, on = opened === 'search' && inBar('search');
+    $('#field').hidden = !on; $('#search').hidden ||= on;
+    // What the field adds on one side is added on the other, as far as the screen allows.
+    if (on && !arrange.on) { const free = innerWidth - 16 - (shape().beside ? dock.width : 0) - all[0].offsetWidth - all[2].offsetWidth - 300; balance.style.width = !shape().glued ? 0 : Math.max(0, Math.min(300 - wide, free)) + 'px'; balance.style.order = c.search === 'left' ? 1 : -1; } else if (!on) balance.style.width = 0;
+    arrange.on = on;
     for (const i of all) i.classList.toggle('empty', [...i.children].every((b) => b.hidden) && !(i.id === 'middle' && shape().glued));
   }
 
@@ -406,7 +466,7 @@
     $('#logo').classList.toggle('update', !!s.update);
     $('#app').hidden = g.low || !c.app_name || !s.app; $('#app span').textContent = s.app ?? '';
     $('#window').hidden = g.low || !s.app; $('#window').textContent = t('Window');
-    $('#tray').ariaLabel = $('#tray').title = t('Notification icons'); $('#date').title = t('Notifications and calendar');
+    $('#date').title = t('Notifications and calendar');
     $('#search').ariaLabel = $('#search').title = $('#search span').textContent = t('Search'); $('#display').ariaLabel = $('#display').title = t('Brightness'); $('#date').classList.toggle('news', s.status.notices > 0);
     const { volume, muted, internet, music } = s.status;
     if (music) { $('#music span').textContent = $('#music').title = music.title; $('#music path').setAttribute('d', music.playing ? 'M9 18V6l11-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z' : 'M8 5v14M16 5v14'); }
@@ -434,7 +494,7 @@
     document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
     const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
     const zones = panes.map(([l, , d, b]) => [l, 0, d, b]), wide = ([l, , d]) => d - l + (glued ? gap : 2 * m), side_ = (i) => { const n = islands.indexOf(i); return n < 0 ? 0 : wide(panes[n]); };
-    const edges = !beside ? [0, 0] : glued ? [side_(all[0]), side_(all[2])] : Array(2).fill(Math.ceil(Math.max(...panes.map(wide))));
+    const edges = !beside ? [0, 0] : glued ? [[all[0], '-1'], [all[2], '1']].map(([i, side]) => side_(i) + (balance.style.order === side ? balance.getBoundingClientRect().width : 0)) : Array(2).fill(Math.ceil(Math.max(...panes.map(wide))));
     // In one piece: a single pane under the groups and the dock between them.
     if (one && panes.length) panes.splice(0, 9, [Math.min(...panes.map((p) => p[0]), ...(beside ? [$('#middle').getBoundingClientRect().left] : [])), m, Math.max(...panes.map((p) => p[2]), ...(beside ? [$('#middle').getBoundingClientRect().right] : [])), bottom, [r, r, r, r], glass]);
     islands.forEach((i) => i.classList.toggle('joined', !!opened && joined && (one || i.contains(button(opened)))));
@@ -443,19 +503,21 @@
     ears.forEach((e) => { e.hidden = true; });
     if (drawn) {
       const from = button(drawn), home = one ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], b = from.getBoundingClientRect();
+      // Above its button and within the glass. Wider than the glass, in the middle of it.
+      const ends = glued && panes.length ? [Math.min(...panes.map((p) => p[0])), Math.max(...panes.map((p) => p[2]))] : [m, W - m], within = (v, min, max) => max < min ? (min + max) / 2 : Math.max(min, Math.min(v, max));
       const w = menu.offsetWidth, H = menu.offsetHeight;
-      let x = Math.max(m, Math.min(from.parentNode.id === 'middle' ? (W - w) / 2 : b.left, W - m - w)), top = bottom + 8;
+      let x = within(within((alone ? W : b.left + b.right) / 2 - w / 2, ends[0], ends[1] - w), m, W - m - w), top = bottom + 8;
       // Too close to the end of the island for a clean joint: line up with it.
-      if (alone) { x = (W - w) / 2; top = 120; }
+      if (alone) { if (!low) { x = (W - w) / 2; top = 120; } }
       else if (Math.abs(x - base[0]) < 2 * ROUND + r && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + r) x = base[2] - w;
       if (!joined) {
         menu.style.cssText = `left:${x}px;${side}:${top}px;opacity:${grown}`;
         panes.push([x, top, x + w, top + H, [ROUND, ROUND, ROUND, ROUND], panel]);
         if (opened) zones.push([x, alone ? top : bottom, x + w, top + H]);
       } else {
-        const high = H * grown, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
+        const high = tall, corners = [0, 0, x + w >= W ? 0 : ROUND, x <= 0 ? 0 : ROUND];
         base[5] = glass + (panel - glass) * grown; base[4] = [r, r, r, r];
-        [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, toward, high_, low_], i) => {
+        if (high >= 1) [[x, base[0], -1, 0, 3], [x + w, base[2], 1, 1, 2]].forEach(([edge, end, toward, high_, low_], i) => {
           const beyond = (edge - end) * toward; // > 0: the menu is wider than the island on this side
           if (beyond >= 0) base[4][low_] = 0;
           if (beyond > 0) corners[high_] = ROUND;
@@ -464,11 +526,12 @@
           ears[i].hidden = high < ROUND;
           ears[i].style.cssText = `left:${toward < 0 ? at - ROUND : at}px;${side}:${below ? bottom : bottom - ROUND}px;mask:radial-gradient(circle at ${toward < 0 ? '0' : '100%'} ${below ? far : close_},transparent ${ROUND - .5}px,#000 ${ROUND}px)`;
         });
-        menu.style.cssText = `left:${x}px;${side}:${bottom}px;clip-path:${low ? `inset(${H - high}px 0 0 0)` : `inset(0 0 ${H - high}px 0)`}`;
+        menu.style.cssText = `left:${x}px;${side}:${bottom}px;clip-path:${low ? `inset(${Math.max(0, H - high)}px 0 0 0)` : `inset(0 0 ${Math.max(0, H - high)}px 0)`}`;
         panes.push([x, bottom, x + w, bottom + high, corners, panel]);
         if (opened) zones.push([x, bottom, x + w, bottom + H]);
       }
     }
+    if (drawn && !rolling && tall !== height()) unroll();
     tell({ left: edges[0], right: edges[1], hold: !!opened });
     if (low) {
       const turn = (p) => { const [l, t, d, b] = p; [p[1], p[3]] = [Math.min(innerHeight, innerHeight - b + drop), Math.min(innerHeight, innerHeight - t + drop)]; if (p[4]) p[4] = [p[4][3], p[4][2], p[4][1], p[4][0]]; };

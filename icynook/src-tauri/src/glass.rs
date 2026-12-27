@@ -1,0 +1,173 @@
+//! The glass: native windows under the icons. Windows blurs what is behind,
+//! and the compositor cuts genuine rounded corners.
+use crate::shell::{self, wide};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    ffi::c_void,
+    mem, ptr,
+    sync::{atomic::{AtomicBool, Ordering}, Once},
+};
+use windows::{
+    core::{Interface, Result},
+    System::DispatcherQueueController,
+    UI::{
+        Color,
+        Composition::{CompositionColorBrush, Compositor, ContainerVisual, Desktop::DesktopWindowTarget, RectangleClip},
+    },
+    Win32::{
+        Foundation::HWND,
+        Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_HOSTBACKDROPBRUSH},
+        System::WinRT::{
+            Composition::ICompositorDesktopInterop, CreateDispatcherQueueController, DispatcherQueueOptions,
+            DQTAT_COM_NONE, DQTYPE_THREAD_CURRENT,
+        },
+    },
+};
+use windows_numerics::Vector2;
+use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::WindowsAndMessaging::*};
+
+struct Sheet { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, tint: CompositionColorBrush, _target: DesktopWindowTarget }
+
+/// The glass panes of a window: one for the dock, one per island and per menu for the bar.
+/// Each has its own window, so that clicks go through between them. The first always exists: it carries the reserved space.
+struct Glass { panes: Vec<Sheet>, shown: bool, dark: bool }
+
+/// What the page asks for: left, top, width, height; corner radii, clockwise from top left; opacity, 0 for no glass.
+#[derive(serde::Deserialize)]
+pub struct Pane { rect: [i32; 4], corners: [f32; 4], opacity: f32 }
+
+/// A screen was plugged, unplugged or changed.
+pub static SCREENS_CHANGED: AtomicBool = AtomicBool::new(false);
+
+// The compositor belongs to the main thread: everything goes through it.
+thread_local! {
+    static ENGINE: RefCell<Option<(DispatcherQueueController, Compositor)>> = const { RefCell::new(None) };
+    static ALL: RefCell<HashMap<String, Glass>> = RefCell::default();
+}
+
+fn compositor() -> Result<Compositor> {
+    ENGINE.with_borrow_mut(|e| {
+        if let Some((_, c)) = e { return Ok(c.clone()) }
+        let queue = unsafe {
+            CreateDispatcherQueueController(DispatcherQueueOptions {
+                dwSize: mem::size_of::<DispatcherQueueOptions>() as u32,
+                threadType: DQTYPE_THREAD_CURRENT,
+                apartmentType: DQTAT_COM_NONE,
+            })?
+        };
+        let c = Compositor::new()?;
+        *e = Some((queue, c.clone()));
+        Ok(c)
+    })
+}
+
+/// Windows is shutting down or the session is closing: give the taskbar back before leaving,
+/// otherwise Windows would remember auto-hide.
+unsafe extern "system" fn on_message(h: *mut c_void, msg: u32, w: usize, l: isize) -> isize {
+    if msg == WM_DISPLAYCHANGE { SCREENS_CHANGED.store(true, Ordering::Relaxed); }
+    if msg == WM_ENDSESSION && w != 0 { let _ = shell::restore(); }
+    unsafe { DefWindowProcW(h, msg, w, l) }
+}
+
+/// Shows or hides a glass without moving it.
+pub fn show(label: &str, on: bool) {
+    ALL.with_borrow_mut(|a| if let Some(g) = a.get_mut(label) {
+        // Unused panes are one pixel wide, off screen.
+        g.shown = on;
+        for p in &g.panes { unsafe { ShowWindow(p.hwnd, if on { SW_SHOWNOACTIVATE } else { SW_HIDE }) }; }
+    });
+}
+
+pub fn hwnd(label: &str) -> Option<*mut c_void> {
+    ALL.with_borrow(|a| a.get(label).and_then(|g| g.panes.first()).map(|p| p.hwnd))
+}
+
+pub fn remove(label: &str) {
+    let Some(g) = ALL.with_borrow_mut(|a| a.remove(label)) else { return };
+    for (i, p) in g.panes.iter().enumerate() {
+        if i == 0 { shell::release(p.hwnd) }
+        unsafe { DestroyWindow(p.hwnd) };
+    }
+}
+
+fn color(opacity: f32, dark: bool) -> Color {
+    let (r, g, b) = if dark { (31, 30, 39) } else { (244, 246, 251) };
+    Color { A: (opacity.clamp(0.0, 1.0) * 255.0) as u8, R: r, G: g, B: b }
+}
+
+/// Creates the glass of a window if it does not exist. Its place and tint then come from the page.
+pub fn prepare(label: &str, dark: bool) -> Result<()> {
+    if hwnd(label).is_none() {
+        let p = create()?;
+        ALL.with_borrow_mut(|a| a.insert(label.into(), Glass { panes: vec![p], shown: false, dark }));
+    }
+    ALL.with_borrow_mut(|a| if let Some(g) = a.get_mut(label) { g.dark = dark });
+    Ok(())
+}
+
+fn create() -> Result<Sheet> {
+    static CLASS: Once = Once::new();
+    let name = wide("IcynookGlass");
+    let hwnd = unsafe {
+        let inst = GetModuleHandleW(ptr::null());
+        CLASS.call_once(|| {
+            let mut c: WNDCLASSW = mem::zeroed();
+            c.lpfnWndProc = Some(on_message);
+            c.hInstance = inst;
+            c.lpszClassName = name.as_ptr();
+            RegisterClassW(&c);
+        });
+        CreateWindowExW(
+            WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP,
+            name.as_ptr(), ptr::null(), WS_POPUP, 0, 0, 1, 1,
+            ptr::null_mut(), ptr::null_mut(), inst, ptr::null(),
+        )
+    };
+    let c = compositor()?;
+    let on: i32 = 1;
+    unsafe { DwmSetWindowAttribute(HWND(hwnd), DWMWA_USE_HOSTBACKDROPBRUSH, &on as *const _ as _, 4)? };
+    let target = unsafe { c.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(HWND(hwnd), false)? };
+    let full = Vector2 { X: 1.0, Y: 1.0 };
+    let root = c.CreateContainerVisual()?;
+    let blur = c.CreateSpriteVisual()?;
+    blur.SetRelativeSizeAdjustment(full)?;
+    blur.SetBrush(&c.CreateHostBackdropBrush()?)?;
+    let tint = c.CreateColorBrushWithColor(color(0.3, false))?;
+    let veil = c.CreateSpriteVisual()?;
+    veil.SetRelativeSizeAdjustment(full)?;
+    veil.SetBrush(&tint)?;
+    root.Children()?.InsertAtBottom(&blur)?;
+    root.Children()?.InsertAtTop(&veil)?;
+    let clip = c.CreateRectangleClip()?;
+    root.SetClip(&clip)?;
+    target.SetRoot(&root)?;
+    Ok(Sheet { hwnd, root, clip, tint, _target: target })
+}
+
+/// Places the panes right under the `icons` window, whose corner is at `at`.
+pub fn place(label: &str, icons: isize, at: (i32, i32), want: &[Pane]) -> Result<()> {
+    ALL.with_borrow_mut(|a| {
+        let Some(g) = a.get_mut(label) else { return Ok(()) };
+        while g.panes.len() < want.len() { g.panes.push(create()?) }
+        for (i, p) in g.panes.iter().enumerate() {
+            let show = if g.shown { SWP_SHOWWINDOW } else { 0 };
+            let Some(m) = want.get(i).filter(|m| m.opacity > 0.0 && m.rect[2] > 0 && m.rect[3] > 0) else {
+                unsafe { SetWindowPos(p.hwnd, icons as _, -32000, -32000, 1, 1, SWP_NOACTIVATE) };
+                continue;
+            };
+            let [x, y, w, h] = m.rect;
+            p.tint.SetColor(color(m.opacity, g.dark))?;
+            p.root.SetSize(Vector2 { X: w as f32, Y: h as f32 })?;
+            p.clip.SetRight(w as f32)?;
+            p.clip.SetBottom(h as f32)?;
+            let r = m.corners.map(|c| Vector2 { X: c, Y: c });
+            p.clip.SetTopLeftRadius(r[0])?;
+            p.clip.SetTopRightRadius(r[1])?;
+            p.clip.SetBottomRightRadius(r[2])?;
+            p.clip.SetBottomLeftRadius(r[3])?;
+            unsafe { SetWindowPos(p.hwnd, icons as _, at.0 + x, at.1 + y, w, h, SWP_NOACTIVATE | show) };
+        }
+        Ok(())
+    })
+}

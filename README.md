@@ -1,39 +1,59 @@
-# Mode Mac
+# Icynook
 
-Un dock et une barre du haut en verre pour Windows 11, sur chaque écran. Tout s'éteint d'un geste, et Windows revient comme avant.
+A glass dock and top bar for Windows 11, on every screen. Everything turns off in one move, and Windows comes back as it was.
 
-- `Ctrl + Alt + Maj + M` : allumer ou éteindre, même si le dock ne répond plus.
-- Dernière icône du dock : les réglages. Clic droit dessus : docks liés, retour à Windows.
-- Le fond d'écran n'est jamais modifié : Wallpaper Engine continue de le gérer.
+- `Ctrl + Alt + Shift + M` turns it on or off, even if the dock no longer responds.
+- Icy the snowflake, at the top left, opens the menu and the settings.
+- The wallpaper is never touched: Wallpaper Engine keeps managing it.
+- `Alt + Space` searches applications, files and Windows settings.
+- Panels for the sound of each application, the music, the network, the brightness, the calendar and the notifications.
+- The bar sits at the top, or on both sides of the dock.
+- Nothing leaves the computer, except the search for updates, and the city you type if you want the weather (open-meteo.com).
+- The interface speaks English and French.
 
-## Installer
+## Install
 
-Lancer `Mode Mac_x.y.z_x64-setup.exe`. L'installation se fait pour ton compte, sans droits d'administrateur. Windows peut afficher un avertissement, car l'installateur n'est pas signé.
+Run `Icynook_x.y.z_x64-setup.exe`. It installs for your account only, without administrator rights. Windows may show a warning, because the installer has no paid signature.
 
-**Mettre à jour :** lancer le nouvel installateur et choisir de **ne pas** désinstaller l'ancienne version. Sinon, tes réglages restent, mais le lancement au démarrage est à réactiver.
+**Update:** nothing to download. Icynook looks for new versions every six hours and shows a pink dot on Icy. Settings > Updates installs them in one click, or lets them install by themselves. While the repository is private, this needs [GitHub CLI](https://cli.github.com) signed in to an account that can read it.
 
-**Désinstaller :** Paramètres > Applications > Mode Mac. Le bureau Windows est rétabli et le lancement au démarrage retiré. Tes réglages sont gardés, sauf si tu coches la suppression des données.
+The notes of each version are in [CHANGELOG.md](CHANGELOG.md), and in French in [CHANGELOG.fr.md](CHANGELOG.fr.md).
 
-## En cas de problème
+**Uninstall:** Windows Settings > Apps > Icynook. The Windows desktop is restored and the start with Windows removed. Your settings are kept, unless you tick the box that deletes the data.
 
-Si la barre des tâches n'est pas revenue :
+## If something goes wrong
+
+If the taskbar did not come back:
 
 ```powershell
-& "$env:LOCALAPPDATA\Mode Mac\mode-mac.exe" --restore
+& "$env:LOCALAPPDATA\Icynook\icynook.exe" --restore
 ```
 
-## Fabriquer l'installateur
+## Code
 
-Il faut Rust, Node et les Build Tools de Visual Studio.
+| Where | What |
+|---|---|
+| `icynook/src-tauri/src/shell.rs` | Hides the Windows taskbar, gives it back, and the guard process that does so if the application dies |
+| `dock.rs`, `bar.rs`, `glass.rs` | The windows of the dock and bar, what they show, the glass behind them |
+| `desktop.rs` | Keeps the desktop icons in place |
+| `config.rs`, `settings.rs` | Settings: file, checks, window |
+| `launcher.rs` | Start menu, search, shortcuts, power |
+| `audio.rs`, `music.rs`, `network.rs`, `display.rs`, `notices.rs`, `weather.rs` | One file per panel |
+| `update.rs` | Looks for updates, checks their signature, installs them |
+| `icynook/ui/` | The pages, plain HTML without a build step. `icy.js` draws the snowflake |
 
-```powershell
-cd mode-mac; $env:RUSTFLAGS="--remap-path-prefix=$env:USERPROFILE=~"; npx @tauri-apps/cli@2 build
-```
+**Texts:** the code holds the English text, which is also the key. Translations are in `icynook/ui/locales/`; `--check` fails if one is missing.
 
-`RUSTFLAGS` évite que ton nom de session Windows se retrouve dans le programme.
+**Checks:** `icynook.exe --check` tests the rules without touching the desktop, and `node icynook/search.test.mjs` the ranking of the search. `--selftest` hides and restores the taskbar ten times.
 
-Le résultat est dans `mode-mac/src-tauri/target/release/bundle/nsis/`.
+## Make a version
 
-Vérification rapide, qui masque et rend dix fois la barre des tâches : `mode-mac.exe --selftest`.
+You need Rust, Node and the Visual Studio Build Tools.
 
-Le détail des choix est dans [PLAN.md](PLAN.md).
+1. Change `version` in `icynook/src-tauri/Cargo.toml`.
+2. Write its notes in `CHANGELOG.md` and `CHANGELOG.fr.md`.
+3. Run `node icynook/release.mjs`. With `--publish`, it also creates the release on GitHub.
+
+The installer is signed with `~/.tauri/icynook.key`. **This key is not in the repository and must be backed up**: without it, installed copies refuse every update.
+
+What comes next is in [TODO.md](TODO.md), and the reasons behind the choices in [PLAN.md](PLAN.md) (both in French).

@@ -1,0 +1,64 @@
+# Nouveautés
+
+## 0.6.0 — 27 décembre 2026
+
+- **Sans barre du haut** : tout peut vivre à côté du dock, en deux groupes. Icy et la recherche à gauche, le reste à droite, et des panneaux qui s'ouvrent vers le haut. Dans Réglages, Barre du haut, Emplacement.
+- **Chaque élément va où tu veux** : à gauche, au centre, à droite ou masqué. La recherche et la musique peuvent aussi se poser dans le dock ou sur le bureau.
+- **Tes propres ambiances** : garde les réglages et l'apparence d'un dock sous un nom.
+- **Fais glisser les icônes du dock** pour les ranger, et dépose une application ou un dossier sur le dock pour le garder.
+
+## 0.5.0 — 27 décembre 2026
+
+- **Panneau Réseau** : connexions, interrupteurs Wi-Fi et Bluetooth, appareils connectés. Ce que ton ordinateur n'a pas n'apparaît pas.
+- **Luminosité** de chaque écran, pour les écrans qui l'acceptent.
+- **Calendrier et notifications** sous l'heure : ouvrir, en effacer une ou tout effacer. Un point sur l'heure signale que quelque chose attend.
+- **Météo** : donne une ville dans les réglages d'Icy, et Icy suit le soleil, la pluie et la neige. Éteinte au départ.
+
+## 0.4.0 — 27 décembre 2026
+
+- **Menu démarrer** : tes applications épinglées, la liste complète, les réglages, verrouiller, mettre en veille, redémarrer et éteindre. Il s'ouvre depuis Icy.
+- **Recherche** d'applications, de fichiers et de réglages Windows, avec un renvoi vers le Web. Alt+Espace l'ouvre, et taper dans le menu démarrer aussi.
+- Le bouton de recherche se place où tu veux : à gauche, au centre ou à droite de la barre, dans le dock, ou nulle part.
+- La touche Windows peut ouvrir le menu démarrer d'Icynook. Éteint au départ, dans Réglages, Général.
+
+## 0.3.0 — 27 décembre 2026
+
+- **Panneau Son** : clique sur le haut-parleur de la barre. Volume et coupure de chaque sortie, et de chaque application.
+- Choisis la sortie principale, ou envoie une application vers une autre sortie.
+- La molette sur le haut-parleur change le volume.
+- **Musique** : le morceau en cours apparaît dans la barre, avec sa pochette, son avancement et ses commandes. Spotify d'abord, les autres lecteurs suivent.
+- La musique peut aussi vivre dans le dock : un clic lance ou met en pause. Ou nulle part, au choix.
+- Correction : la dernière rangée d'icônes du bureau garde sa place quand le bureau s'actualise, même si tu te sers de la souris ailleurs, et quand tu changes les réglages.
+
+## 0.2.2 — 27 décembre 2026
+
+- **La loupe est plus douce** : l'icône survolée grandit de 25 %, ses voisines à peine. Tu choisis la force et le nombre de voisines.
+- **Dossiers au choix** dans le dock, entre l'Explorateur et la Corbeille, avec n'importe quel dossier du PC.
+- **Le dock peut se cacher** : il glisse hors de l'écran et les fenêtres récupèrent sa place. Il revient à l'approche de la souris.
+- **Barre du haut** en éléments flottants ou d'un bord à l'autre, avec des menus reliés ou détachés.
+- Tailles réglables au pixel près : dock, icônes, espaces, arrondi, barre, texte.
+- Fond en verre, transparent ou plein, et couleur principale au choix.
+- Icy a sa page de réglages : 27 costumes, son expression, ton anniversaire.
+- Icynook parle français et anglais.
+- Icy rejoint le dock quand la barre du haut est coupée.
+- Les barres de Windows clignotent moins quand Icynook s'allume.
+- L'icône Réglages du dock et le menu « Aller » disparaissent : tout est sur Icy, en haut à gauche.
+
+## 0.2.1 — 27 décembre 2026
+
+- Correction : les mises à jour sont trouvées même si le dépôt GitHub change de nom.
+
+## 0.2.0 — 27 décembre 2026
+
+- L'application s'appelle maintenant **Icynook**, et Icy le flocon devient son logo. Son costume suit la date et son humeur suit l'heure.
+- Icynook cherche ses mises à jour et les installe en un clic. Tu peux aussi le laisser faire seul quand tu t'absentes, ou tout désactiver.
+- Chaque version a ses notes, dans Réglages > Mises à jour.
+- Les icônes du bureau gardent leur place quand le mode s'allume et s'éteint.
+- Tes réglages de Mode Mac sont repris, et l'ancienne application est retirée.
+- Le lancement au démarrage reste réglé, même si tu désinstalles l'ancienne version pendant une installation.
+
+## 0.1.0 — 27 décembre 2026
+
+- Un dock et une barre du haut en verre sur chaque écran, liés ou séparés.
+- Loupe, tailles, position, thème sombre et ambiances réglables.
+- `Ctrl + Alt + Maj + M` rend le bureau Windows, même si l'application ne répond plus.

@@ -1,0 +1,64 @@
+# Changelog
+
+## 0.6.0 — 27 December 2026
+
+- **Without a top bar**: everything can live beside the dock, in two groups. Icy and the search on the left, the rest on the right, and panels that open upwards. In Settings, Top bar, Location.
+- **Each element goes where you want**: left, centre, right or hidden. The search and the music can also sit in the dock or on the desktop.
+- **Your own presets**: keep the settings and the look of a dock under a name.
+- **Drag the dock icons** to reorder them, and drop an application or a folder on the dock to keep it.
+
+## 0.5.0 — 27 December 2026
+
+- **Network panel**: connections, Wi-Fi and Bluetooth switches, connected devices. What your computer does not have does not show.
+- **Brightness** of each screen, for the screens that accept it.
+- **Calendar and notifications** under the clock: open, clear one or clear all. A dot on the clock says that something is waiting.
+- **Weather**: give a city in the Icy settings, and Icy follows the sun, the rain and the snow. Off by default.
+
+## 0.4.0 — 27 December 2026
+
+- **Start menu**: your pinned applications, the whole list, settings, lock, sleep, restart and shut down. Open it from Icy.
+- **Search** of applications, files and Windows settings, with a link to the Web. Alt+Space opens it, and typing in the start menu does too.
+- The search button goes where you want: left, centre or right of the bar, in the dock, or nowhere.
+- The Windows key can open the Icynook start menu. Off by default, in Settings, General.
+
+## 0.3.0 — 27 December 2026
+
+- **Sound panel**: click the speaker in the top bar. Volume and mute of each output, and of each application.
+- Choose the main output, or send one application to another output.
+- Scroll over the speaker to change the volume.
+- **Music**: the current track shows in the top bar, with its cover, its progress and its controls. Spotify first, other players follow.
+- The music can also live in the dock: one click plays or pauses. Or nowhere, as you like.
+- Fix: the last row of desktop icons keeps its place when the desktop refreshes, whatever you are doing with the mouse elsewhere, and when you change the settings.
+
+## 0.2.2 — 27 December 2026
+
+- **Softer magnification**: the hovered icon grows by 25%, its neighbours barely. You choose the strength and the number of neighbours.
+- **Folders of your choice** in the dock, between File Explorer and the Recycle Bin, from anywhere on the computer.
+- **The dock can hide**: it slides off the screen and windows take its place. It comes back when the mouse gets close.
+- **Top bar** as floating groups or from edge to edge, with joined or detached menus.
+- Sizes to the pixel: dock, icons, spacing, corners, bar, text.
+- Glass, transparent or solid background, and a main colour of your choice.
+- Icy has its own settings page: 27 costumes, moods, your birthday.
+- Icynook speaks English and French.
+- Icy moves into the dock when the top bar is off.
+- The Windows taskbars flicker less when Icynook turns on.
+- The Settings icon of the dock and the "Go" menu are gone: everything is on Icy, at the top left.
+
+## 0.2.1 — 27 December 2026
+
+- Fix: updates are found even if the GitHub repository is renamed.
+
+## 0.2.0 — 27 December 2026
+
+- The application is now called **Icynook**, and Icy the snowflake becomes its logo. Its costume follows the date and its mood follows the time of day.
+- Icynook looks for its updates and installs them in one click. It can also do it alone while you are away, or never.
+- Every version has its notes, in Settings > Updates.
+- Desktop icons keep their place when the mode turns on and off.
+- Your Mode Mac settings are taken over, and the old application is removed.
+- Start with Windows stays set, even if you uninstall the old version during an installation.
+
+## 0.1.0 — 27 December 2026
+
+- A glass dock and top bar on each screen, linked or separate.
+- Adjustable magnification, sizes, position, dark theme and presets.
+- `Ctrl + Alt + Shift + M` gives the Windows desktop back, even if the application no longer responds.

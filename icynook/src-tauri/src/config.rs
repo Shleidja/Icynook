@@ -1,0 +1,307 @@
+//! Settings: shared by linked docks, or specific to each screen. Both are kept.
+use crate::{apps, shell};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::{collections::BTreeMap, fs, io, path::PathBuf};
+
+/// A pinned application. `exe` identifies its windows, `launch` opens it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pin { pub name: String, pub launch: String, pub exe: String }
+
+/// Lowercase enums, as the pages and the settings file spell them.
+macro_rules! choices {
+    ($($(#[$doc:meta])* $name:ident { $($value:ident),+ })+) => {$(
+        $(#[$doc])*
+        #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+        #[serde(rename_all = "lowercase")]
+        pub enum $name { $($value),+ }
+    )+};
+}
+
+choices! {
+    Position { Left, Bottom, Right }
+    Shape { Soft, Round, Square }
+    Theme { Light, Dark }
+    /// What shows behind the dock and the bar.
+    Material { Glass, Clear, Solid }
+    Language { Auto, En, Fr }
+    /// Install updates on request, unattended, or never look for them.
+    Updates { Ask, Auto, Never }
+}
+
+/// Where an element of the bar is. In the dock or on the desktop: only the search and the music.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Place { Left, Center, #[serde(alias = "bar")] Right, Dock, Desktop, Hidden }
+
+/// Beside the dock, the bar becomes two groups along the bottom edge, as high as the dock.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Edge { Top, Bottom }
+
+/// Held with the space bar, it opens the search.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchKey { Alt, Ctrl, None }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DockCfg {
+    pub dock: bool,
+    /// In pixels: icons, space between them, padding around them, corner radius of the dock.
+    pub size: u32,
+    pub gap: u32,
+    pub padding: u32,
+    pub radius: u32,
+    /// Magnification of the hovered icon, and how many neighbours follow it on each side.
+    pub zoom: u32,
+    pub neighbours: u32,
+    /// Opacity of the glass.
+    pub opacity: u32,
+    pub position: Position,
+    pub shape: Shape,
+    pub pins: Vec<Pin>,
+    /// Between File Explorer and the Recycle Bin.
+    pub folders: Vec<String>,
+    /// Top bar: name of the active application, floating islands or full bar, sizes.
+    pub bar: bool,
+    pub app_name: bool,
+    pub floating: bool,
+    /// Menus extend the bar instead of opening below it.
+    pub joined: bool,
+    pub bar_height: u32,
+    pub bar_font: u32,
+    pub bar_icons: u32,
+    pub edge: Edge,
+    pub music: Place,
+    pub search: Place,
+    pub tray: Place,
+    pub net: Place,
+    pub display: Place,
+    pub sound: Place,
+    pub date: Place,
+    /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
+    /// from the edge, and leaves `hide_delay` milliseconds after it.
+    pub auto_hide: bool,
+    pub hide_delay: u32,
+    pub reach: u32,
+    /// When back, it covers the windows. Otherwise they make room for it.
+    pub overlay: bool,
+}
+
+impl Default for DockCfg {
+    fn default() -> Self {
+        Self {
+            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft,
+            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::Top,
+            music: Place::Right, search: Place::Right, tray: Place::Right, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
+            auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
+        }
+    }
+}
+
+impl DockCfg {
+    /// A hand-edited file must not produce an unusable dock.
+    pub fn sanitize(&mut self) {
+        for (v, min, max) in [
+            (&mut self.size, 24, 96), (&mut self.gap, 0, 32), (&mut self.padding, 0, 32), (&mut self.radius, 0, 64), (&mut self.zoom, 100, 200),
+            (&mut self.neighbours, 0, 3), (&mut self.opacity, 10, 90), (&mut self.bar_height, 24, 56), (&mut self.bar_font, 10, 20), (&mut self.bar_icons, 12, 28),
+            (&mut self.hide_delay, 0, 5000), (&mut self.reach, 2, 200),
+        ] { *v = (*v).clamp(min, max) }
+        self.folders.truncate(12);
+    }
+
+    /// The bar is along the bottom edge, on both sides of the dock.
+    pub fn low(&self) -> bool { self.bar && self.edge == Edge::Bottom }
+
+    /// The dock and the groups beside it share the bottom edge.
+    pub fn together(&self) -> bool { self.low() && self.dock && self.position == Position::Bottom }
+
+    /// Height the bar reserves at the top of the screen, margin of the floating islands included.
+    pub fn bar_band(&self) -> u32 { self.bar_height + if self.floating { 12 } else { 0 } }
+}
+
+/// Icy, the snowflake. `auto`: the costume follows the date, the mood follows the time of day.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Icy {
+    pub costume: String,
+    pub mood: String,
+    /// `all`, `seasons` or `none`.
+    pub events: String,
+    /// YYYY-MM-DD, or empty. Never leaves this computer.
+    pub birthday: String,
+    /// For the weather. Empty: no weather, and nothing is asked on the Internet.
+    pub city: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+impl Default for Icy {
+    fn default() -> Self { Self { costume: "auto".into(), mood: "auto".into(), events: "all".into(), birthday: String::new(), city: String::new(), latitude: 0.0, longitude: 0.0 } }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    /// Linked docks all follow `shared`.
+    pub linked: bool,
+    /// Each dock shows the windows of every screen, not only its own.
+    pub all_windows: bool,
+    pub shared: DockCfg,
+    /// By hardware id: Windows may swap screens 1 and 2.
+    pub screens: BTreeMap<String, DockCfg>,
+    pub theme: Theme,
+    pub material: Material,
+    /// Accent colour, #rrggbb.
+    pub accent: String,
+    pub language: Language,
+    pub icy: Icy,
+    pub desktop_icons: bool,
+    pub search_key: SearchKey,
+    /// The Windows key opens our start menu instead of the one of Windows.
+    pub windows_key: bool,
+    /// Applications at the front of the start menu. Those of the dock until the first change.
+    pub start: Option<Vec<Pin>>,
+    pub updates: Updates,
+    /// Start with Windows is wanted: put it back if a reinstall removed it.
+    pub startup: bool,
+    /// Last version whose release notes were shown.
+    pub seen_version: String,
+    /// Settings kept under a name: those of a dock, then the looks.
+    pub presets: BTreeMap<String, Preset>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Preset { pub dock: Map<String, Value>, pub look: Map<String, Value> }
+
+const ACCENT: &str = "#2f62b5";
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            linked: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
+            accent: ACCENT.into(), language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, seen_version: String::new(), presets: BTreeMap::new(),
+        }
+    }
+}
+
+impl Config {
+    pub fn parse(bytes: &[u8]) -> serde_json::Result<Self> {
+        let mut raw: Value = serde_json::from_slice(bytes)?;
+        if raw.get("commun").is_some() { raw = from_french(raw) }
+        let mut c: Self = serde_json::from_value(raw)?;
+        c.sanitize();
+        Ok(c)
+    }
+
+    pub fn sanitize(&mut self) {
+        self.shared.sanitize();
+        self.screens.values_mut().for_each(DockCfg::sanitize);
+        let hex = self.accent.strip_prefix('#').is_some_and(|h| h.len() == 6 && h.chars().all(|c| c.is_ascii_hexdigit()));
+        if !hex { self.accent = ACCENT.into() }
+    }
+
+    pub fn dock(&self, screen: &str) -> &DockCfg {
+        if self.linked { &self.shared } else { self.screens.get(screen).unwrap_or(&self.shared) }
+    }
+
+    /// The settings to change for this screen. A screen never seen starts from the shared ones.
+    pub fn dock_mut(&mut self, screen: &str) -> &mut DockCfg {
+        if self.linked { return &mut self.shared }
+        self.keep(screen);
+        self.screens.get_mut(screen).unwrap()
+    }
+
+    /// Records the current dock of a screen that followed the shared settings without having its own.
+    pub fn keep(&mut self, screen: &str) {
+        let shared = &self.shared;
+        self.screens.entry(screen.into()).or_insert_with(|| shared.clone());
+    }
+
+    pub fn save(&self) -> io::Result<()> {
+        shell::write_atomic(&path()?, &serde_json::to_vec_pretty(self)?)
+    }
+}
+
+/// Up to 0.2.1 the settings file was written in French. Values never changed take the new, softer defaults.
+// ponytail: delete once nobody runs 0.2.1 any more
+fn from_french(old: Value) -> Value {
+    fn dock(d: &Value) -> Value {
+        let mut new = rename(d, &[("dock", "dock"), ("taille", "size"), ("loupe", "zoom"), ("verre", "opacity"), ("position", "position"),
+            ("forme", "shape"), ("barre", "bar"), ("nom", "app_name"), ("auto", "auto_hide")]);
+        if d["loupe"] == 160 { new["zoom"] = 125.into() }
+        if d["verre"] == 30 { new["opacity"] = 45.into() }
+        if d["lieux"] == false { new["folders"] = Value::Array(vec![]) }
+        new["pins"] = d["epingles"].as_array().into_iter().flatten().map(|p| rename(p, &[("nom", "name"), ("lancer", "launch"), ("exe", "exe")])).collect();
+        new
+    }
+    fn rename(from: &Value, keys: &[(&str, &str)]) -> Value {
+        let word = |v: &Value| match v.as_str().unwrap_or("") {
+            "bas" => "bottom".into(), "gauche" => "left".into(), "droite" => "right".into(), "douce" => "soft".into(), "ronde" => "round".into(), "carree" => "square".into(),
+            "clair" => "light".into(), "sombre" => "dark".into(), "demander" => "ask".into(), "seules" => "auto".into(), "jamais" => "never".into(),
+            _ => v.clone(),
+        };
+        keys.iter().filter_map(|(fr, en)| from.get(fr).map(|v| (en.to_string(), word(v)))).collect::<Map<_, _>>().into()
+    }
+    let mut new = rename(&old, &[("lies", "linked"), ("toutes", "all_windows"), ("theme", "theme"), ("icones_bureau", "desktop_icons"),
+        ("mises_a_jour", "updates"), ("demarrage", "startup"), ("vue", "seen_version")]);
+    new["shared"] = dock(&old["commun"]);
+    new["screens"] = old["ecrans"].as_object().into_iter().flatten().map(|(k, d)| (k.clone(), dock(d))).collect::<Map<_, _>>().into();
+    new
+}
+
+/// A copy with a few values changed. Refuses unknown names, lists and wrong types.
+pub fn patched<T: Serialize + DeserializeOwned>(now: &T, values: &Map<String, Value>) -> Result<T, String> {
+    let mut all = serde_json::to_value(now).map_err(|e| e.to_string())?;
+    for (k, v) in values {
+        match all.get_mut(k) {
+            Some(old) if !old.is_array() && !old.is_object() => *old = v.clone(),
+            _ => return Err(format!("unknown setting: {k}")),
+        }
+    }
+    serde_json::from_value(all).map_err(|e| e.to_string())
+}
+
+fn path() -> io::Result<PathBuf> { Ok(shell::data_dir()?.join("config.json")) }
+
+/// On first run, the dock takes over the applications pinned to the taskbar.
+pub fn load() -> Config {
+    let Ok(path) = path() else { return Config::default() };
+    let bytes = fs::read(&path).ok();
+    if let Some(c) = bytes.as_ref().and_then(|b| Config::parse(b).ok()) { return c }
+    // Unreadable file: set it aside instead of overwriting it.
+    if bytes.is_some() { let _ = fs::rename(&path, path.with_extension("json.broken")); }
+    let mut c = Config { seen_version: env!("CARGO_PKG_VERSION").into(), ..Default::default() };
+    // On its own thread: the shell sets COM up differently from the window thread.
+    c.shared.pins = std::thread::spawn(apps::taskbar_pins).join().unwrap_or_default();
+    let _ = c.save();
+    c
+}
+
+pub fn check_rules() {
+    // Split, set, link then split again gives each screen its own settings back.
+    let mut c = Config::parse(b"{\"shared\":{\"size\":999}}").unwrap();
+    assert_eq!(c.shared.size, 96);
+    c.dock_mut("B").size = 40;
+    assert_eq!((c.dock("A").size, c.dock("B").size), (96, 40));
+    c.linked = true;
+    c.dock_mut("B").size = 50;
+    assert_eq!((c.dock("A").size, c.dock("B").size), (50, 50));
+    c.linked = false;
+    assert_eq!(c.dock("B").size, 40);
+    assert!(Config::parse(b"{\"shared\":").is_err());
+    assert_eq!(Config::parse(br#"{"accent":"red"}"#).unwrap().accent, ACCENT);
+    // The settings page can only change known values, of the right type.
+    let patch = |t: &str| patched(&c.shared, &serde_json::from_str(t).unwrap());
+    assert_eq!(patch("{\"size\":44,\"position\":\"left\"}").unwrap().size, 44);
+    for bad in ["{\"nope\":1}", "{\"size\":\"big\"}", "{\"position\":\"top\"}", "{\"pins\":[]}"] { assert!(patch(bad).is_err(), "{bad}") }
+    let old = br#"{"lies":true,"theme":"sombre","mises_a_jour":"seules","demarrage":true,"vue":"0.2.1","commun":{"taille":44,"loupe":160,"verre":60,"position":"gauche","lieux":false,
+        "epingles":[{"nom":"A","lancer":"a.lnk","exe":"a.exe"}]},"ecrans":{"X":{"dock":false,"auto":true}}}"#;
+    let c = Config::parse(old).unwrap();
+    assert!(c.linked && c.startup && c.theme == Theme::Dark && c.updates == Updates::Auto && c.seen_version == "0.2.1");
+    assert_eq!((c.shared.size, c.shared.zoom, c.shared.opacity, c.shared.position, c.shared.folders.len()), (44, 125, 60, Position::Left, 0));
+    assert_eq!(c.shared.pins, [Pin { name: "A".into(), launch: "a.lnk".into(), exe: "a.exe".into() }]);
+    assert!(!c.screens["X"].dock && c.screens["X"].auto_hide && c.screens["X"].folders.len() == 1);
+}

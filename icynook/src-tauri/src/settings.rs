@@ -1,0 +1,238 @@
+//! The settings window, and starting with Windows.
+use crate::{apps, config::{self, Pin, Theme}, dock::{self, Docks, Item}, i18n, shell};
+use serde_json::{json, Map, Value};
+use std::{io, mem, ptr};
+use tauri::{
+    window::{Effect, EffectsBuilder},
+    AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+};
+use windows_sys::Win32::System::Registry::{
+    RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_SZ,
+};
+
+pub const LABEL: &str = "settings";
+const SIZE: (f64, f64) = (860.0, 640.0);
+
+/// Opens the window, or brings it to front. `from`: the dock or bar the click came from.
+/// On its own thread: creating a window during a click would block the page.
+pub fn open(app: AppHandle, from: Option<String>, tab: &'static str) {
+    std::thread::spawn(move || if let Err(e) = build(&app, from, tab) { crate::warn(format!("{}\n{e}", i18n::t("The settings do not open."))) });
+}
+
+fn build(app: &AppHandle, from: Option<String>, tab: &str) -> tauri::Result<()> {
+    if let Some(w) = app.get_webview_window(LABEL) {
+        w.unminimize()?;
+        w.show()?;
+        if !tab.is_empty() { w.eval(format!("goTo('{tab}')"))? }
+        return w.set_focus();
+    }
+    let pins = apps::taskbar_pins();
+    let (theme, spot) = {
+        let docks = app.state::<Docks>();
+        let mut s = docks.get();
+        s.known = pins;
+        let screen = s.screens.iter().find(|x| from.as_ref().is_some_and(|f| *f == x.label || *f == x.bar))
+            .or_else(|| s.screens.iter().find(|x| (x.rect.0, x.rect.1) == (0, 0)));
+        // In the middle of the screen that was clicked.
+        let spot = screen.map(|x| {
+            let mid = |start: i32, len: i32, size: f64| start + (len - (size * x.scale) as i32) / 2;
+            PhysicalPosition::new(mid(x.rect.0, x.rect.2, SIZE.0), mid(x.rect.1, x.rect.3, SIZE.1))
+        });
+        (s.cfg.theme, spot)
+    };
+    let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(format!("settings.html#{tab}").into()))
+        .title(i18n::t("Icynook settings")).inner_size(SIZE.0, SIZE.1).min_inner_size(700.0, 480.0).visible(false)
+        .transparent(true).effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
+        .theme(Some(window_theme(theme)))
+        .disable_drag_drop_handler() // otherwise the page cannot move the icons
+        .build()?;
+    let h = app.clone();
+    win.on_window_event(move |e| if let WindowEvent::Destroyed = e {
+        {
+            let docks = h.state::<Docks>();
+            let mut s = docks.get();
+            s.edited.clear();
+            s.known.clear();
+            s.sent.remove(LABEL);
+            s.items.remove(LABEL);
+        }
+        dock::refresh(&h);
+    });
+    if let Some(p) = spot { win.set_position(p)? }
+    win.show()?;
+    win.set_focus()
+}
+
+pub fn window_theme(t: Theme) -> tauri::Theme {
+    if t == Theme::Dark { tauri::Theme::Dark } else { tauri::Theme::Light }
+}
+
+/// Keeps the window up to date, if open.
+pub fn push(app: &AppHandle) {
+    let Some(win) = app.get_webview_window(LABEL) else { return };
+    let json = {
+        let docks = app.state::<Docks>();
+        let mut guard = docks.get();
+        let s = &mut *guard;
+        // What can be kept in a dock: what is already there, the taskbar, and what is open.
+        let open = s.items.iter().filter(|(k, _)| *k != LABEL).flat_map(|(_, l)| l).filter(|i| i.kind == "app")
+            .map(|i| Pin { name: i.name.clone(), launch: i.launch.clone(), exe: i.key.clone() });
+        for p in s.cfg.screens.values().chain(Some(&s.cfg.shared)).flat_map(|d| d.pins.clone()).chain(open) {
+            if !s.known.iter().any(|k| k.exe == p.exe) { s.known.push(p) }
+        }
+        let mut places: Vec<String> = FOLDERS.map(str::to_owned).into();
+        places.extend(s.cfg.screens.values().chain(Some(&s.cfg.shared)).flat_map(|d| d.folders.clone()));
+        places.sort();
+        places.dedup();
+        let folders = places.into_iter().map(|f| { let name = s.names.entry(f.clone()).or_insert_with(|| apps::folder_name(&f)).clone(); Item::place(&f, name, "folder") }).collect::<Vec<_>>();
+        s.items.insert(LABEL.into(), s.known.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(Item::from).chain(folders).collect());
+        let screens: Vec<Value> = s.screens.iter().map(|x| {
+            let main = (x.rect.0, x.rect.1) == (0, 0);
+            json!({ "id": x.id, "name": x.name(), "main": main, "detail": format!("{} × {}", x.rect.2, x.rect.3) })
+        }).collect();
+        let docks: Map<String, Value> = s.screens.iter().map(|x| {
+            let d = s.cfg.dock(&x.id);
+            let mut v = json!(d);
+            v["pins"] = d.pins.iter().map(|p| p.exe.as_str()).collect();
+            (x.id.clone(), v)
+        }).collect();
+        let json = json!({
+            "mode": shell::is_active(), "startup": at_startup(), "linked": s.cfg.linked, "all_windows": s.cfg.all_windows,
+            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "presets": s.cfg.presets, "update": s.update, "version": app.package_info().version.to_string(),
+            "screens": screens, "docks": docks, "candidates": s.items[LABEL],
+        }).to_string();
+        if s.sent.get(LABEL) == Some(&json) { return }
+        s.sent.insert(LABEL.into(), json.clone());
+        json
+    };
+    let _ = win.eval(format!("window.setState && setState({json})"));
+}
+
+fn known_screen(app: &AppHandle, id: &str) -> Result<(), String> {
+    app.state::<Docks>().get().screens.iter().any(|x| x.id == id).then_some(()).ok_or_else(|| i18n::t("unknown screen"))
+}
+
+/// Changes settings: those of a screen, or of the whole application without `screen`.
+#[tauri::command]
+pub fn set_options(app: AppHandle, screen: Option<String>, values: Map<String, Value>) -> Result<(), String> {
+    if let Some(id) = &screen { known_screen(&app, id)? }
+    dock::update(&app, |c| {
+        match &screen {
+            Some(id) => { let d = c.dock_mut(id); *d = config::patched(d, &values)?; d.sanitize() }
+            None => { *c = config::patched(c, &values)?; c.sanitize() }
+        }
+        Ok(())
+    })
+}
+
+/// The applications kept in a dock, in order. The page can only choose among those it was given.
+#[tauri::command]
+pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(), String> {
+    known_screen(&app, &screen)?;
+    let known = app.state::<Docks>().get().known.clone();
+    let pins = keys.iter().map(|c| known.iter().find(|p| p.exe == *c).cloned()).collect::<Option<Vec<_>>>().ok_or_else(|| i18n::t("unknown application"))?;
+    dock::update(&app, |c| { c.dock_mut(&screen).pins = pins; Ok(()) })
+}
+
+/// The folders on the right of the dock, in order. A new one comes from the page's list or from the Windows picker.
+#[tauri::command]
+pub fn set_folders(app: AppHandle, screen: String, list: Vec<String>) -> Result<(), String> {
+    known_screen(&app, &screen)?;
+    let now = app.state::<Docks>().get().cfg.dock(&screen).folders.clone();
+    if list.iter().any(|f| !FOLDERS.contains(&f.as_str()) && !now.contains(f)) { return Err(i18n::t("unknown folder")) }
+    dock::update(&app, |c| { c.dock_mut(&screen).folders = list; c.sanitize(); Ok(()) })
+}
+
+const FOLDERS: [&str; 7] = ["shell:Desktop", "shell:Personal", "shell:Downloads", "shell:My Pictures", "shell:My Music", "shell:My Video", "shell:MyComputerFolder"];
+
+#[tauri::command]
+pub async fn add_folder(app: AppHandle, screen: String) -> Result<(), String> {
+    known_screen(&app, &screen)?;
+    let Some(f) = std::thread::spawn(apps::pick_folder).join().ok().flatten() else { return Ok(()) };
+    dock::update(&app, |c| { let d = &mut c.dock_mut(&screen).folders; if !d.contains(&f) { d.push(f) } c.sanitize(); Ok(()) })
+}
+
+/// Changes the settings of Icy.
+#[tauri::command]
+pub fn set_icy(app: AppHandle, values: Map<String, Value>) -> Result<(), String> {
+    dock::update(&app, |c| { c.icy = config::patched(&c.icy, &values)?; Ok(()) })
+}
+
+/// Outlines the docks being set up.
+#[tauri::command]
+pub fn highlight(app: AppHandle, screens: Vec<String>) {
+    app.state::<Docks>().get().edited = screens;
+    dock::refresh(&app);
+}
+
+#[tauri::command]
+pub fn toggle_mode(app: AppHandle) { crate::toggle(app) }
+
+#[tauri::command]
+pub fn set_startup(app: AppHandle, on: bool) -> Result<(), String> {
+    write_startup(on).map_err(|e| e.to_string())?;
+    dock::update(&app, |c| { c.startup = on; Ok(()) })
+}
+
+const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+/// Where Task Manager records that it disabled an application at startup.
+const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+const NAME: &str = "Icynook";
+
+fn command() -> io::Result<String> { Ok(format!("\"{}\"", std::env::current_exe()?.display())) }
+
+fn read(key: &str, name: &str, kind: u32) -> Option<Vec<u8>> {
+    let mut buf = vec![0u8; 2048];
+    let mut len = buf.len() as u32;
+    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), shell::wide(name).as_ptr(), kind, ptr::null_mut(), buf.as_mut_ptr() as _, &mut len) };
+    buf.truncate(len as usize);
+    (r == 0).then_some(buf)
+}
+
+/// True if Windows will indeed start this very copy of the application.
+fn at_startup() -> bool {
+    let bytes = |s: String| shell::wide(&s).into_iter().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+    let blocked = read(APPROVED, NAME, RRF_RT_REG_BINARY).is_some_and(|v| v.first().is_some_and(|b| b & 1 == 1));
+    !blocked && command().is_ok_and(|c| read(RUN, NAME, RRF_RT_REG_SZ) == Some(bytes(c)))
+}
+
+pub fn has_startup(name: &str) -> bool { read(RUN, name, RRF_RT_REG_SZ).is_some() }
+
+/// A reinstall removes the start with Windows: put it back if it was wanted.
+/// Only for the installed copy, not for a trial run from elsewhere.
+pub fn startup_as_wanted(app: &AppHandle) {
+    if !std::env::current_exe().is_ok_and(|e| e.with_file_name("uninstall.exe").exists()) { return }
+    let on = has_startup(NAME);
+    let docks = app.state::<Docks>();
+    let mut s = docks.get();
+    if on && !s.cfg.startup { s.cfg.startup = true; let _ = s.cfg.save(); }
+    if !on && s.cfg.startup { let _ = write_startup(true); }
+}
+
+pub fn write_startup(on: bool) -> io::Result<()> {
+    let name = shell::wide(NAME);
+    let delete = |key: &str| unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, shell::wide(key).as_ptr(), name.as_ptr()) };
+    delete(APPROVED); // absent most of the time
+    let r = if on {
+        let c = shell::wide(&command()?);
+        unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, shell::wide(RUN).as_ptr(), name.as_ptr(), REG_SZ, c.as_ptr() as _, mem::size_of_val(&c[..]) as u32) }
+    } else {
+        delete(RUN)
+    };
+    if r == 0 || (!on && r == 2) { Ok(()) } else { Err(io::Error::from_raw_os_error(r as i32)) }
+}
+
+/// Keeps settings under a name. Only values the settings accept.
+#[tauri::command]
+pub fn save_preset(app: AppHandle, name: String, preset: config::Preset) -> Result<(), String> {
+    let name: String = name.trim().chars().take(40).collect();
+    if name.is_empty() { return Err(i18n::t("a name is needed")) }
+    config::patched(&config::DockCfg::default(), &preset.dock)?;
+    config::patched(&config::Config::default(), &preset.look)?;
+    dock::update(&app, |c| { c.presets.insert(name, preset); while c.presets.len() > 20 { c.presets.pop_first(); } Ok(()) })
+}
+
+#[tauri::command]
+pub fn delete_preset(app: AppHandle, name: String) -> Result<(), String> {
+    dock::update(&app, |c| { c.presets.remove(&name); Ok(()) })
+}

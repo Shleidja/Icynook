@@ -1,0 +1,14 @@
+{
+  "productName": "Icynook",
+  "identifier": "app.icynook.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": { "withGlobalTauri": true, "windows": [], "security": { "csp": "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost" } },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "publisher": "Icynook",
+    "shortDescription": "A dock and a top bar for Windows, fully reversible",
+    "windows": { "nsis": { "installMode": "currentUser", "languages": ["English", "French"], "installerIcon": "icons/icon.ico", "installerHooks": "installer.nsh" } }
+  }
+}

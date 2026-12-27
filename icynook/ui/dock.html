@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Dock</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; --p: 8px; --g: 8px; }
+  .outlined nav { outline: 3px solid var(--accent); }
+  nav { display: flex; gap: var(--g); padding: var(--p); box-sizing: border-box; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); }
+  .clear nav { box-shadow: none; }
+  .bottom { justify-content: center; align-items: flex-end; } .bottom nav { height: calc(var(--s) + 2 * var(--p)); align-items: flex-end; }
+  .left { justify-content: flex-start; align-items: center; } .left nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-start; }
+  .right { justify-content: flex-end; align-items: center; } .right nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-end; }
+  nav button { flex: none; position: relative; width: var(--s); height: var(--s); border-radius: var(--shape, 24%); color: #fff; }
+  .bottom .split { margin-left: 16px; } .left .split, .right .split { margin-top: 16px; }
+  .split::before { content: ""; position: absolute; background: rgba(255,255,255,.45); box-shadow: 0 0 2px rgba(0,0,0,.35); }
+  .bottom .split::before { width: 1px; height: calc(var(--s) * .7); bottom: calc(var(--s) * .15); left: calc(-8px - var(--g) / 2); }
+  .left .split::before, .right .split::before { height: 1px; width: calc(var(--s) * .7); top: calc(-8px - var(--g) / 2); left: 15%; }
+  .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; box-shadow: 0 2px 6px rgba(8,10,24,.3); }
+  .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .face.tile { background: #f7f6f9; }
+  .face canvas { width: 100%; height: 100%; display: block; }
+  .face.tile canvas { position: absolute; inset: 14%; width: 72%; height: 72%; }
+  .face.bare { box-shadow: none; overflow: visible; } .face svg { width: 100%; height: 100%; display: block; }
+  .face b { position: absolute; inset: 0; display: grid; place-items: center; color: #1c1b22; font-size: 20px; }
+  button:active .face { filter: brightness(.75); }
+  .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.7); }
+  .active .dot { width: 14px; }
+  .bottom .dot { bottom: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
+  .left .dot { left: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; } .right .dot { right: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; }
+  .left .active .dot, .right .active .dot { width: 4px; height: 14px; }
+  .tip, menu { position: fixed; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); }
+  .tip { padding: 5px 10px; border-radius: 7px; font-size: 12px; white-space: nowrap; pointer-events: none; }
+  menu { border-radius: 14px; }
+</style>
+<body class="bottom">
+<nav aria-label="Dock"></nav>
+<div class="tip" hidden></div>
+<menu hidden></menu>
+<script src="common.js"></script>
+<script src="locales/fr.js"></script>
+<script src="icons.js"></script>
+<script src="icy.js"></script>
+<script>
+  const SPLIT = 16, EDGE = 8, still = matchMedia('(prefers-reduced-motion: reduce)');
+  const nav = $('nav'), tip = $('.tip'), menu = $('menu');
+  const images = new Map(); // an application icon is read only once
+  let dock = null, size = 52, step = 60, influence = 60, centres = [];
+  let mouse = null, spot = 0, open = 0, away = 0, busy = false, last = '', hovered = null; // open: magnification, away: hiding, both 0 to 1
+  let near = false, hideNow = true, timer = 0, told = null;
+
+  async function draw(face, it) {
+    if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
+    if (it.kind === 'search') { if (!face.firstChild) { face.classList.add('tile'); face.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#1c1b22" stroke-width="1.6" stroke-linecap="round"><path d="M10.8 7a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM13.600 13.600L16.700 16.700"/></svg>'; } return; }
+    if (it.kind === 'music') {
+      if (face.track === it.name) return;
+      face.track = it.name; const url = await coverUrl();
+      URL.revokeObjectURL(face.url); face.url = url; face.classList.toggle('tile', !url);
+      face.replaceChildren(url ? el('img', { src: url, alt: '' }) : el('b', { textContent: '♪' }));
+      return;
+    }
+    // Folders and the bin change, or are not ready yet at sign-in: read them again.
+    if (!images.has(it.key) || it.kind !== 'app') images.set(it.key, invoke('icon', { key: it.key }).then(prepareIcon));
+    try {
+      const { image, full } = await images.get(it.key), v = el('canvas', { width: ICON, height: ICON });
+      v.getContext('2d').drawImage(image, 0, 0);
+      face.classList.toggle('tile', !full); face.replaceChildren(v);
+    } catch {
+      images.delete(it.key);
+      if (face.firstChild) return;
+      face.classList.add('tile'); face.replaceChildren(el('b', { textContent: it.name.slice(0, 1).toUpperCase() }));
+    }
+  }
+  setInterval(() => { if (dock && !document.hidden) for (const b of nav.children) { const it = item(b); if (it && it.kind !== 'app') draw(b.firstChild, it); } }, 10000);
+
+  /** Called by the application on every change. Existing buttons are kept: no flicker. */
+  window.setState = (s) => {
+    if (drag?.moved) return; // asked again when the icon is dropped
+    const cfg = s.cfg, vertical = cfg.position !== 'bottom';
+    dock = s; applyLook(s.look);
+    document.body.className = `${cfg.position} ${s.outlined ? 'outlined' : ''}`;
+    const old = new Map([...nav.children].map((b) => [b.dataset.key, b])), first = s.items.findIndex((i) => i.right);
+    nav.replaceChildren(...s.items.map((it, n) => {
+      let b = old.get(it.key);
+      if (!b) {
+        b = el('button', {}, el('span', { className: 'face' }), el('span', { className: 'dot' })); b.dataset.key = it.key;
+        draw(b.firstChild, it);
+        b.onpointerdown = (e) => { const it = item(b); if (e.button === 0 && menu.hidden && it?.pinned && (it.kind === 'folder' || it.kind === 'app' && !it.right)) drag = { b, kind: it.kind, from: along(e), moved: false }; };
+        b.onclick = () => { if (dropped) return; closeMenu(); act(it.key, 'open'); };
+        b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b); };
+        b.onmouseenter = () => { hovered = b; showTip(); };
+      }
+      if (it.kind === 'music') draw(b.firstChild, it); // the cover changes with the track
+      b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '');
+      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('split', n === first && n > 0);
+      return b;
+    }));
+    // Too many icons for the screen: they all shrink rather than stick out.
+    const n = s.items.length, split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
+    const room = (vertical ? innerHeight : innerWidth - 2 * (s.aside ?? 0)) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
+    size = Math.min(cfg.size, Math.floor(room / (n + spread * (cfg.zoom / 100 - 1))));
+    step = size + cfg.gap; influence = spread * step;
+    for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
+    const total = n * step - cfg.gap + split;
+    centres = s.items.map((_, i) => i * step + size / 2 + (first > 0 && i >= first ? SPLIT : 0) - total / 2);
+    if (hovered && !hovered.isConnected) hovered = null;
+    render(); wake();
+  };
+
+  // An icon follows the mouse among its own kind: applications together, folders together.
+  let drag = null, dropped = false;
+  const along = (e) => dock.cfg.position === 'bottom' ? e.clientX : e.clientY;
+  addEventListener('pointermove', (e) => {
+    if (!drag || !drag.moved && Math.abs(along(e) - drag.from) < 8) return;
+    drag.moved = true; drag.b.style.opacity = .6;
+    const others = [...nav.children].filter((b) => { const it = item(b); return b !== drag.b && it?.kind === drag.kind && it.pinned && !(it.kind === 'app' && it.right); });
+    const middle = (b) => { const r = b.getBoundingClientRect(); return dock.cfg.position === 'bottom' ? r.left + r.width / 2 : r.top + r.height / 2; };
+    const next = others.find((b) => middle(b) > along(e));
+    if (next) { if (drag.b.nextSibling !== next) nav.insertBefore(drag.b, next); } else if (others.length && others.at(-1).nextSibling !== drag.b) others.at(-1).after(drag.b);
+  });
+  addEventListener('pointerup', () => {
+    if (!drag) return;
+    const { b, moved } = drag; drag = null; b.style.opacity = '';
+    if (!moved) return;
+    dropped = true; setTimeout(() => { dropped = false; }); // the click that follows is not a click
+    invoke('reorder', { keys: [...nav.children].map((c) => c.dataset.key) }).catch(console.error).then(() => invoke('ready'));
+  });
+
+  const act = (key, action) => invoke('act', { key, action }).catch(console.error);
+  const item = (b) => dock.items.find((i) => i.key === b.dataset.key);
+
+  /** Puts an element above the icon, or beside it when the dock is vertical, without leaving the screen. */
+  function attach(node, b, gap) {
+    const r = b.getBoundingClientRect(), w = node.offsetWidth, h = node.offsetHeight, clamp = (v, max) => Math.max(EDGE, Math.min(v, max - EDGE)), p = dock.cfg.position;
+    node.style.left = (p === 'left' ? r.right + gap : p === 'right' ? r.left - gap - w : clamp(r.left + r.width / 2 - w / 2, innerWidth - w)) + 'px';
+    node.style.top = (p === 'bottom' ? r.top - gap - h : clamp(r.top + r.height / 2 - h / 2, innerHeight - h)) + 'px';
+  }
+  function showTip() {
+    tip.hidden = !hovered || !menu.hidden || mouse === null;
+    if (!tip.hidden) { tip.textContent = item(hovered)?.name ?? ''; attach(tip, hovered, dock.cfg.padding + 6); }
+  }
+  function openMenu(b) {
+    const it = item(b); if (!it) return;
+    const choices = {
+      icy: () => [['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
+      app: () => [...(it.right ? [] : [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')]]), ['new', it.count ? t('New window') : t('Open')],
+        ...(it.count ? [['close', it.count > 1 ? t('Close the {0} windows', it.count) : t('Close')]] : [])],
+      search: () => [['open', t('Search')]],
+      music: () => [['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],
+      folder: () => [['open', t('Open')], ['remove', t('Remove from the dock')]],
+      trash: () => [['open', t('Open')], ['empty', t('Empty')]],
+    }[it.kind]();
+    menu.replaceChildren(...choices.map(([action, textContent]) => el('button', { textContent, onclick: () => { closeMenu(); act(it.key, action); } })));
+    menu.hidden = false; tip.hidden = true; attach(menu, b, dock.cfg.padding + 6); report();
+  }
+  function closeMenu() { menu.hidden = true; report(); wake(); }
+
+  /** Tells Windows where the glass goes and which zone takes clicks. */
+  function report() {
+    const r = nav.getBoundingClientRect(), q = devicePixelRatio, px = (l, t, r, b) => [l, t, Math.max(0, r - l), Math.max(0, b - t)].map((v) => Math.round(v * q));
+    if (!r.width || !dock) return;
+    // The zone reaches the screen edge and covers the magnified icons, which stick out of the glass.
+    let { left: l, top: t, right: d, bottom: b } = r;
+    const p = dock.cfg.position, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) * open - dock.cfg.padding);
+    if (p === 'left') { l = 0; d += out; } else if (p === 'right') { d = innerWidth; l -= out; } else { b = innerHeight; t -= out; }
+    if (!menu.hidden) { const m = menu.getBoundingClientRect(); l = Math.min(l, m.left); t = Math.min(t, m.top); d = Math.max(d, m.right); b = Math.max(b, m.bottom); }
+    // The glass stops at the edge: further, it would show on the neighbouring screen.
+    const rect = px(Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q;
+    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: paneOpacity(dock.look, dock.cfg.opacity / 100) }], zones: away === 1 ? [] : [px(l, t, d, b)] }, key = JSON.stringify(a);
+    if (key !== last) { last = key; invoke('place', a).catch(console.error); }
+  }
+  window.reposition = () => { last = ''; report(); };
+
+  function render() {
+    const zoom = dock.cfg.zoom / 100 - 1;
+    [...nav.children].forEach((b, i) => {
+      const d = Math.abs(spot - centres[i]), f = d < influence ? (Math.cos(Math.PI * d / influence) + 1) / 2 : 0;
+      b.style.width = b.style.height = size * (1 + zoom * f * open) + 'px';
+    });
+    const p = dock.cfg.position, far = away * (size + 2 * dock.cfg.padding + 2 * EDGE) * (p === 'left' ? -1 : 1);
+    nav.style.transform = away ? (p === 'bottom' ? `translateY(${far}px)` : `translateX(${far}px)`) : '';
+    showTip(); report();
+  }
+  /** The dock stays while it is being set up, or while its menu is open. */
+  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && !dock.outlined && menu.hidden ? 1 : 0];
+  function frame() {
+    const [o, a] = goals(), ease = (v, to) => still.matches || Math.abs(to - v) < .01 ? to : v + (to - v) * .25;
+    // Windows make room before the dock comes in, and take the space back once it is gone.
+    if (dock.cfg.auto_hide && told !== !a && (!a || away === 1)) { told = !a; invoke('dock_shown', { shown: told }).catch(console.error); }
+    open = ease(open, o); away = ease(away, a);
+    render();
+    if (open !== o || away !== a || (dock.cfg.auto_hide && told !== !a)) requestAnimationFrame(frame); else busy = false;
+  }
+  const wake = () => { if (!busy && dock) { busy = true; requestAnimationFrame(frame); } };
+
+  addEventListener('mousemove', (e) => {
+    if (!dock || !menu.hidden) return; // the dock stays still under an open menu
+    mouse = spot = dock.cfg.position === 'bottom' ? e.clientX - innerWidth / 2 : e.clientY - innerHeight / 2;
+    wake();
+  });
+  /** Called by the application: the mouse left the dock. */
+  window.leave = () => { mouse = null; hovered = null; if (!menu.hidden) closeMenu(); wake(); };
+  /** Called by the application, for a hidden dock: the mouse is close to its edge, or not any more. */
+  window.reach = (is) => {
+    near = is; clearTimeout(timer);
+    if (near) { hideNow = false; wake(); } else timer = setTimeout(() => { hideNow = true; wake(); }, dock?.cfg.hide_delay ?? 500);
+  };
+  document.addEventListener('mouseleave', window.leave);
+  addEventListener('resize', () => { last = ''; if (dock) window.setState(dock); });
+  invoke('ready');
+</script>
+</body>
+</html>

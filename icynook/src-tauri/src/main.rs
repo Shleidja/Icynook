@@ -192,6 +192,7 @@ fn main() {
         ["--adopt"] => adopt::adopt(),
         // Checks the rules without touching the desktop.
         ["--check"] => { shell::check_rules(); println!("rules checked"); Ok(()) }
+        ["--verify", setup] => update::verify_file(setup),
         // Diagnostic: the place of every desktop icon.
         ["--icons"] => desktop::report().map(|s| println!("{s}")).map_err(io::Error::other),
         ["--guard", pid] => detach_guard(pid),

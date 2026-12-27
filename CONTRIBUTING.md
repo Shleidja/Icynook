@@ -1,0 +1,50 @@
+# Contributing
+
+## A pull request
+
+1. Work on a branch, open a pull request to `main`, fill in its three sections.
+2. GitHub Actions posts one comment, kept up to date: **Ready to merge** or **Not ready to merge**, with the whole checklist.
+3. Something is red: open *details*, fix, push. After changing only the description, *Re-run failed jobs* is enough.
+4. Merge when it is ready.
+
+## What is checked for you
+
+| Check | What it proves |
+|---|---|
+| Guidelines | Version and notes agree in both languages, no key in the files, comments in English, description filled in, search ranking |
+| Build | It compiles from `Cargo.lock` without a warning, the installer is made, `icynook.exe --check` passes: rules, settings, a French text for every English one |
+| Install, on Windows 11 and Windows Server 2025 | The published version installs, the new one replaces it and keeps the settings, starts and quits, then uninstalls |
+
+The comment links to the installer that was built, to try it before merging.
+
+**What it cannot see:** how it looks, two screens, desktop icons staying in place, games, Bluetooth, real audio outputs. Say in the description what you tried by hand.
+
+## Guidelines
+
+- Code, comments and commits in English. A text of the interface is written in English in the code, and translated in `icynook/ui/locales/`.
+- Windows must come back as it was: whatever changes the taskbar or the desktop also undoes it, even after a crash.
+- The smallest change that works, and a check in `check_rules` for logic that could break.
+
+## On your computer
+
+You need Rust, Node and the Visual Studio Build Tools.
+
+```powershell
+node icynook/release.mjs
+```
+
+It builds the installer and prints its path. `icynook.exe --check` tests the rules without touching the desktop; `--selftest` hides and restores the taskbar ten times.
+
+## Publish a version
+
+1. In a pull request, change `version` in `icynook/src-tauri/Cargo.toml`, run `cargo check` to update `Cargo.lock`, and add the notes at the top of `CHANGELOG.md` and `CHANGELOG.fr.md`.
+2. The comment then says **Merging publishes version x.y.z**.
+3. Merge. The installer that was just checked is signed, verified with the key installed copies trust, and published.
+
+The signing key is the secret `TAURI_SIGNING_PRIVATE_KEY` of the repository; pull requests never receive it. The owner sets it once:
+
+```powershell
+Get-Content -Raw "$env:USERPROFILE\.tauri\icynook.key" | gh secret set TAURI_SIGNING_PRIVATE_KEY --repo Shleidja/Icynook
+```
+
+GitHub never shows a secret again: **the file must still be backed up**. Without it, installed copies refuse every update.

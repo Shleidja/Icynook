@@ -3,6 +3,9 @@
 ## 0.11.1 — 27 décembre 2026
 
 - **Une seule apparence pour le dock et la barre** : dans le dock, la musique, la recherche, la date, le son et le réseau ont maintenant la même tête que dans la barre : même date avec le jour, même signe de pause, mêmes tailles et même couleur, sans pastille derrière, et un trait entre eux et les icônes.
+- **Une appli ouverte sur l’autre écran passe devant** quand tu cliques sur son icône, au lieu d’être relancée.
+- **Choisis le raccourci de secours** : Ctrl+Alt+Maj avec M, K, B ou Y, dans Réglages > Général, pris au prochain démarrage.
+- **Le texte sur un verre très clair** reçoit un léger halo, pour rester lisible sous 30 % d’opacité.
 
 ## 0.11.0 — 27 décembre 2026
 

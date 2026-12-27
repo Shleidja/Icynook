@@ -277,21 +277,26 @@ pub fn release(owner: HWND) {
     unsafe { SHAppBarMessage(ABM_REMOVE, &mut d) };
 }
 
-/// Guard process. It listens to Ctrl+Alt+Shift+M and watches the application:
+/// The letter the guard of this run listens to, which may not be the one chosen since.
+pub static EMERGENCY: std::sync::OnceLock<char> = std::sync::OnceLock::new();
+
+pub fn emergency() -> String { format!("Ctrl+Alt+Shift+{}", EMERGENCY.get().unwrap_or(&'M')) }
+
+/// Guard process. It listens to Ctrl+Alt+Shift and a letter, and watches the application:
 /// - shortcut: asks for the toggle; without an answer within 2 s, kills the application and restores;
 /// - application gone, whatever the reason: restores.
-pub fn watch(pid: u32) -> io::Result<()> {
+pub fn watch(pid: u32, wanted: char) -> io::Result<()> {
     unsafe {
         CreateMutexW(ptr::null(), 0, wide(GUARD).as_ptr()); // held until the guard ends, see quit_running
         let app = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_TERMINATE, 0, pid);
         if app.is_null() { return restore() }
-        if RegisterHotKey(ptr::null_mut(), 1, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, b'M' as u32) == 0 {
-            return Err(io::Error::other("shortcut already taken"));
-        }
+        // Another application may hold the chosen one: the usual one then, rather than no start at all.
+        let take = |key: char| RegisterHotKey(ptr::null_mut(), 1, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, key as u32) != 0;
+        let Some(key) = [wanted, 'M'].into_iter().find(|&k| take(k)) else { return Err(io::Error::other("shortcut already taken")) };
         let say = |s: &str| { let mut o = io::stdout(); let _ = writeln!(o, "{s}").and_then(|_| o.flush()); };
         let (tx, answers) = mpsc::channel();
         std::thread::spawn(move || for l in io::stdin().lock().lines().map_while(Result::ok) { if tx.send(l).is_err() { break } });
-        say("ready");
+        say(&format!("ready {key}"));
         'wait: loop {
             if MsgWaitForMultipleObjects(1, &app, 0, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 { break }
             let mut m: MSG = mem::zeroed();

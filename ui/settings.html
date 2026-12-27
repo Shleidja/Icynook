@@ -730,7 +730,10 @@
         toggle(t('Desktop icons'), t('Hidden, they come back with Windows'), () => s.desktop_icons, (desktop_icons) => set({ desktop_icons })),
         languages(),
         ...updates(),
-        info(t('Emergency shortcut'), t('Brings Windows back, even if the dock no longer responds'), t('Ctrl+Alt+Shift+M')),
+        choice(t('Emergency shortcut'), () => {
+          const keys = (letter) => t('Ctrl+Alt+Shift+M').replace(/M$/, letter), says = t('{0} brings Windows back, even if the dock no longer responds', keys(s.emergency_key));
+          return s.look.emergency === s.emergency_key ? says : says + '. ' + t('Now {0}: a new one is taken at the next start of Icynook, if it is free.', keys(s.look.emergency));
+        }, ['M', 'K', 'B', 'Y'].map((k) => [k, k]), () => s.emergency_key, (emergency_key) => set({ emergency_key })),
         row(t('Welcome'), t('The three steps of the first day'), el('button', { className: 'button quiet', textContent: t('Show again'), onclick: () => { step = 0; if (several) screen_ = '*'; goTo('welcome'); } }))];
     }],
     welcome: [() => [t('How should it look?'), t('Your applications'), t('Your colours')][step], false, () => {

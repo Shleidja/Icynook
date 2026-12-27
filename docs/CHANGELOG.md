@@ -3,6 +3,9 @@
 ## 0.11.1 — 27 December 2026
 
 - **One look for the dock and the bar**: in the dock, the music, the search, the date, the sound and the network now look as in the bar: same date with the day, same pause sign, same sizes and ink, no tile behind them, and a line between them and the icons.
+- **An application open on the other screen comes forward** when you click its icon, instead of being started again.
+- **Choose the emergency shortcut**: Ctrl+Alt+Shift with M, K, B or Y, in Settings > General, taken at the next start.
+- **Text on very clear glass** gets a faint halo, so it stays readable below 30 % of opacity.
 
 ## 0.11.0 — 27 December 2026
 

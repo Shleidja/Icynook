@@ -245,6 +245,8 @@ pub struct Config {
     pub search_key: SearchKey,
     /// The Windows key opens our start menu instead of the one of Windows.
     pub windows_key: bool,
+    /// The letter of the emergency shortcut, with Ctrl+Alt+Shift. One of `EMERGENCY`.
+    pub emergency_key: char,
     /// Applications at the front of the start menu. Those of the dock until the first change.
     pub start: Option<Vec<Pin>>,
     /// The start menu opens on every application rather than on these.
@@ -266,13 +268,15 @@ pub struct Config {
 #[serde(default)]
 pub struct Preset { pub dock: Map<String, Value>, pub look: Map<String, Value> }
 
+/// Letters offered for the emergency shortcut.
+pub const EMERGENCY: [char; 4] = ['M', 'K', 'B', 'Y'];
 const ACCENT: &str = "#2f62b5";
 
 impl Default for Config {
     fn default() -> Self {
         Self {
             same_apps: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
-            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, start_all: false, updates: Updates::Ask, startup: false, welcomed: true, seen_version: String::new(), came_from: String::new(), presets: BTreeMap::new(),
+            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, emergency_key: 'M', start: None, start_all: false, updates: Updates::Ask, startup: false, welcomed: true, seen_version: String::new(), came_from: String::new(), presets: BTreeMap::new(),
         }
     }
 }
@@ -291,6 +295,7 @@ impl Config {
     pub fn sanitize(&mut self) {
         self.shared.sanitize();
         self.screens.values_mut().for_each(DockCfg::sanitize);
+        if !EMERGENCY.contains(&self.emergency_key) { self.emergency_key = 'M' }
         let hex = self.accent.strip_prefix('#').is_some_and(|h| h.len() == 6 && h.chars().all(|c| c.is_ascii_hexdigit()));
         if !hex { self.accent = ACCENT.into() }
     }

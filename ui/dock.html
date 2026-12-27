@@ -28,6 +28,8 @@
   .face b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; }
   /* An element of the bar looks in the dock as in the bar: no tile, its ink, its sizes. */
   nav { --ink: var(--text); } .dark nav, .clear nav { --ink: #fff; } .clear nav .el { text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.8); } .clear nav .el svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  /* Very clear glass: a halo keeps the text apart from the wallpaper. */
+  .faint:not([data-symbols=white], [data-symbols=dark]) nav .el { text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); } .faint:not([data-symbols=white], [data-symbols=dark]) nav .el svg { filter: drop-shadow(0 0 2px var(--halo)); }
   [data-symbols=white] nav { --ink: #fff; } [data-symbols=dark] nav { --ink: #14161f; } [data-symbols=accent] nav { --ink: var(--on-light); } [data-symbols=accent]:is(.dark, .clear) nav { --ink: var(--on-dark); }
   .light[data-symbols=white]:not(.clear) nav .el { text-shadow: 0 0 3px rgba(20,22,31,.85), 0 0 1px rgba(20,22,31,.9); } .light[data-symbols=white]:not(.clear) nav .el svg { filter: drop-shadow(0 0 1px rgba(20,22,31,.9)); }
   :is(.dark, .clear)[data-symbols=dark] nav .el { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 2px #fff; } :is(.dark, .clear)[data-symbols=dark] nav .el svg { filter: drop-shadow(0 0 1.5px #fff); }
@@ -186,6 +188,7 @@
     // Being set up, a hidden dock comes back for a moment to show each change.
     const sign = JSON.stringify([cfg, s.look]); if (s.outlined && seen && sign !== seen) { stay = performance.now() + 2000; setTimeout(() => wake(), 2050); } seen = sign;
     document.body.className = `${cfg.position} ${cfg.tile}-tile ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''} ${flat || aside.flat ? 'flat' : ''}`;
+    document.documentElement.classList.toggle('faint', s.look.material === 'glass' && cfg.opacity < 30);
     document.body.style.setProperty('--at', { start: 'flex-start', center: 'center', end: 'flex-end' }[cfg.align]);
     const old = new Map([...nav.children].map((b) => [b.dataset.key, b]));
     const buttons = s.items.map((it, n) => {
@@ -330,7 +333,7 @@
   const summon = (b, panel) => invoke('summon', { panel, at: middle(b) }).catch(console.error);
   const act = (key, action) => invoke('act', { key, action }).catch(console.error);
   /** The icon hops until its application shows a window, or for five seconds: some never show any. */
-  function opening(b) { const it = item(b); if (it?.kind !== 'app' || it.count) return; b.classList.add('opening'); clearTimeout(b.hopping); b.hopping = setTimeout(() => settle(b), 5000); }
+  function opening(b) { const it = item(b); if (it?.kind !== 'app' || it.count || it.elsewhere?.length) return; b.classList.add('opening'); clearTimeout(b.hopping); b.hopping = setTimeout(() => settle(b), 5000); }
   const settle = (b) => { clearTimeout(b.hopping); b.classList.remove('opening'); };
   const item = (b) => dock.items.find((i) => i.key === b.dataset.key);
 

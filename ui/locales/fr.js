@@ -415,7 +415,6 @@ LOCALES.fr = {
   "Pinned in the start menu": "Épinglées dans le menu Démarrer",
   "Older versions": "Versions plus anciennes",
   "Since your last update, then the older versions": "Depuis ta dernière mise à jour, puis les versions plus anciennes",
-  "Brings Windows back, even if the dock no longer responds": "Ramène Windows, même si le dock ne répond plus",
   "Nothing for now": "Rien pour le moment",
   "Shows up when the screen lets itself be dimmed": "Apparaît quand l’écran se laisse régler",
   "On the left": "À gauche",
@@ -468,5 +467,7 @@ LOCALES.fr = {
   "Notification dots": "Pastilles de notification",
   "new notification": "nouvelle notification",
   "{0} new notifications": "{0} nouvelles notifications",
+  "{0} brings Windows back, even if the dock no longer responds": "{0} ramène Windows, même si le dock ne répond plus",
+  "Now {0}: a new one is taken at the next start of Icynook, if it is free.": "En ce moment {0} : un nouveau est pris au prochain démarrage d’Icynook, s’il est libre.",
   "On the icon of an application with a notification. Windows must let Icynook read them: the clock asks the first time.": "Sur l’icône d’une application qui a une notification. Windows doit autoriser Icynook à les lire : l’horloge le demande la première fois."
 };

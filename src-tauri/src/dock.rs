@@ -74,18 +74,20 @@ pub struct Item {
     pub launch: String,
     #[serde(skip)]
     pub windows: Vec<isize>,
+    /// Its windows on the other screens, when this dock counts none: a click shows them.
+    elsewhere: Vec<isize>,
 }
 
 impl Item {
     /// What stands on the right of the dock: always there, never counted.
     pub fn place(key: &str, name: String, kind: &'static str) -> Self {
-        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, badge: 0, split: false, right: true, launch: key.into(), windows: vec![] }
+        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, badge: 0, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
     }
 }
 
 impl From<&Pin> for Item {
     fn from(p: &Pin) -> Self {
-        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![] }
+        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
     }
 }
 
@@ -428,7 +430,9 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     let mut list: Vec<Item> = pins.iter().enumerate().map(|(n, &p)| {
         let mine: Vec<isize> = here.iter().zip(&owners).filter(|(_, o)| **o == Some(n)).map(|(w, _)| w.hwnd).collect();
         used.extend(mine.iter().copied());
-        Item { count: mine.len(), active: mine.contains(&front), windows: mine, ..p.into() }
+        // Only open on another screen: kept in mind, without counting it here.
+        let elsewhere = if mine.is_empty() { wins.iter().filter(|w| apps::owner(&pins, &w.exe) == Some(n)).map(|w| w.hwnd).collect() } else { vec![] };
+        Item { count: mine.len(), active: mine.contains(&front), windows: mine, elsewhere, ..p.into() }
     }).collect();
     // Then the applications open but not pinned, in a stable order.
     let mut others: Vec<Item> = vec![];
@@ -438,7 +442,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
             Some(i) => { i.count += 1; i.active |= w.hwnd == front; i.windows.push(w.hwnd) }
             None => {
                 let name = names.entry(key.clone()).or_insert_with(|| apps::name_of(&key)).clone();
-                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd] });
+                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
             }
         }
     }
@@ -468,6 +472,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
     let explorer: Vec<&apps::Win> = explorer.iter().filter(|w| !right.iter().any(|i| i.windows.contains(&w.hwnd))).copied().collect();
     let files = Item {
         count: explorer.len(), active: explorer.iter().any(|w| w.hwnd == front), windows: explorer.iter().map(|w| w.hwnd).collect(),
+        elsewhere: if explorer.is_empty() { wins.iter().filter(|w| w.exe.eq_ignore_ascii_case(EXPLORER) && w.screen != screen.device).map(|w| w.hwnd).collect() } else { vec![] },
         ..Item::place(EXPLORER, i18n::t("File Explorer"), "app")
     };
     // Not kept, it is an open application like any other.
@@ -536,7 +541,7 @@ fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], seen: &mut H
 pub fn look(c: &Config) -> serde_json::Value {
     let mut icy = serde_json::json!(c.icy);
     icy["weather"] = crate::weather::now().map_or("", |n| n.sky).into();
-    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "symbols": c.symbols, "motion": c.motion, "language": i18n::choose(c.language), "icy": icy })
+    serde_json::json!({ "theme": c.theme, "material": c.material, "accent": c.accent, "symbols": c.symbols, "motion": c.motion, "language": i18n::choose(c.language), "icy": icy, "emergency": shell::EMERGENCY.get().unwrap_or(&'M') })
 }
 
 /// The front-most window of a screen covers it: the dock goes away, even when clicking on the other screen.
@@ -671,6 +676,8 @@ pub fn act(app: AppHandle, win: WebviewWindow, key: String, action: String) -> R
         i.windows = app.state::<Docks>().get().open_on(&key);
         if !i.windows.is_empty() { let open = apps::windows(); i.windows.retain(|h| open.iter().any(|w| w.hwnd == *h)) }
     }
+    // An application open on another screen is shown where it is, not started a second time.
+    if action == "open" && i.windows.is_empty() { i.windows = std::mem::take(&mut i.elsewhere) }
     match (i.kind, action.as_str()) {
         ("icy", _) => return crate::bar::bar_action(app, win, if action == "open" { "settings".into() } else { action }),
         ("search", _) => { crate::launcher::open(&app, "search"); }
@@ -1020,6 +1027,15 @@ pub fn check_rules() {
     assert_eq!(shown("sound b | down a"), "sound b new |down a");
     assert_eq!(shown("| down a b"), "new |down a b sound");
     assert_eq!(shown("b a"), "b a new |down sound");
+    // Pinned and open on the other screen only: nothing counted here, but a click knows where to go.
+    let exe = r"C:\P\Chat\chat.exe";
+    let mut cfg = Config::default();
+    cfg.apps_mut("one").pins = vec![Pin { name: "Chat".into(), launch: exe.into(), exe: exe.into() }];
+    let screen = Screen { id: "one".into(), device: "1".into(), label: "dock-one".into(), bar: "bar-one".into(), rect: (0, 0, 1920, 1080), scale: 1.0 };
+    let win = |hwnd, at: &str| apps::Win { hwnd, exe: exe.into(), screen: at.into(), full: false, minimized: false };
+    let chat = |wins: &[apps::Win]| items(&cfg, &screen, wins, 0, None, &mut HashMap::new(), |_| vec![]).into_iter().find(|i| i.key == exe).map(|i| (i.count, i.elsewhere));
+    assert_eq!(chat(&[win(7, "2")]), Some((0, vec![7])));
+    assert_eq!(chat(&[win(7, "2"), win(8, "1")]), Some((1, vec![])));
     // A dock at the bottom keeps its room only while the work area stops above it.
     let band = (0, 996, 1920, 1080);
     assert!(room_kept(ABE_BOTTOM, band, (0, 0, 1920, 996)));

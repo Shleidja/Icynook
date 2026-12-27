@@ -8,6 +8,8 @@
   header { position: fixed; inset: var(--m) var(--m) auto; height: var(--h); display: flex; justify-content: space-between; color: var(--ink); }
   .dark header { --ink: #fff; }
   .clear header { --ink: #fff; text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.8); } header button { text-shadow: inherit; } .clear header svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  /* Very clear glass: a halo keeps the text apart from the wallpaper. Only beside the dock does it get that clear. */
+  .faint:not([data-symbols=white], [data-symbols=dark]) .beside:not(.one) header { text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); } .faint:not([data-symbols=white], [data-symbols=dark]) .beside:not(.one) header svg { filter: drop-shadow(0 0 2px var(--halo)); }
   [data-symbols=white] header { --ink: #fff; } [data-symbols=dark] header { --ink: #14161f; } [data-symbols=accent] header { --ink: var(--on-light); } [data-symbols=accent]:is(.dark, .clear) header { --ink: var(--on-dark); }
   /* White on light glass, or black on dark: an edge keeps them readable. */
   .light[data-symbols=white]:not(.clear) header { text-shadow: 0 0 3px rgba(20,22,31,.85), 0 0 1px rgba(20,22,31,.9); } .light[data-symbols=white]:not(.clear) header svg { filter: drop-shadow(0 0 1px rgba(20,22,31,.9)); }
@@ -150,7 +152,7 @@
   // An entry: [action, text, shortcut]. null separates two groups.
   const MENUS = {
     logo: () => [...(s.update ? [['updates', t('Install Icynook {0}', s.update)], null] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ...($('#date').hidden && $('#background').hidden ? [['tray', t('Show notification icons')]] : []), null,
-      ['windows', t('Back to Windows'), t('Ctrl+Alt+Shift+M')], ['quit', t('Quit Icynook')]],
+      ['windows', t('Back to Windows'), t('Ctrl+Alt+Shift+M').replace(/M$/, s.look.emergency)], ['quit', t('Quit Icynook')]],
     app: () => [['new', t('New window')], ['hide', t('Hide {0}', s.app)], null, ['close-all', s.windows > 1 ? t('Close the {0} windows', s.windows) : t('Close {0}', s.app)]],
     window: () => [['minimize', t('Minimise')], ['maximize', s.maximized ? t('Restore') : t('Maximise')], null, ['close', t('Close the window')]],
   };
@@ -634,6 +636,7 @@
     const side = down ? 'bottom' : 'top', far = down ? '0' : '100%', close_ = down ? '100%' : '0', drop = away * (h + 2 * m);
     $('header').style.transform = drop ? `translateY(${down ? drop : -drop}px)` : '';
     $('#middle').style.width = !glued ? '' : (beside ? dock.width + 2 * gap : islands.length > 1 ? gap : 0) + 'px';
+    document.documentElement.classList.toggle('faint', s.look.material === 'glass' && opacity < 30);
     const glass = paneOpacity(s.look, beside && !one ? opacity / 100 : Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
     // Without a bar, or without its button, a panel floats in the upper middle of the screen.

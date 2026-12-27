@@ -20,7 +20,7 @@
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .face.tile { background: var(--tile, #f7f6f9); color: var(--on-tile, #1c1b22); } .dark-tile { --tile: #23222b; --on-tile: #f5f4f9; } .accent-tile { --tile: var(--accent); --on-tile: var(--on-accent); }
   .none-tile { --tile: none; --on-tile: #fff; } .none-tile .face.tile { box-shadow: none; filter: drop-shadow(0 1px 3px rgba(8,10,24,.4)); } .none-tile .face.tile canvas { inset: 4%; width: 92%; height: 92%; }
-  [data-symbols=white] .drawn { color: #fff; } [data-symbols=dark] .drawn { color: #14161f; } [data-symbols=accent] .drawn { color: var(--accent); }
+  [data-symbols=white] .drawn { color: #fff; } [data-symbols=dark] .drawn { color: #14161f; } [data-symbols=accent] .drawn { color: var(--on-light); } [data-symbols=accent] :is(.dark-tile, .none-tile) .drawn { color: var(--on-dark); }
   /* Never white on white, nor black on black. */
   [data-symbols=white] .white-tile .drawn { background: #23222b; } [data-symbols=dark] .dark-tile .drawn { background: #f7f6f9; } [data-symbols=accent] .accent-tile .drawn { color: var(--on-accent); }
   .face canvas { width: 100%; height: 100%; display: block; }
@@ -68,7 +68,7 @@
   let near = false, hideNow = true, timer = 0, told = null, seen = '', stay = 0; // stay: shown until then, after a change of settings
   // The groups of the bar beside the dock: their widths, and whether one of their menus is open.
   let aside = { left: 0, right: 0, band: 0, hold: false }, full = 0;
-  const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right || m.band !== aside.band; aside = m; if (!dock) return; if (moved) measure(); wake(); });
+  const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right || m.band !== aside.band; aside = m; if (!dock) return; if (moved) measure(true); wake(); });
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
@@ -131,14 +131,16 @@
   /** One pane of glass for the dock and the groups beside it: the bar draws it. */
   const one = () => { const c = dock.cfg; return c.bar && c.dock && c.edge === 'one' && c.position === 'bottom'; };
 
-  function measure() {
+  /** `onlyBar`: only the bar changed. Its own size follows ours, so one pixel more would go back and forth for ever. */
+  function measure(onlyBar) {
     const s = dock, cfg = s.cfg, vertical = cfg.position !== 'bottom', first = s.items.findIndex((i) => i.right);
     nav.style.margin = vertical ? '' : `0 ${aside.right}px 0 ${aside.left}px`; // the whole is centred, not the dock alone
     // Too many icons for the screen: they all shrink rather than stick out.
     const n = s.items.length, split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
     const room = (vertical ? innerHeight - 2 * aside.band : innerWidth - aside.left - aside.right) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
     full = Math.ceil(cfg.size * (n + spread * (cfg.zoom / 100 - 1)) + 2 * EDGE + 2 * cfg.padding + split + (n - 1) * cfg.gap);
-    size = Math.min(cfg.size, Math.floor(room / (n + spread * (cfg.zoom / 100 - 1))));
+    const fits = Math.min(cfg.size, Math.floor(room / (n + spread * (cfg.zoom / 100 - 1))));
+    if (!onlyBar || fits !== size + 1) size = fits;
     step = size + cfg.gap; influence = spread * step;
     for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
     const total = n * step - cfg.gap + split;

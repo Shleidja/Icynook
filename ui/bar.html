@@ -8,10 +8,10 @@
   header { position: fixed; inset: var(--m) var(--m) auto; height: var(--h); display: flex; justify-content: space-between; color: var(--ink); }
   .dark header { --ink: #fff; }
   .clear header { --ink: #fff; text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.8); } header button { text-shadow: inherit; } .clear header svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
-  [data-symbols=white] header { --ink: #fff; } [data-symbols=dark] header { --ink: #14161f; } [data-symbols=accent] header { --ink: var(--accent); }
+  [data-symbols=white] header { --ink: #fff; } [data-symbols=dark] header { --ink: #14161f; } [data-symbols=accent] header { --ink: var(--on-light); } [data-symbols=accent]:is(.dark, .clear) header { --ink: var(--on-dark); }
   /* White on light glass, or black on dark: an edge keeps them readable. */
   .light[data-symbols=white]:not(.clear) header { text-shadow: 0 0 3px rgba(20,22,31,.85), 0 0 1px rgba(20,22,31,.9); } .light[data-symbols=white]:not(.clear) header svg { filter: drop-shadow(0 0 1px rgba(20,22,31,.9)); }
-  .dark[data-symbols=dark] header { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 2px #fff; } .dark[data-symbols=dark] header svg { filter: drop-shadow(0 0 1.5px #fff); }
+  :is(.dark, .clear)[data-symbols=dark] header { text-shadow: 0 0 3px rgba(255,255,255,.95), 0 0 2px #fff; } :is(.dark, .clear)[data-symbols=dark] header svg { filter: drop-shadow(0 0 1.5px #fff); }
   .island { display: flex; align-items: center; gap: 2px; padding: 3px; box-sizing: border-box; height: var(--h); border-radius: var(--r); }
   .floating .island { box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); } .clear .floating .island { box-shadow: none; }
   /* While a joined menu is open, the island and the menu are one shape: no rim between them. */

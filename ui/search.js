@@ -14,8 +14,8 @@ const PAGES = [
   { name: "Game mode", page: "gaming-gamemode", also: "jeu" }, { name: "Accessibility", page: "easeofaccess", also: "ease" },
   { name: "Privacy and security", page: "privacy", also: "camera microphone caméra micro" }, { name: "Windows Update", page: "windowsupdate", also: "mises à jour" },
 ];
-/** Without case or accents: "été" is found by "ETE". */
-const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Without case, accents or curly apostrophes: "été" is found by "ETE". */
+const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
 
 /** The best `max` of `list` for what was typed. Every word must be there; names that start with it come first. */
 function rank(list, typed, max, words = (x) => x.name) {

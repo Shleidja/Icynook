@@ -283,7 +283,7 @@
     square.onkeydown = (e) => { const [x, y] = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, .02], ArrowDown: [0, -.02] }[e.key] ?? []; if (x === undefined) return; e.preventDefault(); const in_ = (n) => Math.max(0, Math.min(1, n)); change(h, in_(d + x), in_(v + y)); };
     hue.oninput = () => change(Number(hue.value), d, v);
     code.oninput = () => { const c = '#' + code.value.trim().replace(/^#/, '').toLowerCase(); if (/^#[0-9a-f]{6}$/.test(c)) { const [a, b, e] = split(c); [h, d, v] = [a ?? h, b, e]; sent = c; paint(); set({ accent: c }); } };
-    code.onblur = () => { code.value = s.look.accent; };
+    code.onblur = () => { code.value = sent || s.look.accent; };
     const box = el('div', { className: 'row picker' }, square, el('div', {}, hue, code));
     follow(() => {
       const own = !ACCENTS.some(([c]) => c === s.look.accent); more.ariaPressed = own; more.ariaExpanded = unfolded.has('colour'); box.hidden = !unfolded.has('colour');
@@ -317,7 +317,7 @@
       const low = () => dock().bar && dock().edge !== 'top', top = () => dock().bar && dock().edge === 'top', any = () => dock().bar;
       const WHERE = [['search', t('Search')], ['music', t('Music')], ['net', t('Network')], ['display', t('Brightness')], ['sound', t('Sound')], ['date', t('Date and notifications')]];
       // Beside the dock there are two groups, not three: the names follow. Screens that differ are set up one at a time.
-      const only = (test, other, n) => { follow(() => { const all = each(test); n.hidden = !all.some(Boolean) || each(other).some(Boolean); }); return n; };
+      const only = (test, other, n) => { follow(() => { const all = each(test); n.hidden = !all.some(Boolean) || each(other).some(Boolean); n.why = each(any).some(Boolean) ? t('The screens have different layouts') : t('Not with the dock alone'); }); return n; };
       const places = (key, name, names, has, other, read) => only(has, other, choice(name, key === 'music' ? t('Shows up when something is playing') : '', [...names, ...(key === 'search' || key === 'music' ? [['dock', t('Dock')], ['desktop', t('Desktop')]] : []), ['hidden', t('Hidden')]], read, (v) => setDock({ [key]: v })));
       const more = (key, name) => when(() => !any(), toggle(key === 'search' ? t('Search in the dock') : t('Music in the dock'), '', () => dock()[key] === 'dock', (on) => setDock({ [key]: on ? 'dock' : 'hidden' })));
       const differ = row(t('The screens have different layouts'), t('Choose one of them above to place its elements'));
@@ -403,11 +403,11 @@
           info(t('Emergency shortcut'), t('Works even if the dock no longer responds'), t('Ctrl+Alt+Shift+M'))),
         fold('screens', t('Screens'), several ? t('Which ones have a dock') : t('With or without the dock'),
           ...s.screens.map((x) => toggle(t('Dock on {0}', x.name), x.main ? `${x.detail}, ${t('main screen')}` : x.detail, () => s.docks[x.id].dock, (dock) => run('set_options', { screen: x.id, values: { dock } })))),
-        row(t('Welcome'), t('The three steps of the first day'), el('button', { className: 'button quiet', textContent: t('Show again'), onclick: () => { step = 0; goTo('welcome'); } }))];
+        row(t('Welcome'), t('The three steps of the first day'), el('button', { className: 'button quiet', textContent: t('Show again'), onclick: () => { step = 0; if (several) screen_ = '*'; goTo('welcome'); } }))];
     }],
     welcome: [() => [t('How should it look?'), t('Your applications'), t('Your colours')][step], false, () => {
       if (!s.welcomed) set({ welcomed: true }); // shown once, even if the window is closed halfway
-      const go = (n) => { if (n > 2) goTo('layout'); else { step = n; build(); } }, last = step === 2;
+      const go = (n) => { if (n > 2) goTo('layout'); else { step = n; build(); content.querySelector('footer .button:last-child').focus(); } }, last = step === 2;
       const says = [t('Everything can be changed later in the settings.'), t('These come from your Windows taskbar. Click one to remove it, drag to reorder.'), t('Icynook is ready. You can find these steps again in the settings, under General.')][step];
       const rows = [
         () => [layouts()],
@@ -425,7 +425,7 @@
   function sections() {
     if (nav.shape === shape) return;
     nav.shape = shape; nav.ariaLabel = t('Sections');
-    const face = el('div', { className: 'mascot' });
+    const face = el('div', { className: 'mascot' }), typing = finder && document.activeElement === finder;
     nav.follow = () => { const i = icyNow(s.look.icy); if (i !== face.last) { face.innerHTML = face.last = i; face.append('Icynook'); } };
     finder = el('input', { type: 'search', className: 'text find', placeholder: t('Search'), ariaLabel: t('Search in the settings'), value: finder?.value ?? '', onfocus: () => { index = null; }, oninput: () => { build(); $('main').scrollTop = 0; } });
     finder.onkeydown = (e) => {
@@ -434,10 +434,11 @@
       else if (e.key === 'ArrowDown') { e.preventDefault(); content.querySelector('.result')?.focus(); }
     };
     nav.replaceChildren(nav.mark ??= el('i', { className: 'mark' }), face, finder, ...Object.entries(TABS).filter(([id]) => id !== 'welcome').map(([id, [name]]) => { const b = el('button', { textContent: name(), onclick: () => goTo(id) }); b.dataset.id = id; return b; }));
+    if (typing) finder.focus();
   }
 
   // Other words people look for, by the English title.
-  const ALSO = { Theme: 'night mode nuit', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'Layout': 'bar position barre', 'Icon size': 'bigger smaller grand petit taille', Screens: 'monitor moniteur', Language: 'langue english français' };
+  const ALSO = { 'Date and notifications': 'clock time horloge heure calendrier', Network: 'wifi bluetooth internet', Sound: 'volume', Theme: 'night mode nuit', Background: 'transparency blur transparence flou', 'Main colour': 'accent color couleur', Applications: 'pin pinned icons épingler épinglées icônes', 'Hide the dock when not in use': 'auto-hide masquer automatiquement', 'Glass opacity': 'transparency transparence', 'Start with Windows': 'boot startup démarrage', 'City for the weather': 'weather météo temperature température', Animations: 'speed vitesse motion', 'Layout': 'bar position barre', 'Icon size': 'bigger smaller grand petit taille', Screens: 'monitor moniteur', Language: 'langue english français' };
   /** Every row of every section, read from the rows themselves. */
   function everything() {
     const kept = followers, all = new Map(), english = new Map(Object.entries(LOCALES[language] ?? {}).map(([en, own]) => [own, en]));

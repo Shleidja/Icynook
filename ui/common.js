@@ -35,6 +35,8 @@ function applyLook(look) {
   root.style.setProperty('--accent', look.accent);
   // Black or white, whichever reads best on the accent colour.
   root.style.setProperty('--on-accent', contrast(accent, WHITE) >= 4.5 || contrast(accent, WHITE) > contrast(accent, INK) ? '#ffffff' : '#14161f');
+  // The accent as the colour of a symbol, light enough or dark enough for what is behind it.
+  root.style.setProperty('--on-light', `rgb(${readable(accent, INK, [244, 246, 251], 4.5)})`); root.style.setProperty('--on-dark', `rgb(${readable(accent, WHITE, [35, 34, 43], 4.5)})`);
   // The accent where it draws a line: a white one would not show on a white panel.
   root.style.setProperty('--mark', `rgb(${readable(accent, dark ? WHITE : INK, dark ? [35, 34, 43] : [244, 246, 251], 3)})`);
 }

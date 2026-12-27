@@ -13,7 +13,7 @@
 |---|---|
 | Guidelines | Version and notes agree in both languages, no key in the files, comments in English, description filled in, search ranking |
 | Build | It compiles from `Cargo.lock` without a warning, the installer is made, `icynook.exe --check` passes: rules, settings, a French text for every English one |
-| Install, on Windows 11 and Windows Server 2025 | The published version installs, the new one replaces it and keeps the settings, starts and quits, then uninstalls |
+| Install, on Windows 11 | The published version installs, the new one replaces it and keeps the settings, starts and quits, then uninstalls |
 
 The comment links to the installer that was built, to try it before merging.
 

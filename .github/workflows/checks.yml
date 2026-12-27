@@ -69,15 +69,10 @@ jobs:
           retention-days: 7
 
   install:
-    name: Install on ${{ matrix.windows }}
+    name: Install on Windows 11
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { windows: Windows 11, os: windows-11-arm }
-          - { windows: Windows Server 2025, os: windows-2025 }
-    runs-on: ${{ matrix.os }}
+    # The only consumer Windows GitHub offers. Its other machines run Windows Server, which Icynook does not target.
+    runs-on: windows-11-arm
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}

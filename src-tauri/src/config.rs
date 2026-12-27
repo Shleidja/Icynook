@@ -23,7 +23,7 @@ choices! {
     /// Along its edge: from the left or the top, in the middle, or from the right or the bottom.
     Align { Start, Center, End }
     /// Where the applications running in the background show: in the panel of the date, or behind a button of their own.
-    Background { Panel, Left, Center, Right, Hidden }
+    Background { Panel, Left, Center, Right, Dock, Hidden }
     Shape { Soft, Round, Square }
     Theme { Light, Dark }
     /// What shows behind the dock and the bar.
@@ -40,7 +40,7 @@ choices! {
     Updates { Ask, Auto, Never }
 }
 
-/// Where an element of the bar is. In the dock or on the desktop: only the search and the music.
+/// Where an element is. On the desktop: only the search and the music. Icy is never hidden.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Place { Left, Center, #[serde(alias = "bar")] Right, Dock, Desktop, Hidden }
@@ -57,7 +57,10 @@ pub enum Edge { Top, Bottom, Near, One }
 pub enum SearchKey { Alt, Ctrl, None }
 
 /// What has a place of its own in the bar, in the usual order.
-const ELEMENTS: [&str; 7] = ["search", "music", "background", "net", "display", "sound", "date"];
+pub const ELEMENTS: [&str; 7] = ["search", "music", "background", "net", "display", "sound", "date"];
+
+/// In `arrangement`, the line of the dock between two groups of icons.
+pub const LINE: &str = "|";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -95,10 +98,18 @@ pub struct DockCfg {
     pub bar_font: u32,
     pub bar_icons: u32,
     pub edge: Edge,
+    /// Left or right in the bar, or in the dock. Without a bar it is always in the dock.
+    pub icy: Place,
     pub music: Place,
-    /// Title and artist next to its symbol.
+    /// Title and artist next to its symbol, in the bar.
     pub music_text: bool,
+    /// The cover of the track rather than a note.
+    pub cover: bool,
     pub search: Place,
+    /// A field with its name rather than a magnifying glass, in the bar.
+    pub search_field: bool,
+    /// The date under the time.
+    pub date_full: bool,
     pub net: Place,
     pub display: Place,
     pub sound: Place,
@@ -106,6 +117,8 @@ pub struct DockCfg {
     pub background: Background,
     /// Names of `ELEMENTS`, in the order chosen inside a group. Empty: the usual one.
     pub order: String,
+    /// The icons of the dock as they were last dragged: their keys, and `LINE`. Empty: the usual order.
+    pub arrangement: Vec<String>,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -120,7 +133,7 @@ impl Default for DockCfg {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several,
             pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel, order: String::new(),
+            icy: Place::Left, music: Place::Right, music_text: true, cover: true, search: Place::Left, search_field: false, date_full: true, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel, order: String::new(), arrangement: vec![],
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -135,6 +148,9 @@ impl DockCfg {
             (&mut self.hide_delay, 0, 5000), (&mut self.reach, 2, 200),
         ] { *v = (*v).clamp(min, max) }
         self.folders.truncate(12);
+        self.arrangement.truncate(KEPT);
+        // On a side of the screen, the dock only sits in the middle of it.
+        if matches!(self.position, Position::Left | Position::Right) { self.align = Align::Center }
         if !self.order.is_empty() {
             let mut list: Vec<&str> = vec![];
             for k in self.order.split_whitespace().chain(ELEMENTS) { if ELEMENTS.contains(&k) && !list.contains(&k) { list.push(k) } }
@@ -159,6 +175,20 @@ impl DockCfg {
 
     /// Height the bar reserves at the top of the screen, margin of the floating islands included.
     pub fn bar_band(&self) -> u32 { self.bar_height + if self.floating { 12 } else { 0 } }
+}
+
+const KEPT: usize = 200;
+
+/// The new order of a dock. What is not on screen right now, a player that is closed for example, keeps its neighbour.
+pub fn arranged(old: &[String], new: Vec<String>) -> Vec<String> {
+    let mut all = new;
+    for (n, k) in old.iter().enumerate() {
+        if all.contains(k) { continue }
+        let at = old[..n].iter().rev().find_map(|p| all.iter().position(|x| x == p)).map_or(0, |i| i + 1);
+        all.insert(at, k.clone());
+    }
+    all.truncate(KEPT);
+    all
 }
 
 /// Icy, the snowflake. `auto`: the costume follows the date, the mood follows the time of day.
@@ -305,6 +335,9 @@ fn keep_top_bar(raw: &mut Value) {
         for d in docks.into_iter().filter_map(Value::as_object_mut) {
             d.entry("edge").or_insert("top".into());
             d.entry("search").or_insert("right".into());
+            // Up to 0.8.2, the search of the middle of the bar was always a field.
+            let middle = d.get("search") == Some(&"center".into());
+            d.entry("search_field").or_insert(middle.into());
         }
     }
 }
@@ -411,6 +444,14 @@ pub fn check_rules() {
     assert!(c.shared.order.is_empty() && order("").order.is_empty() && !order("").search_first());
     assert_eq!(order("sound nope music sound").order, "sound music search background net display date");
     assert!(order("date search").search_first() && !order("music").search_first());
+    // On a side, only the middle. A closed player keeps its place among the icons that were dragged.
+    let mut side = patch("{\"position\":\"right\",\"align\":\"end\"}").unwrap();
+    side.sanitize();
+    assert_eq!(side.align, Align::Center);
+    let keys = |l: &str| l.split(' ').map(str::to_owned).collect::<Vec<_>>();
+    assert_eq!(arranged(&keys("a music | b gone"), keys("b a |")), keys("b gone a music |"));
+    assert_eq!(arranged(&[], keys("a b")), keys("a b"));
+    assert!(Config::parse(br#"{"shared":{"search":"center","edge":"top"}}"#).unwrap().shared.search_field && !c.shared.search_field);
     // Settings of 0.7 keep File Explorer, the Recycle Bin and a centred dock. In one piece, the dock takes the bar to the top.
     assert!(c.shared.explorer && c.shared.trash && c.shared.align == Align::Center && c.shared.background == Background::Panel);
     assert_eq!(patch("{\"position\":\"top\",\"edge\":\"one\"}").map(|d| (d.up(), d.one())), Ok((true, true)));

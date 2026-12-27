@@ -147,6 +147,13 @@ pub fn set_pins(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(),
     dock::update(&app, |c| { c.apps_mut(&screen).pins = pins; Ok(()) })
 }
 
+/// The order of the icons of a dock, as its drawing in the settings shows it.
+#[tauri::command]
+pub fn set_layout(app: AppHandle, screen: String, keys: Vec<String>) -> Result<(), String> {
+    known_screen(&app, &screen)?;
+    dock::update(&app, |c| { dock::rearrange(c, &screen, keys); c.sanitize(); Ok(()) })
+}
+
 /// Takes over the applications pinned in Windows, in their order. The other ones of the dock stay, after them.
 /// Returns how many Windows has.
 #[tauri::command]

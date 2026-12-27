@@ -391,6 +391,7 @@ pub fn check_rules() {
     crate::desktop::check_rules();
     crate::i18n::check_rules();
     crate::config::check_rules();
+    crate::dock::check_rules();
     crate::launcher::check_rules();
     crate::display::check_rules();
     crate::weather::check_rules();

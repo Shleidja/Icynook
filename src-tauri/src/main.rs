@@ -131,8 +131,8 @@ fn run() {
         // Otherwise Windows stops telling us about the Windows key as soon as one of our windows has the keyboard.
         .device_event_filter(tauri::DeviceEventFilter::Always)
         .manage(dock::Docks::load())
-        .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, dock::reorder, settings::save_preset, settings::delete_preset, bar::bar_action,
-            audio::sound, audio::set_sound, audio::use_output, launcher::start, launcher::open_search, launcher::pin_start, launcher::set_start, launcher::find_files, launcher::open_link, launcher::power, launcher::keyboard,
+        .invoke_handler(tauri::generate_handler![dock::ready, dock::place, dock::icon, dock::act, dock::dock_shown, dock::reorder, dock::summon, settings::set_layout, settings::save_preset, settings::delete_preset, bar::bar_action,
+            audio::sound, audio::set_sound, audio::use_output, launcher::start, launcher::pin_start, launcher::set_start, launcher::find_files, launcher::open_link, launcher::power, launcher::keyboard,
             network::net, network::set_radio, network::connect, network::disconnect, display::display, display::set_brightness, notices::date, notices::clear_notices, weather::set_city,
             previews::views, previews::view_action, previews::shots,
             music::music, music::cover, music::music_action,

@@ -27,8 +27,8 @@
   #app { font-weight: 700; max-width: 280px; } #app span { overflow: hidden; text-overflow: ellipsis; }
   #date { font-variant-numeric: tabular-nums; }
   menu { position: fixed; font-size: 13px; }
-  #middle { position: absolute; left: 50%; translate: -50%; } #middle:empty { display: none; } #middle #search { width: 220px; }
-  .island:not(#middle) #search span { display: none; }
+  #middle { position: absolute; left: 50%; translate: -50%; } #middle:empty { display: none; }
+  #search:not(.field) span { display: none; } #search.field { width: 220px; justify-content: start; }
   .floating .away { visibility: hidden; } .away header { visibility: hidden; }
   #right { margin-left: auto; } .island.empty { display: none; }
   /* Beside the dock: along the bottom edge, as high as the dock. */
@@ -56,7 +56,7 @@
   .start .head { padding: 0 20px 12px 24px; gap: 10px; } .start h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
   .panel .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); } .panel .tabs button { height: 30px; border-radius: 7px; } .panel .tabs [aria-pressed=true] { background: var(--selected); }
   .start .apps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 4px 16px 16px; height: 288px; align-content: start; overflow-y: auto; scrollbar-width: thin; }
-  .start .apps > div { position: relative; } .start .apps .app { width: 100%; height: 92px; padding: 0 4px; border-radius: 12px; flex-direction: column; font-size: 12px; font-weight: 400; } .apps .app img, .apps .app i { width: 44px; height: 44px; } .apps .app span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .start .apps .none { grid-column: 1 / -1; padding: 24px 8px; text-align: center; color: var(--muted); } .start .apps > div { position: relative; } .start .apps .app { width: 100%; height: 92px; padding: 0 4px; border-radius: 12px; flex-direction: column; font-size: 12px; font-weight: 400; } .apps .app img, .apps .app i { width: 44px; height: 44px; } .apps .app span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .start .apps .keep { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; opacity: 0; } .keep svg { width: 14px; height: 14px; } .start .apps > div:hover .keep, .keep:focus-visible { opacity: 1; } .keep[aria-pressed=true] svg { fill: currentColor; }
   .start footer { padding: 10px 16px; background: var(--well); } .start footer > div { display: flex; gap: 2px; } .start footer button { height: 44px; min-width: 44px; } .start footer .sure { background: var(--accent); color: var(--on-accent); }
   .search label { height: 60px; padding: 0 22px; display: flex; align-items: center; gap: 14px; } .search input { height: 40px; border: 0; outline: 0; background: none; color: inherit; font: 19px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; user-select: text; }
@@ -79,18 +79,19 @@
   .panel .weather { width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; height: 44px; text-align: left; } .panel .weather small { font-variant-numeric: tabular-nums; } .panel .weather .chevron { width: 14px; height: 14px; opacity: .7; }
   .panel svg.sky { flex: none; width: 22px; height: 22px; stroke-width: 1.8; } .sky .sun { stroke: #b86e00; } .sky .drop { stroke: #2b74c9; } .dark .sky .sun { stroke: #ffc34d; } .dark .sky .drop { stroke: #7ab8ff; }
   .panel .now { display: flex; align-items: center; gap: 14px; padding: 6px 0 2px; } .now b { font-size: 32px; line-height: 40px; font-weight: 600; } .panel .now .sky { width: 44px; height: 44px; stroke-width: 1.4; } .now .sky:empty { display: none; } .now span { color: var(--muted); }
+  .hours .tomorrow { box-shadow: -1px 0 0 var(--line); } .hours .tomorrow > small:first-child { font-weight: 700; }
   .hours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 0; padding: 12px 0 2px; font-variant-numeric: tabular-nums; } .hours div { display: grid; justify-items: center; align-content: start; white-space: nowrap; gap: 4px; font-size: 13px; } .hours b { font-weight: 600; } .hours small { font-size: 12px; color: var(--muted); } .panel .hours small svg { width: 10px; height: 10px; margin-right: 2px; stroke-width: 2.500; }
   .panel .back { margin: 0 -4px 0 -8px; } .panel .line.next { min-height: 34px; font-variant-numeric: tabular-nums; } .panel .line.next b { font-weight: 500; } .panel .line.next span { width: 40px; text-align: right; } .panel .line.next .min { color: var(--muted); }
   /* Panels: sound and music. */
   .panel { width: 348px; padding: 18px; max-height: calc(100vh - var(--h) - 48px); overflow-y: auto; scrollbar-width: none; font-size: 14px; }
   .panel button { width: auto; height: 34px; padding: 0 10px; gap: 8px; justify-content: center; flex: none; font-weight: 500; }
-  .panel button:hover { background: var(--hover); color: inherit; } .panel button.main, .panel button.main:hover { background: var(--accent); color: var(--on-accent); }
+  .panel button:hover { background: var(--hover); color: inherit; } .panel button.main, .panel button.main:hover { background: var(--accent); color: var(--on-accent); } .panel button.use { background: var(--well); } .panel button.use:hover { background: var(--hover); }
   .panel svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .panel .solid-icon { fill: currentColor; stroke: none; width: 24px; height: 24px; }
   .panel input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); }
   .panel .line { display: flex; align-items: center; gap: 12px; min-height: 44px; } .panel .line b { flex: 1; font-weight: 600; }
-  .panel .line span { width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .panel .line output, .panel .line .time { width: auto; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-  .panel .line .mute { width: 34px; padding: 0; } .mute img { width: 26px; height: 26px; } .panel .line > :is(.mute, span, input, output) { transition: opacity .2s, filter .2s; } .panel .off > :is(.mute, span, input, output) { opacity: .4; filter: grayscale(1); } .panel .off output svg { width: 18px; height: 18px; display: block; margin-left: auto; }
-  .panel .master { margin: 6px -8px 10px; padding: 4px 8px; border-radius: 14px; background: var(--well); } .panel .master span { width: auto; font-weight: 600; } .panel h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .panel .line span { width: 92px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 17px; overflow-wrap: anywhere; } .panel .line .time { width: auto; min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); } .panel .line output { width: 28px; flex: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .panel .line .mute { width: 34px; padding: 0; } .panel .line .room { flex: none; width: 34px; } .mute img { width: 26px; height: 26px; } .panel .line > :is(.mute, span, input, output) { transition: opacity .2s, filter .2s; } .panel .off > :is(.mute, input) { opacity: .4; filter: grayscale(1); } .panel .off > :is(span, output) { color: var(--muted); } .panel .off output svg { width: 18px; height: 18px; display: block; margin-left: auto; }
+  .panel .master { margin: 6px -8px 10px; padding: 4px 8px; border-radius: 14px; background: var(--well); } .panel .master span { width: auto; display: block; white-space: nowrap; font-weight: 600; } .panel h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
   .panel .line:not(:first-child).out { margin-top: 10px; } .panel .to { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px 46px; } .panel .to button { background: var(--well); }
   .panel .link { width: 100%; justify-content: start; margin-top: 8px; }
   .panel .track { display: flex; gap: 16px; align-items: center; } .track img, .track i { flex: none; width: 104px; height: 104px; border-radius: 16px; object-fit: cover; background: var(--well); display: grid; place-items: center; font: 40px sans-serif; }
@@ -100,7 +101,7 @@
   /* As in the dock: the cover of the track, with the note until it comes and the pause over it, and a search as large as an icon. */
   #art { flex: none; position: relative; width: var(--art); height: var(--art); border-radius: 22%; display: grid; place-items: center; overflow: hidden; } #art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   #art svg { position: relative; } #art img + svg { display: none; } .paused #art img { filter: brightness(.5); } .paused #art img + svg { display: block; color: #fff; }
-  #art:has(img) { box-shadow: 0 1px 4px rgba(8,10,24,.35); } .low #search svg { width: calc(var(--art) * .68); height: calc(var(--art) * .68); }
+  #art:has(img) { box-shadow: 0 1px 4px rgba(8,10,24,.35); } .note #art img { display: none; } .note #art img + svg { display: block; color: inherit; } .note #art:has(img) { box-shadow: none; } .low #search svg { width: calc(var(--art) * .68); height: calc(var(--art) * .68); }
   /* The width goes by steps: the dock hardly moves from one song to the next. */
   .low #music span { display: grid; width: 128px; transition: width .25s; text-align: left; line-height: 1.35; } .low #music b, .low #music small { overflow: hidden; text-overflow: ellipsis; } .low #music small::before { content: none; }
   /* Without an artist, a page of a browser for example, a long title takes both lines. */
@@ -136,6 +137,7 @@
 <script src="locales/fr.js"></script>
 <script src="icons.js"></script>
 <script src="icy.js"></script>
+<script src="symbols.js"></script>
 <script src="search.js"></script>
 <script>
   const menu = $('menu'), ears = document.querySelectorAll('.ear'), all = [...document.querySelectorAll('.island')];
@@ -152,7 +154,6 @@
   };
 
   const drawing = (d, className = '') => { const n = el('i'); n.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" class="${className}"><path d="${d}"/></svg>`; return n.firstChild; };
-  const speaker = (volume, off) => 'M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z' + (off || !volume ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.500 9a4.500 4.500 0 0 1 0 6' + (volume > 50 ? 'M18 6.500a8 8 0 0 1 0 11' : ''));
 
   /** Sends only the latest value: a slider moves faster than Windows answers. */
   async function setSound(values) {
@@ -178,11 +179,12 @@
   const PANELS = {
     sound: (outputs) => [...outputs.flatMap((o) => [
       el('div', { className: 'line out' }, el('b', { textContent: o.name, title: o.detail }),
-        el('button', { className: o.main ? 'main' : '', ariaPressed: o.main, textContent: o.main ? t('Main output') : t('Use'), onclick: () => o.main || again(invoke('use_output', { output: o.id })) })),
+        el('button', { className: o.main ? 'main' : 'use', ariaPressed: o.main, textContent: o.main ? t('Main output') : t('Use'), onclick: () => o.main || again(invoke('use_output', { output: o.id })) })),
       el('div', { className: 'master' }, volumeRow(o)), ...(o.apps.length ? [el('h3', { textContent: t('Applications') })] : []),
       ...o.apps.flatMap((a) => {
         const row = volumeRow(o, a), others = outputs.filter((x) => x !== o);
-        if (a.key === 'system' || !others.length) return [row];
+        if (!others.length) return [row];
+        if (a.key === 'system') { row.append(el('i', { className: 'room' })); return [row]; }
         const go = (x) => again(invoke('use_output', { output: x.id, key: a.key })), one = others.length === 1;
         const list = el('div', { className: 'to', hidden: true }, ...others.map((x) => el('button', { textContent: x.name, onclick: () => go(x) }))), label = one ? t('Play on {0}', others[0].name) : t('Play on another output');
         row.append(el('button', { className: 'mute', title: label, ariaLabel: label, onclick: () => { if (one) go(others[0]); else { list.hidden = !list.hidden; layout(); } } }, drawing('M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4')));
@@ -219,6 +221,7 @@
         return el('div', {}, el('button', { className: 'app', title: a.name, onclick: () => launch(a.key) }, lazyIcon(a.key), el('span', { textContent: a.name })),
           el('button', { className: 'keep', title: label, ariaLabel: label, ariaPressed: kept, onclick: async () => { await invoke('pin_start', { key }).catch(console.error); ({ apps, pinned } = await invoke('start')); const top = grid.scrollTop; show(all); grid.scrollTop = top; } }, drawing('M9 4h6l-1 6 3 3H7l3-3zM12 13v7')));
       }));
+      if (!grid.children.length) grid.append(el('small', { className: 'none', textContent: all ? t('No application found') : t('Nothing kept at the front yet') }));
     };
     tabs.append(...[t('Pinned'), t('All')].map((textContent, i) => el('button', { textContent, onclick: () => show(!!i) })));
     show(every || !pinned.length);
@@ -265,21 +268,17 @@
     return inside ? [found] : [el('label', {}, drawing('M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20'), input), found];
   };
   const link = (textContent, target) => el('button', { className: 'link', textContent, onclick: () => go(target) });
-  const CABLE = 'M4 6h16v10H4zM8 16v3h8v-3M9 6v3M12 6v3M15 6v3', WIFI = 'M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4 4 0 0 1 6 0M12 19.500v0', BLUETOOTH = 'M7 8l10 8-5 4V4l5 4-10 8';
-  const LOCK = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', ARCS = ['M12 19.500v0', 'M9 16.300a4 4 0 0 1 6 0', 'M6 13a8.500 8.500 0 0 1 12 0', 'M3 9.500a13 13 0 0 1 18 0'], STEPS = ['M5 19v-3', 'M10 19v-7', 'M15 19V9', 'M20 19V5'];
-  const strength = (parts, percent) => parts.map((d, i) => `<path d="${d}" ${!i || percent > i * 25 ? '' : 'class="weak"'}/>`).join('');
-  /** The symbol of a connection: cable, Wi-Fi or mobile with its strength, a mark without Internet, crossed out without a connection. */
-  function connection(net) {
-    if (!net) return '<path class="weak" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/><path d="M4 4l16 16"/>';
-    if (!net.internet) return `<path class="weak" transform="translate(-2 3) scale(.82)" d="${net.kind === 'wifi' ? WIFI : net.kind === 'mobile' ? STEPS.join('') : CABLE}"/><path d="M21.500 6v8M21.500 19v0"/>`;
-    return net.kind === 'wifi' ? strength(ARCS, net.bars * 20) : net.kind === 'mobile' ? strength(STEPS, net.bars * 20) : `<path d="${CABLE}"/>`;
-  }
+  const LOCK = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3';
   // The network being joined: its name, whether its password is being typed, what went wrong.
   let joining = {}, lastNet = null;
-  const typed = (id) => TYPED.includes(id) || id === 'net' && !!joining.typing;
+  // A panel opened from the dock or the desktop, or over a full screen application, holds the keyboard as well:
+  // a click elsewhere closes it.
+  let anchor = null;
+  const held = (id) => !!id && (TYPED.includes(id) || !!anchor || !!s?.over);
+  const typed = (id) => held(id) || id === 'net' && !!joining.typing;
   const redraw = () => { if (opened !== 'net') return; const list = menu.querySelector('.networks')?.scrollTop, top = menu.scrollTop; menu.replaceChildren(...PANELS.net(lastNet)); menu.scrollTop = top; if (list) menu.querySelector('.networks').scrollTop = list; layout(); };
   function ask(typing, name, error) {
-    if (typing !== !!joining.typing) invoke('keyboard', { on: typing }).catch(console.error);
+    if (typing !== !!joining.typing) invoke('keyboard', { on: typing || held(opened) }).catch(console.error);
     joining = { typing, name, error }; redraw();
     if (typing) setTimeout(() => menu.querySelector('form input')?.focus(), 60);
   }
@@ -377,7 +376,7 @@
     const time = (h) => new Date(2000, 0, 1, h).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }).replace(/^0?(\d+):00(?=\s)/, '$1'), percent = (v) => (v / 100).toLocaleString(locale(), { style: 'percent' });
     return [el('div', { className: 'line' }, el('button', { className: 'square back', title: t('Back'), ariaLabel: t('Back'), onclick: () => turnTo(false) }, drawing('M14 6l-6 6 6 6')), countryFlag(country), el('b', { textContent: city, title: city })),
       el('div', { className: 'now' }, sky(icon), el('b', { textContent: `${degrees} °C` }), el('span', { textContent: SKIES[icon]?.()[0] ?? '' })),
-      ...(hours.length ? [el('hr', { className: 'rule' }), el('h3', { textContent: t('Next hours') }), el('div', { className: 'hours' }, ...hours.map((h) => el('div', {}, el('small', { textContent: time(h.hour) }), sky(h.icon), el('b', { textContent: `${h.degrees}°` }),
+      ...(hours.length ? [el('hr', { className: 'rule' }), el('h3', { textContent: t('Next hours') }), el('div', { className: 'hours' }, ...hours.map((h) => el('div', { className: h.day ? 'tomorrow' : '' }, el('small', { textContent: h.day ? new Date(h.day + 'T12:00').toLocaleDateString(locale(), { weekday: 'short' }) + ' ' + time(h.hour) : time(h.hour) }), sky(h.icon), el('b', { textContent: `${h.degrees}°` }),
         h.rain === null ? '' : el('small', { title: t('Chance of rain: {0}', percent(h.rain)) }, drawing('M12 3C8 9 6 12 6 15a6 6 0 0 0 12 0C18 12 16 9 12 3z'), percent(h.rain)))))] : []),
       ...(days.length ? [el('hr', { className: 'rule' }), el('h3', { textContent: t('Next days') }), ...days.map((d) => { const name = new Date(d.date + 'T12:00').toLocaleDateString(locale(), { weekday: 'long' });
         return el('div', { className: 'line next', title: t('From {0} to {1}', `${d.min} °C`, `${d.max} °C`) }, el('b', { textContent: name[0].toUpperCase() + name.slice(1) }), sky(d.icon), el('span', { className: 'min', textContent: `${d.min}°` }), el('span', { textContent: `${d.max}°` })); })] : []),
@@ -414,7 +413,8 @@
   /** Whether this element has a place in the bar. */
   const inBar = (id) => s.cfg.bar && ['left', 'center', 'right'].includes(s.cfg[id]);
   /** Called by the application: a shortcut, the dock or a menu asks for a panel. */
-  window.summon = (id) => opened === id ? close() : open(id);
+  window.summon = (id, from = null) => opened === id ? close() : open(id, from);
+  window.dismiss = () => close();
   // Taking the keyboard blurs the page for an instant: only a lasting loss is a click elsewhere.
   addEventListener('blur', () => setTimeout(() => { if (typed(opened) && !document.hasFocus()) close(); }, 150));
   addEventListener('keydown', (e) => {
@@ -453,16 +453,17 @@
     clearTimeout(feeding); feeding = setTimeout(() => feed(id), 1000);
   }
 
-  async function open(id) {
+  async function open(id, from = null) {
     asked = id;
     const data = PANELS[id] && await invoke(ASKS[id] ?? id).catch(() => ({ sound: [], display: [], music: null, net: { links: [], wifi: null, bluetooth: null, devices: [], networks: [] }, date: { tray: [], allowed: true, notices: [], weather: null }, background: { tray: [] } })[id] ?? { apps: [], pinned: [] });
     if (asked !== id) return;
     const fresh = !drawn;
-    if (joining.typing && !TYPED.includes(id)) invoke('keyboard', { on: false }).catch(console.error);
+    const had = typed(opened);
+    anchor = from;
     month = 0; picked = null; forecast = false; joining = {};
     if (opened) button(opened).ariaExpanded = false;
     clearTimeout(feeding);
-    if (TYPED.includes(id)) invoke('keyboard', { on: true }).catch(console.error); else if (TYPED.includes(opened)) invoke('keyboard', { on: false }).catch(console.error);
+    if (held(id)) invoke('keyboard', { on: true }).catch(console.error); else if (had) invoke('keyboard', { on: false }).catch(console.error);
     const other = opened !== id;
     opened = drawn = id; arrange(); button(id).ariaExpanded = true;
     menu.className = `${PANELS[id] ? `panel ${id}` : ''} ${id === 'search' && inBar('search') ? 'under' : ''} ${other ? 'fresh' : ''}`; clearTimeout(open.timer); open.timer = setTimeout(() => menu.classList.remove('fresh'), 300);
@@ -493,7 +494,7 @@
     asked = null; clearTimeout(feeding);
     if (!opened) return;
     // Without a bar, the window goes away with the keyboard: once the panel is closed.
-    if (typed(opened)) setTimeout(() => { if (!typed(opened)) invoke('keyboard', { on: false }).catch(console.error); }, s.cfg.bar ? 0 : 250);
+    if (typed(opened)) setTimeout(() => { if (!typed(opened)) invoke('keyboard', { on: false }).catch(console.error); }, s.cfg.bar && !anchor ? 0 : 250);
     button(opened).ariaExpanded = false; opened = null; arrange(); menu.classList.add('leaving'); unroll(); slide();
   }
   for (const id of [...Object.keys(MENUS), 'search', 'sound', 'music', 'background', 'net', 'display', 'date']) {
@@ -537,9 +538,11 @@
   const balance = $('#balance');
   let dimmable = false, arranged = '';
   function arrange() {
-    const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, c.order, ...PLACED.map((k) => c[k])]);
+    const c = s.cfg, low = shape().low, homes = { left: all[0], center: low ? all[2] : all[1], right: all[2] }, sign = JSON.stringify([low, c.order, c.icy, ...PLACED.map((k) => c[k])]);
     // Moved only on change: a button that moves loses the mouse.
-    if (sign !== arranged) { arranged = sign; for (const k of c.order ? c.order.split(' ') : PLACED) homes[c[k]]?.append($('#' + k), ...(k === 'search' ? [$('#field')] : [])); }
+    // Icy opens the start of the left group, or ends the right one.
+    $('#logo').hidden = c.icy === 'dock';
+    if (sign !== arranged) { arranged = sign; if (c.icy === 'right') all[2].append($('#logo')); else all[0].prepend($('#logo')); for (const k of c.order ? c.order.split(' ') : PLACED) homes[c[k]]?.append($('#' + k), ...(k === 'search' ? [$('#field')] : [])); if (c.icy === 'right') all[2].append($('#logo')); }
     for (const k of PLACED) $('#' + k).hidden = !homes[c[k]] || k === 'music' && !s.status.music || k === 'display' && !dimmable;
     const wide = $('#search').offsetWidth, on = opened === 'search' && inBar('search');
     $('#field').hidden = !on; $('#search').hidden ||= on;
@@ -602,9 +605,10 @@
     $('#sound path').setAttribute('d', speaker(volume, muted));
     $('#net').ariaLabel = $('#net').title = net ? `${net.name}, ${net.internet ? t('Connected') : t('No Internet access')}` : t('No connection');
     $('#sound').ariaLabel = $('#sound').title = volume === null ? t('no audio output') : muted ? t('sound muted') : t('volume {0}%', volume);
+    $('#search').classList.toggle('field', c.search_field); $('#music').classList.toggle('note', !c.cover);
     clock();
     // An open menu does not keep the commands of an application that is no longer in front.
-    if (opened && !TYPED.includes(opened) && button(opened).hidden) close(); else if (MENUS[opened]) open(opened); else layout();
+    if (opened && !held(opened) && button(opened).hidden) close(); else if (MENUS[opened]) open(opened); else layout();
   };
 
   /** Places the open menu, then tells Windows where the glass goes and which zones take clicks. */
@@ -615,10 +619,10 @@
     const side = down ? 'bottom' : 'top', far = down ? '0' : '100%', close_ = down ? '100%' : '0', drop = away * (h + 2 * m);
     $('header').style.transform = drop ? `translateY(${down ? drop : -drop}px)` : '';
     $('#middle').style.width = !glued ? '' : (beside ? dock.width + 2 * gap : islands.length > 1 ? gap : 0) + 'px';
-    const glass = paneOpacity(s.look, Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
+    const glass = paneOpacity(s.look, beside && !one ? opacity / 100 : Math.max(.35, opacity / 100 + .2)), panel = s.look.material === 'solid' ? 1 : OPEN;
     // Each pane: left, top, right, bottom, corners clockwise from top left, opacity.
     // Without a bar, or without its button, a panel floats in the upper middle of the screen.
-    const alone = drawn && (!bar || button(drawn).hidden), joined = s.cfg.joined && !alone;
+    const alone = drawn && (!!anchor || !bar || button(drawn).hidden), joined = s.cfg.joined && !alone;
     document.body.className = `${floating ? 'floating' : 'full'} ${low ? 'low' : ''} ${up ? 'up' : ''} ${flat ? 'flat' : ''} ${glued ? 'glued' : ''} ${one ? 'one' : ''} ${beside ? 'beside' : ''} ${joined ? '' : 'detached'} ${opened && joined ? 'opened' : ''} ${bar ? '' : 'away'}`;
     const panes = (!bar ? [] : floating ? islands.map((i) => { const b = i.getBoundingClientRect(); return [b.left, m, b.right, bottom, [r, r, r, r], glass]; }) : [[0, 0, W, h, [0, 0, 0, 0], glass]]);
     const zones = panes.map(([l, , d, b]) => [l, 0, d, b]), wide = ([l, , d]) => d - l + (glued ? gap : 2 * m), side_ = (i) => { const n = islands.indexOf(i); return n < 0 ? 0 : wide(panes[n]); };
@@ -646,7 +650,13 @@
       // Too close to the end of the island for a clean joint: line up with it.
       if (alone) { if (!down) { x = (W - w) / 2; top = 120; } }
       else if (Math.abs(x - base[0]) < 2 * ROUND + round && base[0] + w <= W - m) x = base[0]; else if (Math.abs(x + w - base[2]) < 2 * ROUND + round) x = base[2] - w;
-      if (!joined) {
+      if (anchor && anchor.at !== undefined) {
+        // Where it was asked for: above the icon of the dock, or over the field of the desktop.
+        const left = within((anchor.at ?? W / 2) - w / 2, m, W - m - w), y = (anchor.edge === 'bottom') === down ? anchor.off : innerHeight - anchor.off - H;
+        menu.style.cssText = `left:${left}px;${anchor.edge}:${anchor.off}px;opacity:${grown}`;
+        panes.push([left, y, left + w, y + H, [ROUND, ROUND, ROUND, ROUND], panel]);
+        if (opened) zones.push([left, y, left + w, y + H]);
+      } else if (!joined) {
         menu.style.cssText = `left:${x}px;${side}:${top}px;opacity:${grown}`;
         panes.push([x, top, x + w, top + H, [ROUND, ROUND, ROUND, ROUND], panel]);
         if (opened) zones.push([x, alone ? top : floor, x + w, top + H]);
@@ -687,9 +697,9 @@
   const widths = new ResizeObserver(() => layout()); all.forEach((i) => widths.observe(i));
 
   function clock() {
-    const d = new Date(), icy = icyNow(s.look.icy, d), low = shape().low, day = { weekday: 'short', day: 'numeric', month: 'short' }, hour = { hour: '2-digit', minute: '2-digit' }, text = d.toLocaleString(locale(), { ...day, ...hour });
+    const d = new Date(), icy = icyNow(s.look.icy, d), low = shape().low, day = { weekday: 'short', day: 'numeric', month: 'short' }, hour = { hour: '2-digit', minute: '2-digit' }, full = s.cfg.date_full, text = d.toLocaleString(locale(), full ? { ...day, ...hour } : hour);
     if (icy !== clock.icy) $('#logo').innerHTML = clock.icy = icy;
-    if (text + low !== clock.text) { clock.text = text + low; $('#date').replaceChildren(low ? el('span', {}, el('b', { textContent: d.toLocaleTimeString(locale(), hour) }), d.toLocaleDateString(locale(), day)) : text); layout(); }
+    if (text + low !== clock.text) { clock.text = text + low; $('#date').replaceChildren(low ? el('span', {}, el('b', { textContent: d.toLocaleTimeString(locale(), hour) }), ...(full ? [d.toLocaleDateString(locale(), day)] : [])) : text); layout(); }
     clearTimeout(clock.timer);
     clock.timer = setTimeout(clock, 60050 - (d.getSeconds() * 1000 + d.getMilliseconds())); // right after the minute changes
   }

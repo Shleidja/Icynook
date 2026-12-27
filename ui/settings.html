@@ -66,7 +66,7 @@
   .bubble > div { display: flex; align-items: center; gap: 12px; } .bubble .remove { height: 30px; margin-left: auto; padding: 0 10px; border-radius: 8px; font-weight: 600; font-size: 13px; } .bubble .remove:hover { background: var(--hover); }
   .plain button[aria-pressed=true] { background: var(--selected); }
   .chip[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--mark); } .chip canvas { width: 24px; height: 24px; } .chip .face { width: 24px; height: 24px; } .chip .face svg { width: 24px; height: 24px; } .chip .rule { width: 2px; height: 20px; border-radius: 1px; background: var(--off); } [data-zone=dock] .chip { min-width: 26px; padding: 0 2px; } [data-zone=dock] .pane { flex-wrap: wrap; } .side [data-zone=dock] .pane { flex-wrap: nowrap; }
-  .board { flex-direction: column; align-items: stretch; gap: 12px; padding: 10px 0 14px; } .stage { position: relative; display: flex; flex-direction: column; }
+  .board { flex-direction: column; align-items: stretch; gap: 12px; padding: 6px 0 14px; } .stage { position: relative; display: flex; flex-direction: column; }
   .scene { flex: none; min-height: 216px; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border-radius: 12px; background: #7b92ba; box-shadow: inset 0 0 0 1px var(--line); } .dark .scene { background: #4a5a80; }
   .strip { display: flex; align-items: end; justify-content: center; gap: 6px; } .strip.start { justify-content: start; } .strip.end { justify-content: end; } .strip.high { align-items: start; } .strip.bottom, .strip.top { justify-content: space-between; } .strip.middle { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; } .middle > div:not(.zone) { display: flex; gap: 12px; } .middle > :last-child { justify-content: end; }
   .strip.top { display: grid; grid-template-columns: 1fr auto 1fr; } .strip.top > :first-child { justify-self: start; } .strip.top > :last-child { justify-self: end; }
@@ -90,14 +90,28 @@
   /* At rest the drawing shows what is on the screen, no more: places and their names come while something moves. */
   .stage .zone > small { opacity: 0; } .moving .zone > small, .stage [data-zone=panel]:has(.chip) > small { opacity: 1; }
   .stage:not(.moving) .zone:is([data-zone=desktop], [data-zone=panel]):not(:has(.chip)) { visibility: hidden; }
-  /* A dock alone on its line has the room to be drawn larger. */
-  .strip > [data-zone=dock]:only-child .chip { min-width: 38px; height: 38px; } .strip > [data-zone=dock]:only-child :is(.chip canvas, .chip .face, .chip .face svg) { width: 30px; height: 30px; } .strip > [data-zone=dock]:only-child .chip > svg { width: 22px; height: 22px; }
   .scene .chip[aria-pressed=true] .hint { display: none; }
-  .strip > [data-zone=dock]:only-child .plus { width: 38px; height: 38px; }
   .scene .chip.loose { outline: 1.5px dashed var(--off); outline-offset: -2px; }
   .plus { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1.5px dashed var(--off); } .plus:hover, .plus[aria-expanded=true], .plus.over { background: var(--selected); } .plus svg { width: 18px; height: 18px; }
   .palette { padding: 12px; border-radius: 12px; background: var(--well); } .palette .text { width: 100%; } .palette .grid { padding: 10px 0 0; max-height: 220px; overflow-y: auto; } .palette .grid .face, .palette .grid .face svg { width: 44px; height: 44px; } .palette .grid > button > svg { width: 44px; height: 44px; padding: 10px; box-sizing: border-box; } .palette .says { margin: 10px 0 0; font-size: 13px; }
   .palette .row { margin-top: 8px; }
+  /* The screen in large: it fills the window, and what is on it grows with it. `--k`: the side of an icon. */
+  .board { border-top: 0; } .board > div:first-child { display: none; } .stage { container-type: inline-size; }
+  .scene { min-height: max(260px, calc(100vh - 250px)); padding: 14px; border-radius: 18px; background: linear-gradient(150deg, #223a6b, #4b3b7a 55%, #8a4a6a); } .dark .scene { background: linear-gradient(150deg, #1b2c52, #382c5c 55%, #66374f); }
+  .adding .scene { min-height: 260px; } .scene > * { --k: clamp(30px, 3.7cqw, 56px); } .scene > .alone { --k: clamp(38px, 8cqw, 80px); }
+  .scene .zone > small { color: #fff !important; } .scene .pane { min-height: calc(var(--k) * 1.35); min-width: calc(var(--k) * 1.35); padding: calc(var(--k) * .18); gap: calc(var(--k) * .14); border-radius: calc(var(--k) * .45); box-shadow: inset 0 0 0 1px var(--rim), 0 10px 28px rgba(0,0,0,.3); }
+  .scene .one .pane { border-radius: 0; } .scene .one > :first-child .pane { border-radius: calc(var(--k) * .45) 0 0 calc(var(--k) * .45); } .scene .one > :last-child .pane { border-radius: 0 calc(var(--k) * .45) calc(var(--k) * .45) 0; } .scene .full .pane { box-shadow: none; }
+  .scene .chip { min-width: var(--k); height: var(--k); padding: 0 calc(var(--k) * .08); border-radius: calc(var(--k) * .24); justify-content: center; }
+  .scene .chip > svg { width: calc(var(--k) * .55); height: calc(var(--k) * .55); } .scene .chip canvas { width: calc(var(--k) * .84); height: calc(var(--k) * .84); } .scene .chip .face, .scene .chip .face svg { width: calc(var(--k) * .9); height: calc(var(--k) * .9); }
+  .scene [data-zone=dock] .chip:has(.rule) { min-width: calc(var(--k) * .3); } .scene .chip .rule { height: calc(var(--k) * .7); }
+  .scene .mini { height: calc(var(--k) * .82); font-size: calc(var(--k) * .22); line-height: 1.3; background: none; } .scene .mini.cover { width: calc(var(--k) * .7); height: calc(var(--k) * .7); background: var(--accent); border-radius: calc(var(--k) * .18); }
+  .scene .mini.song > .cover { width: calc(var(--k) * .66); height: calc(var(--k) * .66); } .scene .mini.cover svg, .scene .mini.field svg { width: calc(var(--k) * .34); height: calc(var(--k) * .34); } .scene .mini.field { min-width: calc(var(--k) * 2.6); background: var(--well); }
+  .scene .chip.on::after { content: ""; position: absolute; bottom: calc(var(--k) * -.14); left: 50%; translate: -50%; width: 5px; height: 5px; border-radius: 3px; background: currentColor; }
+  .scene .plus { width: var(--k); height: var(--k); border-radius: calc(var(--k) * .24); } .scene .plus svg { width: calc(var(--k) * .42); height: calc(var(--k) * .42); }
+  .under { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--well); } .under:not(:has(.chip)):not(.moving .under) { display: none; }
+  .under .zone { flex-direction: row; align-items: center; gap: 12px; } .under .zone > small { opacity: 1; margin: 0 !important; font-weight: 600; } .under .pane { min-height: 40px; }
+  .under .chip { display: flex; padding: 0 12px; background: var(--selected); } .under .chip > span:not(.hint) { font-size: 13px; font-weight: 500; white-space: nowrap; } .under .chip .hint { display: none; }
+  .tip { margin: 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--muted); }
   .moving .zone { opacity: .45; } .moving .zone.can { opacity: 1; } .moving .can .pane { outline: 2px dashed var(--mark); outline-offset: -2px; } .zone.over .pane { background: var(--selected); } .chip.next { box-shadow: -3px 0 0 -1px var(--mark); }
   .range { margin: 16px 0 10px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
   /* Pictures of the layouts and of the presets. */
@@ -290,7 +304,7 @@
   };
   /** A vertical dock keeps squares. */
   const squares = (c, spot) => spot === 'dock' && ['left', 'right'].includes(c.position);
-  addEventListener('pointerdown', (e) => { if (selected && !e.target.closest('.bubble, .chip')) { selected = null; follow_(); } });
+  addEventListener('pointerdown', (e) => { if (selected && !e.target.closest('.bubble, .chip, .plus')) { selected = null; follow_(); } });
   /** The screen as it is, and it is the setting: drag to move, click for the choices, "+" to add. */
   function board() {
     const scene = el('div', { className: 'scene' }), bubble = el('div', { className: 'bubble', hidden: true, role: 'group' }), stage = el('div', { className: 'stage' }, scene, bubble);
@@ -298,7 +312,8 @@
     const palette = el('div', { className: 'palette', hidden: true, role: 'group', ariaLabel: t('Add') }, seek, offered, el('p', { className: 'says', textContent: t('For another application: open it, right-click its icon, then choose Keep in the dock.') }),
       ...(s.screens.length > 1 ? [toggle(t('Same applications on every dock'), () => s.same_apps ? '' : t('Each dock keeps its own'), () => s.same_apps, (same_apps) => set({ same_apps }))] : []), takeOver());
     const n = row(t('What shows, and where'), () => t('Click something for its choices, drag it to move it, + to add'));
-    n.classList.add('board'); n.append(stage, palette);
+    const under = el('div', { className: 'under' }), tip = el('p', { className: 'tip', textContent: t('Click for the choices, drag to move, + to add. Dashed: open, not kept in the dock.') });
+    n.classList.add('board'); n.append(stage, under, tip, palette);
     n.onkeydown = (e) => { if (e.key !== 'Escape' || !selected && !adding) return; e.preventDefault(); selected = null; adding = false; follow_(); };
     const known = (key) => s.candidates.find((c) => c.key === key);
     const nameOf = (key) => key === LINE ? t('Line of the dock') : isElement(key) ? ELEMENTS[key][0]() : known(key)?.name ?? key;
@@ -360,7 +375,7 @@
         ...s.screens.filter((x) => x.id !== screen_).map((x) => button(t('Same as {0}', x.name), () => makeLike(x.id)))];
     };
     const others = el('div', { className: 'like' });
-    n.insertBefore(others, stage);
+    n.others = others; // next to the screens, at the top
 
     let held = null, seen = '';
     const picture = (key) => {
@@ -380,7 +395,7 @@
     };
     const chip = (key) => {
       const name = nameOf(key), spot = spotOf(dock(), key);
-      const only = loose(dock(), key), b = el('button', { className: only ? 'chip loose' : 'chip', draggable: true, ariaLabel: `${name}, ${only ? t('Open, not kept in the dock') : PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; adding = false; follow_(); } }, picture(key), el('span', { className: 'hint', textContent: only ? `${name}. ${t('Open, not kept in the dock')}` : name }));
+      const only = loose(dock(), key), on = spot === 'dock' && dock().running?.includes(key), b = el('button', { className: 'chip' + (only ? ' loose' : '') + (on ? ' on' : ''), draggable: true, ariaLabel: `${name}, ${only ? t('Open, not kept in the dock') : PLACES[spot]()}`, ariaPressed: selected === key, onclick: () => { selected = selected === key ? null : key; adding = false; follow_(); } }, picture(key), spot === 'panel' ? el('span', { textContent: name }) : '', el('span', { className: 'hint', textContent: only ? `${name}. ${t('Open, not kept in the dock')}` : name }));
       b.dataset.key = key;
       // Without a mouse: Alt and left or right for the order, up or down for the place, Delete to remove.
       b.onkeydown = (e) => {
@@ -460,7 +475,7 @@
     follow(() => {
       const c = dock(), icy = icyNow(s.look.icy);
       const names = s.candidates.map((x) => x.key + x.name);
-      const sign = JSON.stringify([c.bar, c.edge, c.dock, c.position, c.align, c.floating, c.app_name, c.icy, dockKeys(c), Object.keys(ELEMENTS).map((k) => spotOf(c, k)), away(), selected, adding, c.search_field, c.cover, c.music_text, c.date_full, c.order, icy, names, screen_, undo?.id]);
+      const sign = JSON.stringify([c.bar, c.edge, c.dock, c.position, c.align, c.floating, c.app_name, c.icy, dockKeys(c), Object.keys(ELEMENTS).map((k) => spotOf(c, k)), away(), selected, adding, c.search_field, c.cover, c.music_text, c.date_full, c.order, c.running, c.open, icy, names, screen_, undo?.id]);
       if (sign === seen) return;
       const at = (key) => [...n.querySelectorAll('.chip')].find((b) => b.dataset.key === key), before = seen && !still.matches ? new Map([...n.querySelectorAll('.chip')].map((b) => [b.dataset.key, b.getBoundingClientRect()])) : new Map(), focus = n.contains(document.activeElement) && document.activeElement.dataset.key;
       seen = sign;
@@ -468,16 +483,16 @@
       const middle = c.dock ? zone('dock') : null, ends = c.bar ? [zone('left', top && c.app_name ? [el('i', { className: 'name' })] : []), ...(top ? [zone('center')] : []), zone('right')] : [];
       const bar = c.bar && strip(top ? 'top' + (c.floating ? '' : ' full') : c.edge + (beside ? ' ' + c.align : ''), ...(beside ? [ends[0], middle, ends[1]] : ends)), alone = c.dock && !beside && !side && strip(c.align, middle);
       const panel = placesOf(c, 'background').includes('panel') && zone('panel'), flanks = { left: el('div'), right: el('div') }, desk = strip('middle', flanks.left, zone('desktop'), flanks.right);
-      if (panel) flanks[spotOf(c, 'date') === 'left' ? 'left' : 'right'].append(panel);
+      under.replaceChildren(...(panel ? [panel] : []));
+      if (alone) alone.classList.add('alone');
       if (side && c.dock) { middle.classList.add('side', c.align); flanks[c.position][c.position === 'left' ? 'prepend' : 'append'](middle); }
       const high = [top && bar, up && beside && bar, up && alone].filter(Boolean); for (const l of high) l.classList.add('high');
-      if (panel && (top || up && beside)) panel.classList.add('high');
       scene.replaceChildren(...high, desk, ...[!up && alone, !high.includes(bar) && bar].filter(Boolean));
       plus(); (middle ?? ends.at(-1))?.querySelector('.pane').append(adder);
       others.replaceChildren(...like());
       const within = bubble.contains(document.activeElement);
-      palette.hidden = !adding; if (adding) offers();
-      const chosen = selected && [...scene.querySelectorAll('.chip')].find((b) => b.dataset.key === selected);
+      palette.hidden = !adding; n.classList.toggle('adding', adding); if (adding) offers();
+      const chosen = selected && [...n.querySelectorAll('.chip')].find((b) => b.dataset.key === selected);
       bubble.hidden = !chosen;
       if (chosen) { bubble.replaceChildren(...setUp(selected)); if (chosen.isConnected && stage.isConnected) place(chosen); if (within) bubble.querySelector('[aria-pressed=true], button')?.focus({ preventScroll: true }); }
       if (focus) at(focus)?.focus();
@@ -848,9 +863,10 @@
     document.body.classList.toggle('welcome', tab === 'welcome');
     content.className = ''; clearTimeout(build.timer); build.timer = setTimeout(() => { content.className = 'settled'; }, 500); // from there, rows unfold
     content.replaceChildren(...(finding ? results() : rows()));
+    const extra = content.querySelector('.board')?.others;
     [...content.children].filter((n) => !n.hidden).forEach((n, i) => n.style.setProperty('--i', i));
     const group = !finding && perDock && chooser();
-    $('header').replaceChildren(el('h1', { textContent: finding ? t('Search') : title() }), group || (!finding && perDock && s.screens.length > 1 ? el('span', { textContent: t('For every screen') }) : ''));
+    $('header').replaceChildren(el('h1', { textContent: finding ? t('Search') : title() }), extra ? el('div', { className: 'place' }, extra, group ?? '') : group || (!finding && perDock && s.screens.length > 1 ? el('span', { textContent: t('For every screen') }) : ''));
     for (const b of nav.querySelectorAll('button')) b.ariaCurrent = b.dataset.id === tab && !finding ? 'page' : null;
     slideTo(nav.mark, nav.querySelector('[aria-current=page]'));
     follow_(); shown();

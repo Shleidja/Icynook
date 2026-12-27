@@ -61,7 +61,7 @@ pub struct Item {
     pub name: String,
     /// app, file, folder, trash, icy, or a name of `config::ELEMENTS`
     pub kind: &'static str,
-    count: usize,
+    pub count: usize,
     active: bool,
     pub pinned: bool,
     /// Notifications of this application not seen yet.

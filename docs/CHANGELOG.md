@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0 — 27 December 2026
+
+- **Hide the dock for one application**: right-click its icon, then Hide the dock when maximized. While it is maximised in front, that screen's dock leaves and the window takes its place. The Windows key still brings the dock.
+
 ## 0.12.0 — 27 December 2026
 
 - **Background applications have their own button**, placed like the network or the sound. If they were listed under the date, the button now sits where the date is.

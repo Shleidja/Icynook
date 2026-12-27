@@ -4,6 +4,7 @@ LOCALES.fr = {
   "Remove from the dock": "Retirer du dock",
   "Keep in the dock": "Garder dans le dock",
   "New window": "Nouvelle fenêtre",
+  "Hide the dock when maximized": "Cacher le dock quand elle est agrandie",
   "Open": "Ouvrir",
   "Close the {0} windows": "Fermer les {0} fenêtres",
   "Close": "Fermer",

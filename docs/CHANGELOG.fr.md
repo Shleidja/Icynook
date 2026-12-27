@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.13.0 — 27 décembre 2026
+
+- **Cacher le dock pour une appli** : clic droit sur son icône, puis « Cacher le dock quand elle est agrandie ». Tant qu’elle est agrandie au premier plan, le dock de cet écran s’en va et la fenêtre prend sa place. La touche Windows le rappelle.
+
 ## 0.12.0 — 27 décembre 2026
 
 - **Les applis en arrière-plan ont leur propre bouton**, qui se place comme le réseau ou le son. Si elles étaient sous la date, le bouton est maintenant là où est la date.

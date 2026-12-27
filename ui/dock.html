@@ -354,7 +354,7 @@
     const choices = {
       icy: () => [...(dock.update ? [['updates', t('Install Icynook {0}', dock.update)]] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
       app: () => [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')], ['new', it.count ? t('New window') : t('Open')],
-        ...shut],
+        ...shut, ['hide', (it.hides ? '✓ ' : '') + t('Hide the dock when maximized')]],
       search: () => [['panel', t('Search')]],
       net: () => [['panel', t('Open')]], display: () => [['panel', t('Open')]], sound: () => [['panel', t('Open')]], date: () => [['panel', t('Open')]], background: () => [['panel', t('Open')]],
       music: () => [['panel', t('Open')], ['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],

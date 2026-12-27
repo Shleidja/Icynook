@@ -122,6 +122,8 @@ pub struct DockCfg {
     pub order: String,
     /// The icons of the dock as they were last dragged: their keys, and `LINE`. Empty: the usual order.
     pub arrangement: Vec<String>,
+    /// Applications under which this dock goes away while their window is maximised: their keys.
+    pub hide_over: Vec<String>,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -136,7 +138,7 @@ impl Default for DockCfg {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several, badges: true,
             pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, fuse: false, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            icy: Place::Left, music: Place::Right, music_text: true, cover: true, search: Place::Left, search_field: false, date_full: true, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Place::Right, order: String::new(), arrangement: vec![],
+            icy: Place::Left, music: Place::Right, music_text: true, cover: true, search: Place::Left, search_field: false, date_full: true, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Place::Right, order: String::new(), arrangement: vec![], hide_over: vec![],
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }

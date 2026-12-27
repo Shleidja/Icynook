@@ -216,7 +216,7 @@ pub fn open(app: &AppHandle, panel: &str) -> bool {
         let docks = app.state::<Docks>();
         let s = docks.get();
         let at = |r: (i32, i32, i32, i32)| p.x >= r.0 && p.x < r.0 + r.2 && p.y >= r.1 && p.y < r.1 + r.3;
-        s.screens.iter().find(|x| at(x.rect)).or(s.screens.first()).map(|x| (x.bar.clone(), x.label.clone(), s.full.contains(&x.label)))
+        s.screens.iter().find(|x| at(x.rect)).or(s.screens.first()).map(|x| (x.bar.clone(), x.label.clone(), s.full.contains(&x.label) || s.under.contains(&x.label)))
     };
     let Some((bar, label, full)) = screen else { return false };
     let Some(win) = app.get_webview_window(&bar) else { return false };

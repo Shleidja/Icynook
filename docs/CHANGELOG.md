@@ -6,6 +6,10 @@
 - **Elements, one screen at a time**: the drawing shows the chosen screen, with each element as it looks and its name. Each style is chosen from a picture.
 - **Make a screen like another one**, in one button, with an Undo.
 
+## 0.9.1 — 27 December 2026
+
+- **Maximised windows no longer slip under the dock**: Windows sometimes forgot the room kept for it. Icynook now notices and asks for it again within a few seconds.
+
 ## 0.9.0 — 27 December 2026
 
 - **The top bar in application title bars (prototype)**: over a maximised Discord, Spotify or Windows Settings, the bar moves into their title bar, and their buttons stay theirs. Off by default, in the settings of the bar.

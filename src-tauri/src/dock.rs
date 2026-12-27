@@ -877,11 +877,32 @@ pub fn dock_shown(app: AppHandle, win: WebviewWindow, shown: bool) {
     if moves { let h = app.clone(); let _ = app.run_on_main_thread(move || apply(&h)); }
 }
 
+/// Does the work area still leave out this reserved band? Both are left, top, right, bottom.
+fn room_kept(edge: u32, band: Rect, work: Rect) -> bool {
+    match edge { ABE_LEFT => work.0 >= band.2, ABE_TOP => work.1 >= band.3, ABE_RIGHT => work.2 <= band.0, _ => work.3 <= band.1 }
+}
+
+/// Windows can drop the room of a dock or a bar while running, and maximised windows then go under it.
+fn room_lost(st: &State) -> Vec<String> {
+    st.reserved.iter().filter(|(_, &(edge, band))| shell::work_area(band).is_some_and(|work| !room_kept(edge, band, work))).map(|(l, _)| l.clone()).collect()
+}
+
+/// Asks again for this room. From scratch: Windows ignores a request it believes it already has. On the main thread.
+fn reserve_again(app: &AppHandle, lost: Vec<String>) {
+    desktop::note();
+    for label in lost {
+        app.state::<Docks>().get().reserved.remove(&label);
+        if let Some(owner) = glass::hwnd(&label) { shell::release(owner) }
+    }
+    apply(app);
+}
+
 /// Follows the open windows, the screens and the taskbars Explorer might bring back.
 // ponytail: polls every 300 ms; event hooks if the delay or the cost matters
 pub fn watch_windows(app: AppHandle) {
     apps::com();
     let (mut peeked, mut off) = (false, 15);
+    let (mut checked, mut suspect) = (Instant::now(), vec![]);
     // Apart: sound or network may answer slowly, and the dock must not wait.
     let h = app.clone();
     std::thread::spawn(move || {
@@ -912,6 +933,18 @@ pub fn watch_windows(app: AppHandle) {
             if shell::rehide() { docks.get().reserved.clear(); again = true }
             // Windows shifts windows when the work area changes: put the dock back in place.
             again |= docks.get().spots.values().any(|&(h, x, y)| apps::corner(h).is_some_and(|c| c != (x, y)));
+            // Missing twice, two seconds apart: not just Windows still busy with a new request.
+            if checked.elapsed() >= Duration::from_secs(2) {
+                checked = Instant::now();
+                let now = room_lost(&docks.get());
+                let lost: Vec<String> = now.iter().filter(|l| suspect.contains(*l)).cloned().collect();
+                suspect = now;
+                if !lost.is_empty() {
+                    suspect.clear();
+                    let h = app.clone();
+                    let _ = app.run_on_main_thread(move || reserve_again(&h, lost));
+                }
+            }
         }
         if again {
             let h = app.clone();
@@ -973,4 +1006,8 @@ pub fn check_rules() {
     assert_eq!(shown("sound b | down a"), "sound b new |down a");
     assert_eq!(shown("| down a b"), "new |down a b sound");
     assert_eq!(shown("b a"), "b a new |down sound");
+    // A dock at the bottom keeps its room only while the work area stops above it.
+    let band = (0, 996, 1920, 1080);
+    assert!(room_kept(ABE_BOTTOM, band, (0, 0, 1920, 996)));
+    assert!(!room_kept(ABE_BOTTOM, band, (0, 0, 1920, 1080)));
 }

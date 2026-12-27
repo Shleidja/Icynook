@@ -219,8 +219,11 @@ pub fn owner(pins: &[&Pin], exe: &str) -> Option<usize> {
     let first = |test: &dyn Fn(&str) -> bool| pins.iter().position(|p| test(&p.exe));
     // A web application is pinned as chrome_proxy.exe, and the browser itself shows its window. Last: the browser may be pinned too.
     let window = exe.to_lowercase();
-    let proxy = |p: &str| [("chrome_proxy.exe", "chrome.exe"), ("chrome_proxy.exe", "brave.exe"), ("msedge_proxy.exe", "msedge.exe"), ("private_browsing.exe", "firefox.exe")].iter()
-        .any(|(from, to)| p.to_lowercase().strip_suffix(from).is_some_and(|dir| window.strip_prefix(dir) == Some(*to)));
+    let proxy = |p: &str| {
+        let p = p.to_lowercase();
+        p.strip_suffix("_proxy.exe").is_some_and(|own| window.strip_suffix(".exe") == Some(own))
+            || [("chrome_proxy.exe", "brave.exe"), ("private_browsing.exe", "firefox.exe")].iter().any(|(from, to)| p.strip_suffix(from).is_some_and(|dir| window.strip_prefix(dir) == Some(*to)))
+    };
     first(&|p| p.eq_ignore_ascii_case(exe)).or_else(|| first(&|p| same_app(p, exe))).or_else(|| first(&proxy))
 }
 
@@ -380,6 +383,9 @@ pub fn check_rules() {
     let (word, excel) = (pin(r"C:\P\Office\WINWORD.EXE"), pin(r"C:\P\Office\EXCEL.EXE"));
     assert_eq!(merged(vec![word.clone()], vec![excel.clone()]), [word.clone(), excel.clone()]);
     assert_eq!((owner(&[&word, &excel], &excel.exe), owner(&[&word], &excel.exe)), (Some(1), None));
+    for (from, to) in [("vivaldi_proxy", "vivaldi"), ("msedge_proxy", "msedge"), ("chrome_proxy", "brave"), ("private_browsing", "firefox")] {
+        assert_eq!(owner(&[&pin(&format!(r"C:\P\x\{from}.exe"))], &format!(r"C:\P\x\{to}.exe")), Some(0), "{from}");
+    }
     let (chrome, web) = (pin(r"C:\P\Chrome\chrome.exe"), pin(r"C:\P\Chrome\chrome_proxy.exe"));
     assert_eq!((owner(&[&web, &chrome], &chrome.exe), owner(&[&web], &chrome.exe), merged(vec![web.clone()], vec![chrome.clone()]).len()), (Some(1), Some(0), 2));
     // An application kept by its folder of the day is still the one of Windows.

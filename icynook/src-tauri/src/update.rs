@@ -12,7 +12,7 @@ use std::{
 use tauri::{AppHandle, Manager};
 use windows_sys::Win32::{System::SystemInformation::GetTickCount, UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO}};
 
-const REPO: &str = "https://api.github.com/repos/Shleidja/Win-Desktop-revamp";
+const REPO: &str = "https://api.github.com/repos/Shleidja/Icynook";
 /// Seul ce qui est signé avec la clé privée correspondante, gardée hors du dépôt, peut être installé.
 const KEY: &str = "RWSe2qZ42izUkt87PZyYxr3XTqj1HGNi7o3r9vR+NbD+iRp2Cpm5jIL9";
 const NO_WINDOW: u32 = 0x0800_0000;
@@ -65,8 +65,9 @@ fn read_release(json: &[u8], now: &str) -> Result<Option<Found>> {
     let version = v["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_owned();
     if !newer(&version, now) { return Ok(None) }
     let link = |name: String| v["assets"].as_array().into_iter().flatten().find(|a| a["name"] == *name)
-        .and_then(|a| a["url"].as_str()).filter(|u| u.starts_with(&format!("{REPO}/releases/assets/"))).map(str::to_owned);
+        .and_then(|a| a["url"].as_str()).filter(|u| u.starts_with("https://api.github.com/repos/") && u.contains("/releases/assets/")).map(str::to_owned);
     let (setup, sig) = (link(setup_name(&version)), link(setup_name(&version) + ".minisig"));
+    // Le dépôt a pu changer de nom : GitHub redirige, mais ses adresses portent le nouveau. La signature fait foi.
     // Une version en cours d'envoi n'a pas encore tous ses fichiers : on la verra au prochain passage.
     let (Some(setup), Some(sig)) = (setup, sig) else { return Ok(None) };
     Ok(Some(Found { version, notes: v["body"].as_str().unwrap_or("").into(), setup, sig }))
@@ -154,6 +155,7 @@ pub fn check_rules() {
     let json = |sig: &str, host: &str| format!(r#"{{"tag_name":"v0.3.0","body":"- Son","assets":[{{"name":"Icynook_0.3.0_x64-setup.exe","url":"{host}/releases/assets/1"}},{{"name":"Icynook_0.3.0_x64-setup.exe{sig}","url":"{host}/releases/assets/2"}}]}}"#);
     let read = |j: String, now: &str| read_release(j.as_bytes(), now).unwrap();
     assert_eq!(read(json(".minisig", REPO), "0.2.0").map(|f| (f.version, f.notes)), Some(("0.3.0".into(), "- Son".into())));
+    assert!(read(json(".minisig", "https://api.github.com/repos/Shleidja/Autre-nom"), "0.2.0").is_some());
     assert_eq!(read(json(".minisig", REPO), "0.3.0"), None);
     assert_eq!(read(json(".txt", REPO), "0.2.0"), None);
     assert_eq!(read(json(".minisig", "https://exemple.fr"), "0.2.0"), None);

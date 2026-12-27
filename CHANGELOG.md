@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.2.1 — 27 décembre 2026
+
+- Correction : les mises à jour sont trouvées même si le dépôt GitHub change de nom.
+
 ## 0.2.0 — 27 décembre 2026
 
 - L'application s'appelle maintenant **Icynook**, et Icy le flocon devient son logo. Son costume suit la date et son humeur suit l'heure.

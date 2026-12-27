@@ -51,3 +51,7 @@ If the taskbar did not come back:
 Every pull request is checked, built and installed by GitHub Actions, and every new version merged into `main` is signed and published the same way. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 What comes next is in [TODO.md](TODO.md), and the reasons behind the choices in [PLAN.md](PLAN.md) (both in French).
+
+## License
+
+[MIT](LICENSE)

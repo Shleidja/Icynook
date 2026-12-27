@@ -116,7 +116,8 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 - [x] Glisser les icônes du dock, y déposer une application ou un dossier.
 - [x] Prévenir quand une nouvelle version est disponible.
 - [x] Retirer de l'historique l'adresse e-mail et la description de l'ordinateur, étiquettes comprises.
-- [ ] Choisir une licence, ajouter des captures d'écran.
+- [x] Choisir une licence : MIT.
+- [ ] Ajouter des captures d'écran.
 - [ ] Décider si on signe l'installateur. C'est payant.
 
 ## Ce que Windows permet

@@ -3,6 +3,7 @@
 ## 0.10.1 — 27 December 2026
 
 - **A dragged icon stays in your hand**: it follows the mouse, lifted a little, while the other icons glide aside, then settles into its place.
+- **Lighter window previews**: the application icon and a short title, a close button that shows on hover, a line under the window in front, and no more tooltip over the pictures.
 
 ## 0.10.0 — 27 December 2026
 

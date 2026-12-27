@@ -3,6 +3,7 @@
 ## 0.10.1 — 27 décembre 2026
 
 - **Une icône que tu déplaces reste dans ta main** : elle suit la souris, un peu soulevée, les autres s’écartent en glissant, puis elle se pose à sa place.
+- **Des aperçus de fenêtres plus légers** : l’icône de l’appli et un titre court, la croix au survol, un trait sous la fenêtre active, et plus d’infobulle par-dessus les images.
 
 ## 0.10.0 — 27 décembre 2026
 

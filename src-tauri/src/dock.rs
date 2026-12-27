@@ -64,8 +64,8 @@ pub struct Item {
     count: usize,
     active: bool,
     pinned: bool,
-    /// A notification of this application was not seen yet.
-    badge: bool,
+    /// Notifications of this application not seen yet.
+    badge: usize,
     /// The line of the dock is just before this one.
     split: bool,
     /// Right-hand part: File Explorer, your folders and the Recycle Bin.
@@ -79,13 +79,13 @@ pub struct Item {
 impl Item {
     /// What stands on the right of the dock: always there, never counted.
     pub fn place(key: &str, name: String, kind: &'static str) -> Self {
-        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, badge: false, split: false, right: true, launch: key.into(), windows: vec![] }
+        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, badge: 0, split: false, right: true, launch: key.into(), windows: vec![] }
     }
 }
 
 impl From<&Pin> for Item {
     fn from(p: &Pin) -> Self {
-        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, badge: false, split: false, right: false, launch: p.launch.clone(), windows: vec![] }
+        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![] }
     }
 }
 
@@ -438,7 +438,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
             Some(i) => { i.count += 1; i.active |= w.hwnd == front; i.windows.push(w.hwnd) }
             None => {
                 let name = names.entry(key.clone()).or_insert_with(|| apps::name_of(&key)).clone();
-                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, badge: false, split: false, right: false, launch: key, windows: vec![w.hwnd] });
+                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd] });
             }
         }
     }
@@ -523,12 +523,12 @@ fn placed(mut list: Vec<Item>, order: &[String]) -> Vec<Item> {
     list
 }
 
-/// The dot of an application with a notification it has not shown yet. In front, it has: its dot goes,
+/// How many notifications an application has not shown yet, as Windows keeps them. In front, it has: its dot goes,
 /// even if Windows keeps the notification.
 fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], seen: &mut HashSet<u32>) {
     for i in list.iter_mut().filter(|i| i.kind == "app") {
         let mine = waiting.iter().filter(|n| notices::from_app(n, &i.key, &i.name));
-        if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = on && mine.into_iter().any(|n| !seen.contains(&n.id)) }
+        if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = if on { mine.filter(|n| !seen.contains(&n.id)).count() } else { 0 } }
     }
 }
 

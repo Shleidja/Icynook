@@ -47,7 +47,9 @@
   nav { cursor: default; }
   /* The icon in the hand: over the others, a little larger, its shadow further down. */
   nav button.dragged { z-index: 2; cursor: grabbing; } .face { transition: scale .15s; } .dragged .face, .dragged:active .face { scale: 1.12; filter: drop-shadow(0 8px 10px rgba(8,10,24,.45)); }
-  .badge::after, .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: #e0567a; }
+  /* The number of notifications, in the corner of the icon. */
+  .badge::after { content: attr(data-badge); position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: #c42b55; color: #fff; font: 600 11px/16px 'Segoe UI Variable Text', 'Segoe UI', sans-serif; text-align: center; }
+  .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: #e0567a; }
   .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,31,.6), 0 0 3px rgba(0,0,0,.5); }
   .active .dot { width: 14px; }
   .bottom .dot { bottom: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
@@ -172,9 +174,9 @@
       }
       b.times = times(it); b.classList.toggle('wide', b.times > 1);
       if (!old.has(it.key) || it.kind === 'music' || it.kind === 'search' || ELEMENT[it.kind]) draw(b.firstChild, it); // the cover changes with the track, the symbols with the computer
-      b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '') + (it.badge ? ', ' + t('new notification') : '');
+      b.ariaLabel = it.name + (it.count ? ', ' + (it.count > 1 ? t('{0} windows open', it.count) : t('open')) : '') + (it.badge ? ', ' + (it.badge > 1 ? t('{0} new notifications', it.badge) : t('new notification')) : '');
       if (it.count) settle(b);
-      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', it.split); b.classList.toggle('badge', it.badge); b.classList.toggle('update', it.kind === 'icy' && !!s.update && (!cfg.bar || cfg.icy === 'dock'));
+      b.lastChild.hidden = !it.count; b.classList.toggle('active', it.active); b.classList.toggle('many', it.count > 1); b.classList.toggle('split', it.split); b.classList.toggle('badge', it.badge > 0); b.dataset.badge = it.badge > 99 ? '99+' : it.badge; b.classList.toggle('update', it.kind === 'icy' && !!s.update && (!cfg.bar || cfg.icy === 'dock'));
       b.leaving = b.inert = false;
       return b;
     });

@@ -467,5 +467,6 @@ LOCALES.fr = {
   "No bar": "Aucune",
   "Notification dots": "Pastilles de notification",
   "new notification": "nouvelle notification",
+  "{0} new notifications": "{0} nouvelles notifications",
   "On the icon of an application with a notification. Windows must let Icynook read them: the clock asks the first time.": "Sur l’icône d’une application qui a une notification. Windows doit autoriser Icynook à les lire : l’horloge le demande la première fois."
 };

@@ -2,7 +2,7 @@
 
 ## 0.11.0 — 27 December 2026
 
-- **Notification dots in the dock**: an application with a notification gets a small dot on its icon, until you bring it to the front or clear the notification. Each dock can turn them off.
+- **Notification dots in the dock**: an application with a notification shows their number on its icon, until you bring it to the front or clear the notification. Each dock can turn them off.
 - **More on the keyboard**: arrows move inside the choices of the settings and between the applications of the start menu, and a screen reader hears the selected search result.
 
 ## 0.10.1 — 27 December 2026

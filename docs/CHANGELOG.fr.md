@@ -2,7 +2,7 @@
 
 ## 0.11.0 — 27 décembre 2026
 
-- **Des pastilles de notification dans le dock** : une application qui a une notification porte un petit point sur son icône, jusqu’à ce que tu l’ouvres ou effaces la notification. Chaque dock peut les couper.
+- **Des pastilles de notification dans le dock** : une application qui a une notification affiche leur nombre sur son icône, jusqu’à ce que tu l’ouvres ou effaces la notification. Chaque dock peut les couper.
 - **Plus de choses au clavier** : les flèches se déplacent dans les choix des réglages et entre les applications du menu Démarrer, et un lecteur d’écran entend le résultat de recherche sélectionné.
 
 ## 0.10.1 — 27 décembre 2026

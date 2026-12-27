@@ -10,6 +10,7 @@
 - **Le dessin est grand et proche du vrai dock**, et grandit avec la fenêtre.
 - **Le raccourci de la recherche** est maintenant dans Général, avec l’autre.
 - **Le dock se cache sous un éditeur de capture en plein écran** (ShareX), sur chaque écran couvert.
+- **Cacher le dock pour une appli** : clic droit sur son icône, puis « Cacher le dock quand elle est agrandie ». Tant qu’elle est agrandie au premier plan, le dock de cet écran s’en va et la fenêtre prend sa place. La touche Windows le rappelle.
 
 ## 0.11.1 — 27 décembre 2026
 

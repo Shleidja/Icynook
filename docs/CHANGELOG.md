@@ -10,6 +10,7 @@
 - **The drawing is large and close to the real dock**, and grows with the window.
 - **The search shortcut** is now under General, next to the other one.
 - **The dock hides under a full screen screenshot editor** (ShareX), on every screen it covers.
+- **Hide the dock for one application**: right-click its icon, then Hide the dock when maximized. While it is maximised in front, that screen's dock leaves and the window takes its place. The Windows key still brings the dock.
 
 ## 0.11.1 — 27 December 2026
 

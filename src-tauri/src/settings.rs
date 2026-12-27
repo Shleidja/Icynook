@@ -100,6 +100,8 @@ pub fn push(app: &AppHandle) {
         }).collect();
         let docks: Map<String, Value> = s.screens.iter().map(|x| {
             let (mut v, kept) = (json!(s.cfg.dock(&x.id)), s.cfg.apps(&x.id));
+            // Chosen on the icons of the dock only, and no part of a preset.
+            if let Some(o) = v.as_object_mut() { o.remove("hide_over"); }
             v["folders"] = json!(kept.folders);
             (v["explorer"], v["trash"]) = (kept.explorer.into(), kept.trash.into());
             // File Explorer has its own switch: a pin of it, as taken from the taskbar, is no second icon.

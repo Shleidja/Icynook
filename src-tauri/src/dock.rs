@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn, taskbar, overlay};
+use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, settings, shell, status::{self, Status}, warn, taskbar, overlay};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -66,7 +66,7 @@ pub struct Item {
     pub pinned: bool,
     /// The dock goes away while this application is maximised.
     hides: bool,
-    /// Notifications of this application not seen yet.
+    /// The number on its dot, when Windows gives it.
     badge: usize,
     /// Something not read, with or without a number.
     dot: bool,
@@ -131,8 +131,6 @@ pub struct State {
     /// Front-most window of each screen, by bar.
     front: HashMap<String, isize>,
     status: Status,
-    /// Notifications whose application was in front since they arrived: no more dot for them.
-    seen: HashSet<u32>,
     /// Settings window: screens whose dock is being set up, and applications it offers.
     pub edited: Vec<String>,
     pub known: Vec<Pin>,
@@ -537,23 +535,18 @@ fn placed(mut list: Vec<Item>, order: &[String]) -> Vec<Item> {
     list
 }
 
-/// How many notifications an application has not shown yet, as Windows keeps them. In front, it has: its dot goes,
-/// even if Windows keeps the notification. A badge of the taskbar stays as long as the application leaves it there.
-/// Open on another screen only, the dot is over there. Open nowhere, every dock that keeps it shows it.
-fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], marks: &[taskbar::Mark], seen: &mut HashSet<u32>) {
-    for i in list.iter_mut().filter(|i| i.kind == "app") {
-        let mine = waiting.iter().filter(|n| notices::from_app(n, &i.key, &i.name));
-        if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = if on { mine.filter(|n| !seen.contains(&n.id)).count() } else { 0 } }
-        let theirs: Vec<usize> = marks.iter().filter(|m| on && m.of(&i.key, &i.name)).map(|m| m.count).collect();
-        // A badge the application drew itself has a number Windows does not tell ("Unread messages" for Discord's
-        // "3"): the count of notifications would be wrong there.
-        let drawn = theirs.contains(&0);
-        i.badge = if drawn { 0 } else { theirs.iter().copied().fold(i.badge, usize::max) };
-        i.dot = i.badge > 0 || drawn;
-        if i.count == 0 && !i.elsewhere.is_empty() { (i.badge, i.dot) = (0, false) }
-        // Its own picture says it best. Only the windows of this screen count.
-        i.drawn = if on { overlay::number(&i.windows) } else { 0 };
-        i.dot |= i.drawn != 0;
+/// The dot of an icon is the one Windows would show on its taskbar button, on the screen where the application is
+/// open. From the application itself when it told us; otherwise from what the hidden taskbar says.
+fn badge(list: &mut [Item], on: bool, marks: &[taskbar::Mark]) {
+    for i in list.iter_mut().filter(|i| on && i.kind == "app" && i.count > 0) {
+        if let Some(drawn) = overlay::number(&i.windows) {
+            (i.drawn, i.dot) = (drawn, drawn != 0);
+            continue
+        }
+        let theirs: Vec<usize> = marks.iter().filter(|m| m.of(&i.key, &i.name)).map(|m| m.count).collect();
+        // A badge the application drew itself has a number Windows does not tell ("Unread messages").
+        i.badge = if theirs.contains(&0) { 0 } else { theirs.iter().copied().max().unwrap_or(0) };
+        i.dot = !theirs.is_empty();
     }
 }
 
@@ -620,7 +613,7 @@ pub fn refresh(app: &AppHandle) {
         let on = shell::is_active();
         for sc in &s.screens {
             let mut list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
-            badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.waiting, &s.status.marks, &mut s.seen);
+            badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.marks);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); c.remove("arrangement"); c.remove("hide_over"); }
             let mut filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));
@@ -1091,13 +1084,13 @@ pub fn check_rules() {
     let marks = |help| [help, "2 notifications"].into_iter().filter_map(|h| taskbar::Mark::new("chat", "Chat", h)).collect::<Vec<_>>();
     let dot = |wins: &[apps::Win], help| {
         let mut list = items(&cfg, &screen, wins, 0, None, &mut HashMap::new(), |_| vec![]);
-        badge(&mut list, true, &[], &marks(help), &mut HashSet::new());
+        badge(&mut list, true, &marks(help));
         list.into_iter().find(|i| i.key == exe).map(|i| (i.dot, i.badge))
     };
     assert_eq!(dot(&[win(8, "1")], "Unread messages"), Some((true, 0)));
     assert_eq!(dot(&[win(8, "1")], "0 notifications"), Some((true, 2)));
     assert_eq!(dot(&[win(7, "2")], "Unread messages"), Some((false, 0)));
-    assert_eq!(dot(&[], "Unread messages"), Some((true, 0)));
+    assert_eq!(dot(&[], "Unread messages"), Some((false, 0)));
     // A dock at the bottom keeps its room only while the work area stops above it.
     let band = (0, 996, 1920, 1080);
     assert!(room_kept(ABE_BOTTOM, band, (0, 0, 1920, 996)));

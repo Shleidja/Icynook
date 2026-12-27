@@ -38,6 +38,12 @@ pub fn is_active() -> bool {
 }
 
 /// %APPDATA%\Icynook, created if needed.
+/// Runs `f` if Icynook stands in for the taskbar. Never waits: the thread of our taskbar must keep answering
+/// while the mode changes.
+pub fn while_active(f: impl FnOnce()) {
+    if let Ok(on) = ACTIVE.try_lock() { if *on { f() } }
+}
+
 pub fn data_dir() -> io::Result<PathBuf> {
     let base = std::env::var_os("APPDATA").ok_or_else(|| io::Error::other("APPDATA not found"))?;
     let dir = PathBuf::from(base).join("Icynook");
@@ -231,6 +237,7 @@ pub fn restore() -> io::Result<()> {
 
 /// Called with the ACTIVE lock held, so as not to cross an activation.
 fn put_back() -> io::Result<()> {
+    crate::overlay::give_back();
     for h in taskbars() { if !visible(h) { unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) }; } }
     let path = snapshot_path()?;
     if !path.exists() { return Ok(()) }
@@ -400,7 +407,6 @@ pub fn check_rules() {
     crate::update::check_rules();
     crate::adopt::check_rules();
     crate::apps::check_rules();
-    crate::notices::check_rules();
     crate::taskbar::check_rules();
     crate::overlay::check_rules();
     crate::apps::check_copies().expect("the copies of the shortcuts");

@@ -701,7 +701,7 @@
         when(hides, choice(t('When it comes back'), '', [[true, t('Over the window')], [false, t('The window makes room')]], () => dock().overlay, (overlay) => setDock({ overlay })), why),
         fold('more', t('More options'), t('Window previews, notification dots'),
           when(() => !dock().auto_hide && s.look.material !== 'clear', toggle(t('Glass up to a maximised window'), t('When a window fills the screen, the glass goes from edge to edge: no strip of wallpaper around the dock'), () => dock().flush, (flush) => setDock({ flush })), t('Not with a dock that hides, nor with the transparent background')),
-          toggle(t('Notification dots'), t('On the icon of an application with a notification. Windows must let Icynook read them: the clock asks the first time.'), () => dock().badges, (badges) => setDock({ badges })),
+          toggle(t('Notification dots'), t('The badge Windows would show on the taskbar button of the application.'), () => dock().badges, (badges) => setDock({ badges })),
           choice(t('Window previews'), t('When hovering an icon'), [['always', t('Always')], ['several', t('Several windows')], ['never', t('Never')]], () => dock().previews, (previews) => setDock({ previews })),
           ...(s.screens.length > 1 ? [choice(t('Open applications'), t('The ones each dock shows'), [[false, t('On its screen')], [true, t('All')]], () => s.all_windows, (all_windows) => set({ all_windows }))] : []))];
     }],

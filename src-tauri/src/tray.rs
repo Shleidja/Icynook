@@ -64,7 +64,7 @@ unsafe extern "system" fn on_message(h: HWND, msg: u32, w: usize, l: isize) -> i
                 }
                 shell::main_bar().map_or(0, |real| SendMessageW(real, msg, w, l))
             }
-            WM_TIMER => { cover(h); 0 }
+            WM_TIMER => { cover(h); overlay::hold(); 0 }
             WM_COMMAND | WM_USER.. => { if let Some(real) = shell::main_bar() { PostMessageW(real, msg, w, l); } 0 }
             _ => DefWindowProcW(h, msg, w, l),
         }

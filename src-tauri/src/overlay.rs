@@ -1,9 +1,9 @@
 //! The badges applications draw on their taskbar button, such as Discord's number. Applications send them to the
-//! window that the first taskbar names; ours names a relay, which keeps the picture and hands everything over to
-//! Explorer unchanged. The way RetroBar and Cairo do it (ManagedShell). An application that was already running
-//! keeps the address it had, until it restarts.
+//! window that Explorer's taskbar names in `TaskbandHWND`: we name ours there, keep the pictures and hand every
+//! message over to Explorer. The idea of RetroBar and Cairo (ManagedShell). An application that was already
+//! running keeps the address it had, until it restarts. The address is given back whenever Windows is restored.
 use crate::shell;
-use std::{collections::HashMap, ffi::c_void, mem, ptr, sync::Mutex};
+use std::{collections::HashMap, ffi::c_void, mem, ptr, sync::{atomic::{AtomicIsize, Ordering}, Mutex}};
 use windows_sys::Win32::{
     Foundation::HWND,
     Graphics::Gdi::{CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, SelectObject, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS},
@@ -18,33 +18,38 @@ const SIDE: usize = 32;
 const SET_OVERLAY: u32 = WM_USER + 79;
 
 #[derive(Default)]
-struct Pictures { last: u32, of: HashMap<isize, (u32, Vec<u8>)> }
+struct Pictures { last: u32, of: HashMap<isize, (u32, Option<Vec<u8>>)> }
 
 impl Pictures {
+    /// `None`: the window took its badge off, which we keep in mind too.
     fn keep(&mut self, window: isize, picture: Option<Vec<u8>>) {
-        match picture {
-            // The same picture again keeps its number: the page has it already.
-            Some(p) if self.of.get(&window).is_none_or(|(_, had)| *had != p) => { self.last += 1; self.of.insert(window, (self.last, p)); }
-            Some(_) => {}
-            None => { self.of.remove(&window); }
-        }
+        // The same picture again keeps its number: the page has it already.
+        if self.of.get(&window).is_some_and(|(_, had)| *had == picture) { return }
+        self.last += 1;
+        self.of.insert(window, (self.last, picture));
     }
 
-    fn latest(&self, windows: &[isize]) -> Option<&(u32, Vec<u8>)> {
-        windows.iter().filter_map(|w| self.of.get(w)).max_by_key(|p| p.0)
+    fn latest(&self, windows: &[isize]) -> Option<(u32, &Vec<u8>)> {
+        windows.iter().filter_map(|w| self.of.get(w)).filter_map(|(n, p)| Some((*n, p.as_ref()?))).max_by_key(|p| p.0)
+    }
+
+    fn number(&self, windows: &[isize]) -> Option<u32> {
+        windows.iter().any(|w| self.of.contains_key(w)).then(|| self.latest(windows).map_or(0, |b| b.0))
     }
 }
 
 static PICTURES: Mutex<Option<Pictures>> = Mutex::new(None);
+static RELAY: AtomicIsize = AtomicIsize::new(0);
 
 fn pictures<T>(f: impl FnOnce(&mut Pictures) -> T) -> T {
     f(PICTURES.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default))
 }
 
-/// The number of the badge last drawn on one of these windows, 0 without one.
-pub fn number(windows: &[isize]) -> u32 { pictures(|p| p.latest(windows).map_or(0, |b| b.0)) }
+/// What these windows told us: the number of the badge last drawn on one, 0 once taken off. Nothing if none of
+/// them ever spoke to us: it was already running, and only the taskbar knows.
+pub fn number(windows: &[isize]) -> Option<u32> { pictures(|p| p.number(windows)) }
 
-/// Its picture, RGBA, 32 × 32.
+/// The picture of its badge, RGBA, 32 × 32.
 pub fn picture(windows: &[isize]) -> Option<Vec<u8>> { pictures(|p| p.latest(windows).map(|b| b.1.clone())) }
 
 /// An icon as RGBA. The application destroys it as soon as the call returns.
@@ -81,27 +86,61 @@ fn rgba(bgra: &[u8]) -> Vec<u8> {
 
 unsafe extern "system" fn on_message(h: HWND, msg: u32, w: usize, l: isize) -> isize {
     unsafe {
-        if msg < WM_USER { return DefWindowProcW(h, msg, w, l) }
+        if !(WM_USER..0x8000).contains(&msg) { return DefWindowProcW(h, msg, w, l) }
         if msg == SET_OVERLAY {
             let picture = if l == 0 { None } else { read(l as HICON) };
             pictures(|p| { p.of.retain(|&window, _| IsWindow(window as HWND) != 0); p.keep(w as isize, picture) });
         }
         // Explorer as it is now: it may have restarted.
-        let real = shell::main_bar().map_or(ptr::null_mut(), |bar| GetPropW(bar, shell::wide("TaskbandHWND").as_ptr()) as HWND);
-        if real.is_null() { 0 } else { SendMessageW(real, msg, w, l) }
+        explorer().map_or(0, |(_, list)| SendMessageW(list, msg, w, l))
     }
 }
 
-/// Makes `tray`, our window passing for the taskbar, name the relay. On the thread that runs its messages.
-/// Once we quit, the relay is gone and applications ask the taskbar of Windows again.
+/// The main taskbar of Explorer, and the window in it that these messages are for.
+fn explorer() -> Option<(HWND, HWND)> {
+    unsafe extern "system" fn each(h: HWND, found: isize) -> i32 {
+        let mut name = [0u16; 64];
+        let n = unsafe { GetClassNameW(h, name.as_mut_ptr(), name.len() as i32) };
+        if String::from_utf16_lossy(&name[..n.max(0) as usize]) != "MSTaskSwWClass" { return 1 }
+        unsafe { *(found as *mut HWND) = h };
+        0
+    }
+    let bar = shell::main_bar()?;
+    let mut list: HWND = ptr::null_mut();
+    unsafe { EnumChildWindows(bar, Some(each), &mut list as *mut _ as isize) };
+    (!list.is_null()).then_some((bar, list))
+}
+
+fn name(window: HWND, address: HWND) {
+    let property = shell::wide("TaskbandHWND");
+    unsafe { if GetPropW(window, property.as_ptr()) != address { SetPropW(window, property.as_ptr(), address); } }
+}
+
+/// Creates the relay, on the thread that runs the messages of `tray`, our window passing for the taskbar.
 pub fn relay(tray: HWND) {
     unsafe {
         let class = shell::wide("IcynookTaskband");
         let own = GetModuleHandleW(ptr::null());
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(on_message), hInstance: own, lpszClassName: class.as_ptr(), ..mem::zeroed() });
-        let h = CreateWindowExW(0, class.as_ptr(), ptr::null(), 0, 0, 0, 0, 0, HWND_MESSAGE, ptr::null_mut(), own, ptr::null::<c_void>());
-        if !h.is_null() { SetPropW(tray, shell::wide("TaskbandHWND").as_ptr(), h); }
+        // An ordinary window, never shown.
+        let h = CreateWindowExW(WS_EX_TOOLWINDOW, class.as_ptr(), ptr::null(), WS_POPUP, 0, 0, 0, 0, ptr::null_mut(), ptr::null_mut(), own, ptr::null::<c_void>());
+        if h.is_null() { return }
+        RELAY.store(h as isize, Ordering::Relaxed);
+        name(tray, h);
     }
+    hold();
+}
+
+/// Names the relay on Explorer's taskbar, again after it restarted. Only while we stand in for it.
+pub fn hold() {
+    let relay = RELAY.load(Ordering::Relaxed) as HWND;
+    if relay.is_null() { return }
+    shell::while_active(|| if let Some((bar, _)) = explorer() { name(bar, relay) });
+}
+
+/// Gives Explorer its own address back. Harmless if we never took it.
+pub fn give_back() {
+    if let Some((bar, list)) = explorer() { name(bar, list) }
 }
 
 pub fn check_rules() {
@@ -109,10 +148,11 @@ pub fn check_rules() {
     p.keep(1, Some(vec![1]));
     p.keep(2, Some(vec![2]));
     p.keep(1, Some(vec![1]));
-    assert_eq!(p.latest(&[1, 2]).map(|b| b.0), Some(2));
+    assert_eq!(p.number(&[1, 2]), Some(2));
     p.keep(2, None);
-    assert_eq!(p.latest(&[1, 2]).map(|b| b.0), Some(1));
-    assert!(p.latest(&[3]).is_none());
+    assert_eq!(p.number(&[1, 2]), Some(1));
+    // Taken off is not the same as never heard of.
+    assert_eq!((p.number(&[2]), p.number(&[3])), (Some(0), None));
     assert_eq!(rgba(&[10, 20, 30, 255, 0, 0, 0, 0]), [30, 20, 10, 255, 0, 0, 0, 0]);
     assert_eq!(rgba(&[10, 20, 30, 0]), [30, 20, 10, 255]);
 }

@@ -23,33 +23,9 @@ fn all(l: &UserNotificationListener) -> Result<Vec<UserNotification>> {
     Ok(l.GetNotificationsAsync(NotificationKinds::Toast)?.join()?.into_iter().collect())
 }
 
-/// A notification still in Windows: enough to put a dot on the icon of its application.
-#[derive(Clone, Default, PartialEq)]
-pub struct Waiting { pub id: u32, pub key: String, pub name: String }
-
-/// Those waiting, for the dots of the bar and the dock. COM must be ready on this thread.
-pub fn waiting() -> Vec<Waiting> {
-    let list = listener().ok().flatten().and_then(|l| all(&l).ok()).unwrap_or_default();
-    list.iter().map(|n| {
-        let from = n.AppInfo().ok();
-        let key = from.as_ref().and_then(|a| a.AppUserModelId().ok()).map(|id| format!("shell:AppsFolder\\{id}")).unwrap_or_default();
-        let name = from.and_then(|a| a.DisplayInfo().ok()?.DisplayName().ok()).map(|n| n.to_string()).unwrap_or_default();
-        Waiting { id: n.Id().unwrap_or_default(), key, name }
-    }).collect()
-}
-
-/// Is this notification from the application of this icon? Store applications share their identifier with it;
-/// the others, such as Discord, only their name.
-pub fn from_app(n: &Waiting, key: &str, name: &str) -> bool {
-    n.key.eq_ignore_ascii_case(key) || !n.name.is_empty() && n.name.eq_ignore_ascii_case(name)
-}
-
-pub fn check_rules() {
-    let n = Waiting { id: 1, key: r"shell:AppsFolder\com.squirrel.Discord.Discord".into(), name: "Discord".into() };
-    assert!(from_app(&n, r"C:\U\a\Discord\Update.exe", "discord"));
-    assert!(from_app(&n, r"shell:appsfolder\com.squirrel.discord.discord", "Other"));
-    assert!(!from_app(&n, r"C:\P\mail.exe", "Mail"));
-    assert!(!from_app(&Waiting::default(), r"C:\P\a.exe", ""));
+/// How many are waiting, for the dot of the date. COM must be ready on this thread.
+pub fn count() -> usize {
+    listener().ok().flatten().and_then(|l| all(&l).ok()).map_or(0, |list| list.len())
 }
 
 fn read(n: &UserNotification) -> Result<Notice> {

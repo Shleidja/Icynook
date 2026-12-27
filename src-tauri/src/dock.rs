@@ -692,7 +692,8 @@ pub fn find(app: &AppHandle, label: &str, key: &str) -> Result<Item, String> {
 pub async fn icon(app: AppHandle, win: WebviewWindow, key: String) -> Result<Response, String> {
     // The page can only ask for the icon of an item of its own dock.
     let i = find(&app, win.label(), &key)?;
-    apps::icon(&i.launch).map(Response::new).map_err(|e| e.to_string())
+    // An application kept by its program has its path as key.
+    apps::icon(&i.launch, if i.kind == "app" { &i.key } else { &i.launch }).map(Response::new)
 }
 
 /// A click in the dock or in its menu.

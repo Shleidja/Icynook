@@ -1,6 +1,6 @@
 //! Applications: open windows, icons, launching.
 use crate::{config::Pin, settings, shell};
-use std::{collections::HashMap, ffi::c_void, fs, io, mem, path::{Path, PathBuf}};
+use std::{collections::{hash_map::DefaultHasher, HashMap}, ffi::c_void, fs, hash::{Hash, Hasher}, io, mem, path::{Path, PathBuf}, sync::OnceLock};
 use windows::{
     core::{Interface, BOOL, HSTRING, PCWSTR, PWSTR},
     Win32::{
@@ -400,6 +400,10 @@ pub fn merged(windows: Vec<Pin>, mut mine: Vec<Pin>) -> Vec<Pin> {
 }
 
 pub fn check_rules() {
+    let draw = |s: &str| match s { "gone" => None, "page" => Some(vec![0]), _ => Some(vec![1]) };
+    let page: &[u8] = &[0];
+    assert_eq!(first_drawn(&["page", "a.exe"], Some(page), draw), Some(vec![1]), "a blank shortcut takes the icon of its program");
+    assert_eq!(first_drawn(&["gone", "page"], Some(page), draw), None, "neither: the last good one");
     let (left, right) = ((0, 0, 1920, 1080), (1920, 0, 1920, 1080));
     assert!(covers_screen((0, 0, 3840, 1080), left) && covers_screen((0, 0, 3840, 1080), right), "one window over two screens");
     assert!(covers_screen((0, 0, 1920, 1080), left) && !covers_screen((0, 0, 1920, 1080), right), "one screen only");
@@ -561,8 +565,47 @@ pub fn close(h: isize) { let _ = unsafe { PostMessageW(Some(hwnd(h)), WM_SYSCOMM
 
 pub const ICON: i32 = 128;
 
+/// The icon of `target`, or of the program it starts. When Windows can give neither, the last one it gave.
+/// An error when there never was one: the page shows a letter and asks again.
+pub fn icon(target: &str, exe: &str) -> Result<Vec<u8>, String> {
+    let blank = blank_page();
+    let kept = shell::data_dir().ok().map(|d| d.join("icons"));
+    let kept = kept.and_then(|d| fs::create_dir_all(&d).ok().map(|_| d.join(format!("{:016x}.rgba", hash(&(target, exe))))));
+    let old = || kept.as_ref().and_then(|p| fs::read(p).ok()).filter(|b| b.len() == (ICON * ICON * 4) as usize);
+    let sources = if target.eq_ignore_ascii_case(exe) { vec![target] } else { vec![target, exe] };
+    match first_drawn(&sources, blank, |s| draw_icon(s).ok()) {
+        Some(new) => {
+            if let Some(p) = &kept { if old().as_ref() != Some(&new) { let _ = shell::write_atomic(p, &new); } }
+            Ok(new)
+        }
+        None => old().ok_or_else(|| "no icon yet".into()),
+    }
+}
+
+/// The first of these that Windows really draws: not an error, and not its blank page.
+fn first_drawn(sources: &[&str], blank: Option<&[u8]>, draw: impl Fn(&str) -> Option<Vec<u8>>) -> Option<Vec<u8>> {
+    sources.iter().filter_map(|s| draw(s)).find(|i| blank != Some(i.as_slice()))
+}
+
+fn hash(v: &impl Hash) -> u64 {
+    let mut h = DefaultHasher::new();
+    v.hash(&mut h);
+    h.finish()
+}
+
+/// The white page Windows answers with, without an error, when it cannot read an icon:
+/// what it draws for a file of a type it does not know.
+fn blank_page() -> Option<&'static [u8]> {
+    static PAGE: OnceLock<Vec<u8>> = OnceLock::new();
+    if PAGE.get().is_none() {
+        let file = std::env::temp_dir().join("blank.icynook-blank");
+        if fs::write(&file, []).is_ok() { if let Ok(i) = draw_icon(&file.to_string_lossy()) { let _ = PAGE.set(i); } }
+    }
+    PAGE.get().map(Vec::as_slice)
+}
+
 /// The icon as Windows draws it, in RGBA, `ICON` × `ICON`.
-pub fn icon(target: &str) -> windows::core::Result<Vec<u8>> {
+fn draw_icon(target: &str) -> windows::core::Result<Vec<u8>> {
     com();
     unsafe {
         let source = item(target)?.cast::<IShellItemImageFactory>()?;

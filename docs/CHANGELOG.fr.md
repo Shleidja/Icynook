@@ -3,6 +3,7 @@
 ## 0.13.1 — 27 décembre 2026
 
 - **La pastille de Discord** : le badge qu’une appli pose sur son bouton de la barre des tâches Windows se voit maintenant sur son icône du dock, sur l’écran où l’appli est ouverte. C’est un simple point quand Windows ne donne pas le nombre.
+- **Fini la page blanche à la place d’une icône** : quand Windows n’arrive pas encore à la lire, le dock prend celle du programme ou la dernière bonne, et redemande.
 
 ## 0.13.0 — 27 décembre 2026
 

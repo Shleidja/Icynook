@@ -134,8 +134,12 @@
       const { image, full } = await images.get(it.key), v = el('canvas', { width: ICON, height: ICON });
       v.getContext('2d').drawImage(image, 0, 0);
       face.classList.toggle('tile', !full); face.replaceChildren(v);
+      clearTimeout(face.again); face.wait = 0;
     } catch {
       images.delete(it.key);
+      // Not ready yet (sign-in, the program being updated): ask again, less and less often.
+      clearTimeout(face.again); face.wait = Math.min(60000, (face.wait || 1000) * 2);
+      face.again = setTimeout(() => face.isConnected && draw(face, it), face.wait);
       if (face.firstChild) return;
       face.classList.add('tile'); face.replaceChildren(el('b', { textContent: it.name.slice(0, 1).toUpperCase() }));
     }

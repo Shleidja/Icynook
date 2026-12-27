@@ -5,16 +5,18 @@
 <link rel="stylesheet" href="common.css">
 <style>
   body { display: flex; padding: 8px; box-sizing: border-box; --s: 52px; --p: 8px; --g: 8px; }
+  .flat nav { box-shadow: none !important; }
   .outlined:not(.one) nav { outline: 3px solid var(--mark); }
   nav { display: flex; gap: var(--g); padding: var(--p); box-sizing: border-box; border-radius: var(--r); box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim); }
   .clear nav, .one nav { box-shadow: none; }
-  .bottom { justify-content: center; align-items: flex-end; } .bottom nav { height: calc(var(--s) + 2 * var(--p)); align-items: flex-end; }
-  .left { justify-content: flex-start; align-items: center; } .left nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-start; }
-  .right { justify-content: flex-end; align-items: center; } .right nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-end; }
+  /* --at: where the dock is along its edge. */
+  .bottom, .top { justify-content: var(--at); align-items: flex-end; } .top { align-items: flex-start; } :is(.bottom, .top) nav { height: calc(var(--s) + 2 * var(--p)); align-items: flex-end; } .top nav { align-items: flex-start; }
+  .left { justify-content: flex-start; align-items: var(--at); } .left nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-start; }
+  .right { justify-content: flex-end; align-items: var(--at); } .right nav { width: calc(var(--s) + 2 * var(--p)); flex-direction: column; align-items: flex-end; }
   nav button { flex: none; position: relative; width: var(--s); height: var(--s); border-radius: var(--shape, 24%); color: #fff; }
-  .bottom .split { margin-left: 16px; } .left .split, .right .split { margin-top: 16px; }
+  :is(.bottom, .top) .split { margin-left: 16px; } .left .split, .right .split { margin-top: 16px; }
   .split::before { content: ""; position: absolute; background: rgba(255,255,255,.55); box-shadow: 0 0 0 .5px rgba(20,22,31,.35), 0 0 2px rgba(0,0,0,.35); }
-  .bottom .split::before { width: 1px; height: calc(var(--s) * .7); bottom: calc(var(--s) * .15); left: calc(-8px - var(--g) / 2); }
+  :is(.bottom, .top) .split::before { width: 1px; height: calc(var(--s) * .7); bottom: calc(var(--s) * .15); left: calc(-8px - var(--g) / 2); } .top .split::before { bottom: auto; top: calc(var(--s) * .15); }
   .left .split::before, .right .split::before { height: 1px; width: calc(var(--s) * .7); top: calc(-8px - var(--g) / 2); left: 15%; }
   .face { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; box-shadow: 0 2px 6px rgba(8,10,24,.3); }
   .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -30,11 +32,12 @@
   button:active .face { filter: brightness(.75); }
   /* While its application opens. */
   .opening .face { animation: hop .7s cubic-bezier(.3,0,.7,1) infinite; } @keyframes hop { 45% { translate: var(--hop, 0 -22%); } 85%, 100% { translate: 0 0; } }
-  .left { --hop: 22% 0; } .right { --hop: -22% 0; }
+  .top { --hop: 0 22%; } .left { --hop: 22% 0; } .right { --hop: -22% 0; }
   .update::after { content: ""; position: absolute; top: 4%; right: 4%; width: 9px; height: 9px; border-radius: 50%; background: #e0567a; }
   .dot { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(20,22,31,.6), 0 0 3px rgba(0,0,0,.5); }
   .active .dot { width: 14px; }
   .bottom .dot { bottom: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
+  .top .dot { top: calc(max(var(--p), 5px) / -2 - 2px); left: 50%; translate: -50%; }
   .left .dot { left: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; } .right .dot { right: calc(max(var(--p), 5px) / -2 - 2px); top: 50%; translate: 0 -50%; }
   .left .active .dot, .right .active .dot { width: 4px; height: 14px; }
   .tip, menu { position: fixed; background: var(--panel); box-shadow: 0 6px 20px rgba(8,10,24,.4); }
@@ -67,8 +70,9 @@
   let mouse = null, spot = 0, open = 0, away = 0, busy = false, last = '', hovered = null; // open: magnification, away: hiding, both 0 to 1
   let near = false, hideNow = true, timer = 0, told = null, seen = '', stay = 0; // stay: shown until then, after a change of settings
   // The groups of the bar beside the dock: their widths, and whether one of their menus is open.
-  let aside = { left: 0, right: 0, band: 0, hold: false }, full = 0;
-  const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right || m.band !== aside.band; aside = m; if (!dock) return; if (moved) measure(true); wake(); });
+  let aside = { left: 0, right: 0, band: 0, strip: 0, low: false, flat: 0, hold: false }, full = 0;
+  let total = 0, flat = 0; // length of the icons at rest; how far the glass reached the edges of the screen, 0 to 1
+  const tell = partner((m) => { const moved = m.left !== aside.left || m.right !== aside.right || m.band !== aside.band || m.low !== aside.low; aside = m; if (!dock) return; if (moved) measure(true); wake(); });
 
   async function draw(face, it) {
     if (it.kind === 'icy') { const svg = icyNow(dock.look.icy); if (face.svg !== svg) face.innerHTML = face.svg = svg; face.classList.add('bare'); return; }
@@ -97,11 +101,12 @@
   /** Called by the application on every change. Existing buttons are kept: no flicker. */
   window.setState = (s) => {
     if (drag?.moved) return; // asked again when the icon is dropped
-    const cfg = s.cfg, vertical = cfg.position !== 'bottom';
+    const cfg = s.cfg;
     dock = s; applyLook(s.look);
     // Being set up, a hidden dock comes back for a moment to show each change.
     const sign = JSON.stringify([cfg, s.look]); if (s.outlined && seen && sign !== seen) { stay = performance.now() + 2000; setTimeout(() => wake(), 2050); } seen = sign;
-    document.body.className = `${cfg.position} ${cfg.tile}-tile ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''}`;
+    document.body.className = `${cfg.position} ${cfg.tile}-tile ${s.outlined ? 'outlined' : ''} ${one() ? 'one' : ''} ${flat || aside.flat ? 'flat' : ''}`;
+    document.body.style.setProperty('--at', { start: 'flex-start', center: 'center', end: 'flex-end' }[cfg.align]);
     const old = new Map([...nav.children].map((b) => [b.dataset.key, b])), first = s.items.findIndex((i) => i.right);
     const buttons = s.items.map((it, n) => {
       let b = old.get(it.key);
@@ -129,21 +134,42 @@
     measure(); wake(); if (peek) readViews();
   };
   /** One pane of glass for the dock and the groups beside it: the bar draws it. */
-  const one = () => { const c = dock.cfg; return c.bar && c.dock && c.edge === 'one' && c.position === 'bottom'; };
+  const one = () => together() && dock.cfg.edge === 'one';
+  const upright = () => ['left', 'right'].includes(dock.cfg.position);
+  /** The bar has its groups on both sides of the dock. */
+  const together = () => { const c = dock.cfg; return c.bar && c.dock && c.edge !== 'top' && !upright(); };
+  /** A window fills the screen: the glass then goes from edge to edge, and touches it. */
+  const filled = () => dock.filled && dock.cfg.flush && !dock.cfg.auto_hide && dock.look.material !== 'clear';
+  /** The middle of the icons at rest, along the edge of the screen. */
+  function rest() {
+    const { align, padding } = dock.cfg, v = upright(), long = v ? innerHeight : innerWidth, [before, after] = v ? [aside.low ? 0 : aside.band, aside.low ? aside.band : 0] : [aside.left, aside.right], half = padding + total / 2;
+    return align === 'start' ? EDGE + before + half : align === 'end' ? long - EDGE - after - half : v ? long / 2 : (long + before - after) / 2;
+  }
+  /** The place among the icons at rest that is under the mouse. In the middle, the dock grows on both sides alike.
+   *  Against an end it only grows away from it: look for the place that lands under the mouse. */
+  function under(v) {
+    const { align, zoom } = dock.cfg, at = v - rest();
+    if (align === 'center' || zoom === 100 || !open) return at;
+    const all = [...centres.values()], grown = (d) => { d = Math.abs(d); return d < influence ? size * (zoom / 100 - 1) * (Math.cos(Math.PI * d / influence) + 1) / 2 * open : 0; };
+    const lands = (p) => p + all.reduce((sum, c) => { const part = Math.max(0, Math.min(1, (p - c) / size + .5)); return sum + grown(p - c) * (align === 'start' ? part : part - 1); }, 0);
+    let [low, high] = [-total / 2 - influence, total / 2 + influence];
+    for (let i = 0; i < 20; i++) { const middle = (low + high) / 2; if (lands(middle) < at) low = middle; else high = middle; }
+    return low;
+  }
 
   /** `onlyBar`: only the bar changed. Its own size follows ours, so one pixel more would go back and forth for ever. */
   function measure(onlyBar) {
-    const s = dock, cfg = s.cfg, vertical = cfg.position !== 'bottom', first = s.items.findIndex((i) => i.right);
-    nav.style.margin = vertical ? '' : `0 ${aside.right}px 0 ${aside.left}px`; // the whole is centred, not the dock alone
+    const s = dock, cfg = s.cfg, vertical = upright(), first = s.items.findIndex((i) => i.right), middle = cfg.align === 'center';
+    nav.style.margin = vertical ? middle ? '' : `${aside.low ? 0 : aside.band}px 0 ${aside.low ? aside.band : 0}px` : `0 ${aside.right}px 0 ${aside.left}px`; // the whole is centred, not the dock alone
     // Too many icons for the screen: they all shrink rather than stick out.
     const n = s.items.length, split = first > 0 ? SPLIT : 0, spread = Math.max(1, cfg.neighbours + .5);
-    const room = (vertical ? innerHeight - 2 * aside.band : innerWidth - aside.left - aside.right) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
+    const room = (vertical ? innerHeight - (middle ? 2 : 1) * aside.band : innerWidth - aside.left - aside.right) - 2 * EDGE - 2 * cfg.padding - split - (n - 1) * cfg.gap;
     full = Math.ceil(cfg.size * (n + spread * (cfg.zoom / 100 - 1)) + 2 * EDGE + 2 * cfg.padding + split + (n - 1) * cfg.gap);
     const fits = Math.min(cfg.size, Math.floor(room / (n + spread * (cfg.zoom / 100 - 1))));
     if (!onlyBar || fits !== size + 1) size = fits;
     step = size + cfg.gap; influence = spread * step;
     for (const [k, v] of [['--s', size + 'px'], ['--p', cfg.padding + 'px'], ['--g', cfg.gap + 'px'], ['--r', Math.min(cfg.radius, size / 2 + cfg.padding) + 'px'], ['--shape', { soft: '24%', round: '50%', square: '10%' }[cfg.shape]]]) document.body.style.setProperty(k, v);
-    const total = n * step - cfg.gap + split;
+    total = n * step - cfg.gap + split;
     centres = new Map(s.items.map((it, i) => [it.key, i * step + size / 2 + (first > 0 && i >= first ? SPLIT : 0) - total / 2]));
     if (hovered && (!hovered.isConnected || hovered.leaving)) hovered = null;
     render();
@@ -151,12 +177,12 @@
 
   // An icon follows the mouse among its own kind: applications together, folders together.
   let drag = null, dropped = false;
-  const along = (e) => dock.cfg.position === 'bottom' ? e.clientX : e.clientY;
+  const along = (e) => upright() ? e.clientY : e.clientX;
   addEventListener('pointermove', (e) => {
     if (!drag || !drag.moved && Math.abs(along(e) - drag.from) < 8) return;
     drag.moved = true; drag.b.style.opacity = .6; hideViews();
     const others = [...nav.children].filter((b) => { const it = item(b); return b !== drag.b && !b.leaving && it?.kind === drag.kind && it.pinned && !(it.kind === 'app' && it.right); });
-    const middle = (b) => { const r = b.getBoundingClientRect(); return dock.cfg.position === 'bottom' ? r.left + r.width / 2 : r.top + r.height / 2; };
+    const middle = (b) => { const r = b.getBoundingClientRect(); return upright() ? r.top + r.height / 2 : r.left + r.width / 2; };
     const next = others.find((b) => middle(b) > along(e));
     if (next) { if (drag.b.nextSibling !== next) nav.insertBefore(drag.b, next); } else if (others.length && others.at(-1).nextSibling !== drag.b) others.at(-1).after(drag.b);
   });
@@ -174,11 +200,11 @@
   const settle = (b) => { clearTimeout(b.hopping); b.classList.remove('opening'); };
   const item = (b) => dock.items.find((i) => i.key === b.dataset.key);
 
-  /** Puts an element above the icon, or beside it when the dock is vertical, without leaving the screen. */
+  /** Puts an element above the icon, below it when the dock is at the top, or beside it when the dock is vertical, without leaving the screen. */
   function attach(node, b, gap) {
     const r = b.getBoundingClientRect(), w = node.offsetWidth, h = node.offsetHeight, clamp = (v, max) => Math.max(EDGE, Math.min(v, max - EDGE)), p = dock.cfg.position;
     node.style.left = (p === 'left' ? r.right + gap : p === 'right' ? r.left - gap - w : clamp(r.left + r.width / 2 - w / 2, innerWidth - w)) + 'px';
-    node.style.top = (p === 'bottom' ? r.top - gap - h : clamp(r.top + r.height / 2 - h / 2, innerHeight - h)) + 'px';
+    node.style.top = (p === 'bottom' ? r.top - gap - h : p === 'top' ? r.bottom + gap : clamp(r.top + r.height / 2 - h / 2, innerHeight - h)) + 'px';
   }
   function showTip() {
     tip.hidden = !hovered || !menu.hidden || mouse === null || !!peek;
@@ -190,12 +216,12 @@
     const shut = it.count ? [['close', it.count > 1 ? t('Close the {0} windows', it.count) : t('Close')]] : [];
     const choices = {
       icy: () => [...(dock.update ? [['updates', t('Install Icynook {0}', dock.update)]] : []), ['settings', t('Icynook settings')], ['start', t('Start menu')], ['search', t('Search')], ['tray', t('Show notification icons')], ['windows', t('Back to Windows')], ['quit', t('Quit Icynook')]],
-      app: () => [...(it.right ? [] : [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')]]), ['new', it.count ? t('New window') : t('Open')],
+      app: () => [it.pinned ? ['unpin', t('Remove from the dock')] : ['pin', t('Keep in the dock')], ['new', it.count ? t('New window') : t('Open')],
         ...shut],
       search: () => [['open', t('Search')]],
       music: () => [['open', it.active ? t('Pause') : t('Play')], ['previous', t('Previous')], ['next', t('Next')]],
       folder: () => [it.count ? ['new', t('New window')] : ['open', t('Open')], ...shut, ['remove', t('Remove from the dock')]],
-      trash: () => [['open', t('Open')], ...shut, ['empty', t('Empty')]],
+      trash: () => [['open', t('Open')], ...shut, ['empty', t('Empty')], ['remove', t('Remove from the dock')]],
     }[it.kind]();
     menu.replaceChildren(...choices.map(([action, textContent]) => el('button', { textContent, onclick: () => { closeMenu(); act(it.key, action); } })));
     menu.hidden = false; tip.hidden = true; attach(menu, b, dock.cfg.padding + 6); report();
@@ -222,10 +248,10 @@
     tip.hidden = true; report(); shine();
   }
   function drawViews(key, list) {
-    const bottom = dock.cfg.position === 'bottom', r = nav.getBoundingClientRect(), n = list.length, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) - dock.cfg.padding) + 8;
+    const p = dock.cfg.position, flat = !upright(), r = nav.getBoundingClientRect(), n = list.length, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) - dock.cfg.padding) + 8;
     // As large as the screen allows. Too many windows: their names only.
-    const tw = Math.floor(Math.min(200, bottom ? (innerWidth - 2 * EDGE - 12 + 4) / n - 16 : innerWidth - r.width - out - 2 * EDGE - 24));
-    const th = Math.floor(Math.min(tw * .6, bottom ? r.top - out - EDGE - 48 : (innerHeight - 2 * EDGE - 12 + 4) / n - 40)), plain = tw < 90 || th < 50;
+    const tw = Math.floor(Math.min(200, flat ? (innerWidth - 2 * EDGE - 12 + 4) / n - 16 : innerWidth - r.width - out - 2 * EDGE - 24));
+    const th = Math.floor(Math.min(tw * .6, flat ? (p === 'top' ? innerHeight - r.bottom : r.top) - out - EDGE - 48 : (innerHeight - 2 * EDGE - 12 + 4) / n - 40)), plain = tw < 90 || th < 50;
     views.style.setProperty('--tw', (plain ? 220 : tw) + 'px'); views.style.setProperty('--th', th + 'px'); views.classList.toggle('plain', plain);
     views.replaceChildren(...list.map((v) => {
       const run = (action) => invoke('view_action', { key, id: v.id, action }).catch(console.error), shot = el('span', { className: 'shot' });
@@ -237,8 +263,8 @@
     views.hidden = false;
     // Centred on the icon at rest: the panel does not follow the magnification.
     const w = views.offsetWidth, h = views.offsetHeight, c = centres.get(key) ?? 0, clamp = (v, max) => Math.max(EDGE, Math.min(v, max - EDGE));
-    views.style.left = (bottom ? clamp((innerWidth + aside.left - aside.right) / 2 + c - w / 2, innerWidth - w) : dock.cfg.position === 'left' ? r.right + out : r.left - out - w) + 'px';
-    views.style.top = (bottom ? r.top - out - h : clamp(innerHeight / 2 + c - h / 2, innerHeight - h)) + 'px';
+    views.style.left = (flat ? clamp(rest() + c - w / 2, innerWidth - w) : p === 'left' ? r.right + out : r.left - out - w) + 'px';
+    views.style.top = (p === 'bottom' ? r.top - out - h : p === 'top' ? r.bottom + out : clamp(rest() + c - h / 2, innerHeight - h)) + 'px';
   }
   /** Fades the panel and the pictures together: they are not part of the page. */
   function shine() {
@@ -272,53 +298,57 @@
     // The zone reaches the screen edge and covers the magnified icons, which stick out of the glass.
     let { left: l, top: t, right: d, bottom: b } = r;
     const p = dock.cfg.position, out = Math.max(0, size * (dock.cfg.zoom / 100 - 1) * open - dock.cfg.padding);
-    if (p === 'left') { l = 0; d += out; } else if (p === 'right') { d = innerWidth; l -= out; } else { b = innerHeight; t -= out; }
+    if (p === 'left') { l = 0; d += out; } else if (p === 'right') { d = innerWidth; l -= out; } else if (p === 'top') { t = 0; b += out; } else { b = innerHeight; t -= out; }
     if (!menu.hidden) { const m = menu.getBoundingClientRect(); l = Math.min(l, m.left); t = Math.min(t, m.top); d = Math.max(d, m.right); b = Math.max(b, m.bottom); }
     const more = [];
     // The panel, and the way to it from the dock.
-    if (peek && !views.hidden) { const v = views.getBoundingClientRect(); more.push(p === 'left' ? px(d, v.top, v.right, v.bottom) : p === 'right' ? px(v.left, v.top, l, v.bottom) : px(v.left, v.top, v.right, t)); }
+    if (peek && !views.hidden) { const v = views.getBoundingClientRect(); more.push(p === 'left' ? px(d, v.top, v.right, v.bottom) : p === 'right' ? px(v.left, v.top, l, v.bottom) : p === 'top' ? px(v.left, b, v.right, v.bottom) : px(v.left, v.top, v.right, t)); }
     // The glass stops at the edge: further, it would show on the neighbouring screen.
-    const rect = px(Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q;
-    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) }], zones: away === 1 ? [] : [px(l, t, d, b), ...more] }, key = JSON.stringify(a);
+    const c = dock.cfg, deep = c.size + 2 * c.padding + 2 * EDGE, W = innerWidth, H = innerHeight, [over, below] = aside.low ? [0, aside.strip] : [aside.strip, 0]; // the bar keeps its own strip
+    const small = [Math.max(0, r.left), Math.max(0, r.top), Math.min(W, r.right), Math.min(H, r.bottom)], strip = { left: [0, over, deep, H - below], right: [W - deep, over, W, H - below], top: [0, 0, W, deep], bottom: [0, H - deep, W, H] }[p];
+    const rect = px(...small.map((v, i) => v + (strip[i] - v) * flat)), round = parseFloat(getComputedStyle(nav).borderTopLeftRadius) * q * (1 - flat);
+    const a = { panes: [{ rect, corners: [round, round, round, round], opacity: one() ? 0 : paneOpacity(dock.look, dock.cfg.opacity / 100) * (together() ? 1 - aside.flat : 1) }], zones: away === 1 ? [] : [px(l, t, d, b), ...more] }, key = JSON.stringify(a);
     if (key !== last) { last = key; invoke('place', a).catch(console.error); }
-    tell({ width: r.width, height: r.height, away, full: dock.cfg.position === 'bottom' ? full : 0, outlined: !!dock.outlined });
+    tell({ width: r.width, height: r.height, away, full: upright() ? 0 : full, outlined: !!dock.outlined });
   }
   window.reposition = () => { last = ''; report(); };
 
   function render() {
+    if (mouse !== null) spot = under(mouse);
+    document.body.classList.toggle('flat', !!(flat || aside.flat));
     const zoom = dock.cfg.zoom / 100 - 1;
     for (const b of nav.children) {
       const d = Math.abs(spot - (centres.get(b.dataset.key) ?? 1e9)), f = d < influence ? (Math.cos(Math.PI * d / influence) + 1) / 2 : 0;
       b.style.width = b.style.height = size * (1 + zoom * f * open) * b.grown + 'px';
-      b.style[dock.cfg.position === 'bottom' ? 'marginRight' : 'marginBottom'] = b.grown === 1 ? '' : -dock.cfg.gap * (1 - b.grown) + 'px';
+      b.style[upright() ? 'marginBottom' : 'marginRight'] = b.grown === 1 ? '' : -dock.cfg.gap * (1 - b.grown) + 'px';
       b.style.opacity = drag?.moved && drag.b === b ? .6 : b.grown === 1 ? '' : b.grown;
     }
-    const p = dock.cfg.position, far = away * (size + 2 * dock.cfg.padding + 2 * EDGE) * (p === 'left' ? -1 : 1);
-    nav.style.transform = away ? (p === 'bottom' ? `translateY(${far}px)` : `translateX(${far}px)`) : '';
+    const p = dock.cfg.position, far = away * (size + 2 * dock.cfg.padding + 2 * EDGE) * (p === 'left' || p === 'top' ? -1 : 1);
+    nav.style.transform = away ? (!upright() ? `translateY(${far}px)` : `translateX(${far}px)`) : '';
     showTip(); report();
   }
   /** The dock stays while one of its menus is open. */
-  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && performance.now() > stay && !aside.hold && menu.hidden && !peek ? 1 : 0];
+  const goals = () => [mouse === null || still.matches ? 0 : 1, dock.cfg.auto_hide && hideNow && performance.now() > stay && !aside.hold && menu.hidden && !peek ? 1 : 0, filled() && !together() ? 1 : 0];
   const pace_ = pace(.25);
   function frame(now) {
     const part = pace_(now);
-    const [o, a] = goals(), ease = (v, to) => still.matches || Math.abs(to - v) < .01 ? to : v + (to - v) * part;
+    const [o, a, f] = goals(), ease = (v, to) => still.matches || Math.abs(to - v) < .01 ? to : v + (to - v) * part;
     // Windows make room before the dock comes in, and take the space back once it is gone.
     if (dock.cfg.auto_hide && told !== !a && (!a || away === 1)) { told = !a; invoke('dock_shown', { shown: told }).catch(console.error); }
-    open = ease(open, o); away = ease(away, a);
+    open = ease(open, o); away = ease(away, a); flat = ease(flat, f);
     let growing = false;
     for (const b of [...nav.children]) {
       const to = b.leaving ? 0 : 1; b.grown = ease(b.grown, to);
       if (b.grown !== to) growing = true; else if (b.leaving) b.remove();
     }
     render();
-    if (growing || open !== o || away !== a || (dock.cfg.auto_hide && told !== !a)) requestAnimationFrame(frame); else busy = false;
+    if (growing || open !== o || away !== a || flat !== f || (dock.cfg.auto_hide && told !== !a)) requestAnimationFrame(frame); else busy = false;
   }
   const wake = () => { if (!busy && dock) { busy = true; requestAnimationFrame(frame); } };
 
   addEventListener('mousemove', (e) => {
     if (!dock || !menu.hidden || views.contains(e.target)) return; // the dock stays still under an open menu
-    mouse = spot = dock.cfg.position === 'bottom' ? e.clientX - (innerWidth + aside.left - aside.right) / 2 : e.clientY - innerHeight / 2;
+    mouse = along(e);
     wake();
   });
   /** Called by the application: the mouse left the dock. */

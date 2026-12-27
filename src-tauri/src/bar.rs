@@ -11,6 +11,7 @@ pub fn bar_action(app: AppHandle, win: WebviewWindow, action: String) -> Result<
         "tray" => dock::peek(&app),
         "sound-settings" => { std::thread::spawn(|| if let Err(e) = apps::launch("ms-settings:sound") { warn(e) }); }
         "settings" => crate::settings::open(app, Some(win.label().into()), ""),
+        "start-settings" => crate::settings::open(app, Some(win.label().into()), "start"),
         "updates" => crate::settings::open(app, Some(win.label().into()), "updates"),
         "windows" => crate::toggle(app),
         "quit" => crate::quit(&app),

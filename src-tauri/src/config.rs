@@ -19,7 +19,11 @@ macro_rules! choices {
 }
 
 choices! {
-    Position { Left, Bottom, Right }
+    Position { Left, Top, Bottom, Right }
+    /// Along its edge: from the left or the top, in the middle, or from the right or the bottom.
+    Align { Start, Center, End }
+    /// Where the applications running in the background show: in the panel of the date, or behind a button of their own.
+    Background { Panel, Left, Center, Right, Hidden }
     Shape { Soft, Round, Square }
     Theme { Light, Dark }
     /// What shows behind the dock and the bar.
@@ -67,12 +71,17 @@ pub struct DockCfg {
     /// Opacity of the glass.
     pub opacity: u32,
     pub position: Position,
+    pub align: Align,
+    /// Over a maximised window, the glass goes from edge to edge and touches it: no strip of wallpaper around the dock.
+    pub flush: bool,
     pub shape: Shape,
     pub tile: Tile,
     pub previews: Previews,
     pub pins: Vec<Pin>,
-    /// Between File Explorer and the Recycle Bin.
     pub folders: Vec<String>,
+    /// On both sides of the folders. Without its icon, File Explorer still shows while a window of it is open.
+    pub explorer: bool,
+    pub trash: bool,
     /// Top bar: name of the active application, floating islands or full bar, sizes.
     pub bar: bool,
     pub app_name: bool,
@@ -91,6 +100,7 @@ pub struct DockCfg {
     pub display: Place,
     pub sound: Place,
     pub date: Place,
+    pub background: Background,
     /// The dock slides away and windows take its place. It comes back when the mouse is `reach` pixels
     /// from the edge, and leaves `hide_delay` milliseconds after it.
     pub auto_hide: bool,
@@ -103,9 +113,9 @@ pub struct DockCfg {
 impl Default for DockCfg {
     fn default() -> Self {
         Self {
-            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several,
-            pins: vec![], folders: vec!["shell:Downloads".into()], bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
-            music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right,
+            dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several,
+            pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
+            music: Place::Right, music_text: true, search: Place::Left, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Background::Panel,
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
     }
@@ -122,14 +132,17 @@ impl DockCfg {
         self.folders.truncate(12);
     }
 
-    /// The bar is along the bottom edge, on both sides of the dock.
+    /// The bar is made of two groups as high as the dock, along the bottom edge or beside the dock.
     pub fn low(&self) -> bool { self.bar && self.edge != Edge::Top }
 
     /// One pane of glass for the dock and both groups. The bar draws it.
     pub fn one(&self) -> bool { self.together() && self.edge == Edge::One }
 
-    /// The dock and the groups beside it share the bottom edge.
-    pub fn together(&self) -> bool { self.low() && self.dock && self.position == Position::Bottom }
+    /// The dock and the groups beside it share the bottom edge, or the top one.
+    pub fn together(&self) -> bool { self.low() && self.dock && matches!(self.position, Position::Bottom | Position::Top) }
+
+    /// Both are at the top.
+    pub fn up(&self) -> bool { self.together() && self.position == Position::Top }
 
     /// Height the bar reserves at the top of the screen, margin of the floating islands included.
     pub fn bar_band(&self) -> u32 { self.bar_height + if self.floating { 12 } else { 0 } }
@@ -182,6 +195,8 @@ pub struct Config {
     pub windows_key: bool,
     /// Applications at the front of the start menu. Those of the dock until the first change.
     pub start: Option<Vec<Pin>>,
+    /// The start menu opens on every application rather than on these.
+    pub start_all: bool,
     pub updates: Updates,
     /// Start with Windows is wanted: put it back if a reinstall removed it.
     pub startup: bool,
@@ -189,6 +204,8 @@ pub struct Config {
     pub welcomed: bool,
     /// Last version whose release notes were shown.
     pub seen_version: String,
+    /// The one before it: the notes shown after an update start from there.
+    pub came_from: String,
     /// Settings kept under a name: those of a dock, then the looks.
     pub presets: BTreeMap<String, Preset>,
 }
@@ -203,7 +220,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             same_apps: false, all_windows: false, shared: DockCfg::default(), screens: BTreeMap::new(), theme: Theme::Light, material: Material::Glass,
-            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, updates: Updates::Ask, startup: false, welcomed: true, seen_version: String::new(), presets: BTreeMap::new(),
+            accent: ACCENT.into(), symbols: Symbols::Auto, motion: Motion::Smooth, language: Language::Auto, icy: Icy::default(), desktop_icons: true, search_key: SearchKey::Alt, windows_key: false, start: None, start_all: false, updates: Updates::Ask, startup: false, welcomed: true, seen_version: String::new(), came_from: String::new(), presets: BTreeMap::new(),
         }
     }
 }
@@ -373,7 +390,11 @@ pub fn check_rules() {
     // The settings page can only change known values, of the right type.
     let patch = |t: &str| patched(&c.shared, &serde_json::from_str(t).unwrap());
     assert_eq!(patch("{\"size\":44,\"position\":\"left\"}").unwrap().size, 44);
-    for bad in ["{\"nope\":1}", "{\"size\":\"big\"}", "{\"position\":\"top\"}", "{\"pins\":[]}"] { assert!(patch(bad).is_err(), "{bad}") }
+    for bad in ["{\"nope\":1}", "{\"size\":\"big\"}", "{\"position\":\"middle\"}", "{\"pins\":[]}"] { assert!(patch(bad).is_err(), "{bad}") }
+    // Settings of 0.7 keep File Explorer, the Recycle Bin and a centred dock. In one piece, the dock takes the bar to the top.
+    assert!(c.shared.explorer && c.shared.trash && c.shared.align == Align::Center && c.shared.background == Background::Panel);
+    assert_eq!(patch("{\"position\":\"top\",\"edge\":\"one\"}").map(|d| (d.up(), d.one())), Ok((true, true)));
+    assert_eq!(patch("{\"position\":\"top\",\"edge\":\"top\"}").map(|d| (d.up(), d.low())), Ok((false, false)));
     let old = br#"{"lies":false,"theme":"sombre","mises_a_jour":"seules","demarrage":true,"vue":"0.2.1","commun":{"taille":44,"loupe":160,"verre":60,"position":"gauche","lieux":false,
         "epingles":[{"nom":"A","lancer":"a.lnk","exe":"a.exe"}]},"ecrans":{"X":{"dock":false,"auto":true}}}"#;
     let c = Config::parse(old).unwrap();

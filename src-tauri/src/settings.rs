@@ -85,7 +85,11 @@ pub fn push(app: &AppHandle) {
         places.sort();
         places.dedup();
         let folders = places.into_iter().map(|f| { let name = s.names.entry(f.clone()).or_insert_with(|| apps::folder_name(&f)).clone(); Item::place(&f, name, "folder") }).collect::<Vec<_>>();
-        s.items.insert(LABEL.into(), s.known.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(Item::from).chain(folders).collect());
+        let list: Vec<Item> = s.known.iter().filter(|p| !p.exe.eq_ignore_ascii_case(dock::EXPLORER)).map(Item::from).chain(folders).collect();
+        let candidates = json!(list);
+        // Those of the start menu, offered since, can still be chosen.
+        let before = s.items.insert(LABEL.into(), list);
+        s.offer(LABEL, before.into_iter().flatten());
         let screens: Vec<Value> = s.screens.iter().map(|x| {
             let main = (x.rect.0, x.rect.1) == (0, 0);
             json!({ "id": x.id, "name": x.name(), "main": main, "detail": format!("{} × {}", x.rect.2, x.rect.3) })
@@ -93,13 +97,14 @@ pub fn push(app: &AppHandle) {
         let docks: Map<String, Value> = s.screens.iter().map(|x| {
             let (mut v, kept) = (json!(s.cfg.dock(&x.id)), s.cfg.apps(&x.id));
             v["folders"] = json!(kept.folders);
+            (v["explorer"], v["trash"]) = (kept.explorer.into(), kept.trash.into());
             v["pins"] = kept.pins.iter().map(|p| p.exe.as_str()).collect();
             (x.id.clone(), v)
         }).collect();
         let json = json!({
             "mode": shell::is_active(), "startup": at_startup(), "same_apps": s.cfg.same_apps, "all_windows": s.cfg.all_windows,
-            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "presets": s.cfg.presets, "welcomed": s.cfg.welcomed, "update": s.update, "version": app.package_info().version.to_string(),
-            "screens": screens, "docks": docks, "candidates": s.items[LABEL],
+            "look": dock::look(&s.cfg), "language": s.cfg.language, "desktop_icons": s.cfg.desktop_icons, "updates": s.cfg.updates, "search_key": s.cfg.search_key, "windows_key": s.cfg.windows_key, "start_all": s.cfg.start_all, "came_from": s.cfg.came_from, "presets": s.cfg.presets, "welcomed": s.cfg.welcomed, "update": s.update, "version": app.package_info().version.to_string(),
+            "screens": screens, "docks": docks, "candidates": candidates,
         }).to_string();
         if s.sent.get(LABEL) == Some(&json) { return }
         s.sent.insert(LABEL.into(), json.clone());
@@ -119,6 +124,8 @@ pub fn set_options(app: AppHandle, screen: Option<String>, values: Map<String, V
     if let Some(id) = screen.as_ref().filter(|s| *s != "*") { known_screen(&app, id)? }
     dock::update(&app, |c| {
         match &screen {
+            // They go with the applications and the folders: the same on every dock when these are.
+            Some(_) if c.same_apps && values.keys().all(|k| k == "explorer" || k == "trash") => c.shared = config::patched(&c.shared, &values)?,
             Some(id) if id == "*" => {
                 for x in &every { c.keep(x) }
                 for d in c.all_mut() { *d = config::patched(d, &values)?; d.sanitize() }

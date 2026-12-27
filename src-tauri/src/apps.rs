@@ -507,6 +507,9 @@ pub fn title(h: isize) -> String {
     text(&buf)
 }
 
+/// Above the other windows that stay on top, without taking the keyboard.
+pub fn raise(h: isize) { let _ = unsafe { SetWindowPos(hwnd(h), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }; }
+
 pub fn is_maximized(h: isize) -> bool { unsafe { IsZoomed(hwnd(h)) }.as_bool() }
 
 pub fn toggle_maximize(h: isize) {

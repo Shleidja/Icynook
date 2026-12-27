@@ -94,8 +94,6 @@ pub struct DockCfg {
     /// Prototype: over a maximised Discord, Spotify or Windows Settings, the top bar moves into their title bar.
     pub fuse: bool,
     pub floating: bool,
-    /// Menus extend the bar instead of opening below it.
-    pub joined: bool,
     pub bar_height: u32,
     pub bar_font: u32,
     pub bar_icons: u32,
@@ -137,7 +135,7 @@ impl Default for DockCfg {
     fn default() -> Self {
         Self {
             dock: true, size: 52, gap: 8, padding: 8, radius: 20, zoom: 125, neighbours: 1, opacity: 45, position: Position::Bottom, align: Align::Center, flush: true, shape: Shape::Soft, tile: Tile::White, previews: Previews::Several, badges: true,
-            pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, fuse: false, floating: true, joined: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
+            pins: vec![], folders: vec!["shell:Downloads".into()], explorer: true, trash: true, bar: true, app_name: true, fuse: false, floating: true, bar_height: 36, bar_font: 13, bar_icons: 16, edge: Edge::One,
             icy: Place::Left, music: Place::Right, music_text: true, cover: true, search: Place::Left, search_field: false, date_full: true, net: Place::Right, display: Place::Right, sound: Place::Right, date: Place::Right, background: Place::Right, order: String::new(), arrangement: vec![], hide_over: vec![],
             auto_hide: false, hide_delay: 500, reach: 20, overlay: true,
         }
@@ -161,6 +159,15 @@ impl DockCfg {
             for k in self.order.split_whitespace().chain(ELEMENTS) { if ELEMENTS.contains(&k) && !list.contains(&k) { list.push(k) } }
             self.order = list.join(" ");
         }
+    }
+
+    /// Takes an element off this screen, from its menu. Icy is never hidden.
+    pub fn hide(&mut self, element: &str) {
+        let place = match element {
+            "search" => &mut self.search, "music" => &mut self.music, "background" => &mut self.background, "net" => &mut self.net,
+            "display" => &mut self.display, "sound" => &mut self.sound, "date" => &mut self.date, _ => return,
+        };
+        *place = Place::Hidden;
     }
 
     /// In the dock, the music comes first unless an order was chosen.
@@ -367,7 +374,7 @@ fn unlink(raw: &mut Value) {
     }
     // A preset only holds settings that still exist.
     for p in raw.get_mut("presets").and_then(Value::as_object_mut).into_iter().flat_map(Map::values_mut) {
-        if let Some(d) = p.get_mut("dock").and_then(Value::as_object_mut) { d.remove("tray"); }
+        if let Some(d) = p.get_mut("dock").and_then(Value::as_object_mut) { d.remove("tray"); d.remove("joined"); }
     }
 }
 
@@ -438,7 +445,11 @@ pub fn load() -> Config {
     // Held for a moment by another program, such as an antivirus: this is not a first run.
     let mut bytes = fs::read(&path);
     for _ in 0..20 { if bytes.is_ok() || !path.exists() { break } std::thread::sleep(std::time::Duration::from_millis(100)); bytes = fs::read(&path); }
-    if let Some(c) = bytes.as_ref().ok().and_then(|b| Config::parse(b).ok()) { return c }
+    if let Some(mut c) = bytes.as_ref().ok().and_then(|b| Config::parse(b).ok()) {
+        // The prototype has no switch any more: nobody stays stuck with it.
+        c.all_mut().for_each(|d| d.fuse = false);
+        return c
+    }
     let new = !path.exists();
     // Unreadable file: set it aside instead of overwriting it.
     let free = !path.exists() || fs::rename(&path, path.with_extension("json.broken")).is_ok();
@@ -505,6 +516,10 @@ pub fn check_rules() {
     let fuses = |t: &str| Config::parse(t.as_bytes()).unwrap().shared.fuses();
     assert!(fuses(r#"{"shared":{"fuse":true,"edge":"top"}}"#) && !fuses(r#"{"shared":{"edge":"top"}}"#));
     assert!(!fuses(r#"{"shared":{"fuse":true,"edge":"one"}}"#) && !fuses(r#"{"shared":{"fuse":true,"edge":"top","position":"top"}}"#));
+    // Off the screen from its own menu.
+    let mut d = DockCfg::default();
+    d.hide("net"); d.hide("icy");
+    assert_eq!((d.net, d.icy), (Place::Hidden, Place::Left));
     // A new dock is in one piece, an updated one keeps its top bar.
     assert!(DockCfg::default().one());
     assert_eq!((c.shared.edge, c.screens["X"].edge, c.shared.search), (Edge::Top, Edge::Top, Place::Right));

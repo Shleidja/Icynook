@@ -115,8 +115,8 @@ Ce qui disparaît : l'icône Réglages du dock, le menu « Aller » et les régl
 - [x] Enregistrer ses propres ambiances.
 - [x] Glisser les icônes du dock, y déposer une application ou un dossier.
 - [x] Prévenir quand une nouvelle version est disponible.
-- [ ] Remplacer l'adresse e-mail dans l'historique des commits, étiquettes comprises.
-- [ ] Choisir une licence, ajouter des captures d'écran, relire `PLAN.md` qui décrit ta machine.
+- [x] Retirer de l'historique l'adresse e-mail et la description de l'ordinateur, étiquettes comprises.
+- [ ] Choisir une licence, ajouter des captures d'écran.
 - [ ] Décider si on signe l'installateur. C'est payant.
 
 ## Ce que Windows permet

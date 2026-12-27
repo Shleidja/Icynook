@@ -11,6 +11,7 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT, WAIT_OBJECT_0},
+    Graphics::Gdi::{GetMonitorInfoW, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONULL},
     System::Threading::{
         CreateEventW, CreateMutexW, OpenEventW, OpenMutexW, OpenProcess, SetEvent, TerminateProcess, WaitForMultipleObjects,
         WaitForSingleObject, EVENT_MODIFY_STATE, INFINITE, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
@@ -243,6 +244,15 @@ fn put_back() -> io::Result<()> {
     fs::remove_file(path)
 }
 
+/// The part of the screen of `band` where windows may maximise: left, top, right, bottom.
+pub fn work_area(band: (i32, i32, i32, i32)) -> Option<(i32, i32, i32, i32)> {
+    let r = RECT { left: band.0, top: band.1, right: band.2, bottom: band.3 };
+    let mut i: MONITORINFO = unsafe { mem::zeroed() };
+    i.cbSize = mem::size_of::<MONITORINFO>() as u32;
+    let found = unsafe { GetMonitorInfoW(MonitorFromRect(&r, MONITOR_DEFAULTTONULL), &mut i) != 0 };
+    found.then_some((i.rcWork.left, i.rcWork.top, i.rcWork.right, i.rcWork.bottom))
+}
+
 /// Reserves a band along the screen edge: maximised windows stop before the dock.
 /// `edge`: one of ABE_*. Calling again with another band moves it.
 pub fn reserve(owner: HWND, edge: u32, band: RECT) {
@@ -385,6 +395,7 @@ pub fn check_rules() {
     crate::update::check_rules();
     crate::adopt::check_rules();
     crate::apps::check_rules();
+    crate::notices::check_rules();
     crate::apps::check_copies().expect("the copies of the shortcuts");
     crate::previews::check_rules();
     tray::check_rules();

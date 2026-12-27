@@ -128,6 +128,12 @@ LOCALES.fr = {
   "Light": "Clair",
   "Dark": "Sombre",
   "Background": "Fond",
+  "Tray": "Arrière-plan",
+  "Title": "Titre",
+  "Artist": "Artiste",
+  "Date": "Date",
+  "Undo": "Annuler",
+  "Same as {0}": "Faire comme {0}",
   "Glass": "Verre",
   "Transparent": "Transparent",
   "Solid": "Plein",
@@ -458,5 +464,9 @@ LOCALES.fr = {
   "Drag to reorder, click to remove": "Glisse pour changer l’ordre, clique pour retirer",
   "Spaces, corners, colour behind the icons, bar text": "Espaces, coins, couleur derrière les icônes, texte de la barre",
   "Together": "Collés",
-  "No bar": "Aucune"
+  "No bar": "Aucune",
+  "Notification dots": "Pastilles de notification",
+  "new notification": "nouvelle notification",
+  "{0} new notifications": "{0} nouvelles notifications",
+  "On the icon of an application with a notification. Windows must let Icynook read them: the clock asks the first time.": "Sur l’icône d’une application qui a une notification. Windows doit autoriser Icynook à les lire : l’horloge le demande la première fois."
 };

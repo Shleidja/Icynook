@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.11.0 — 27 December 2026
+
+- **Notification dots in the dock**: an application with a notification shows their number on its icon, until you bring it to the front or clear the notification. Each dock can turn them off.
+- **More on the keyboard**: arrows move inside the choices of the settings and between the applications of the start menu, and a screen reader hears the selected search result.
+
+## 0.10.1 — 27 December 2026
+
+- **A dragged icon stays in your hand**: it follows the mouse, lifted a little, while the other icons glide aside, then settles into its place.
+- **Lighter window previews**: the application icon and a short title, a close button that shows on hover, a line under the window in front, and no more tooltip over the pictures.
+
+## 0.10.0 — 27 December 2026
+
+- **The same music and the same search everywhere**: in the dock as in the bar, the cover with its title, and the search as a field. A click opens the player or the search next to the icon. A vertical dock keeps square icons.
+- **Elements, one screen at a time**: the drawing shows the chosen screen, with each element as it looks and its name. Each style is chosen from a picture.
+- **Make a screen like another one**, in one button, with an Undo.
+- **A click beside the bar no longer makes it vanish**: the glass stays behind the icons.
+- **A video in full screen hides the dock**: it stayed over it when the browser was maximised beforehand.
+- **A magnified icon stays whole**: with the bar and the dock in one piece, the edge of the glass no longer runs across it.
+
+## 0.9.1 — 27 December 2026
+
+- **Maximised windows no longer slip under the dock**: Windows sometimes forgot the room kept for it. Icynook now notices and asks for it again within a few seconds.
+
 ## 0.9.0 — 27 December 2026
 
 - **The top bar in application title bars (prototype)**: over a maximised Discord, Spotify or Windows Settings, the bar moves into their title bar, and their buttons stay theirs. Off by default, in the settings of the bar.

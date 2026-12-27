@@ -1,5 +1,28 @@
 # Nouveautés
 
+## 0.11.0 — 27 décembre 2026
+
+- **Des pastilles de notification dans le dock** : une application qui a une notification affiche leur nombre sur son icône, jusqu’à ce que tu l’ouvres ou effaces la notification. Chaque dock peut les couper.
+- **Plus de choses au clavier** : les flèches se déplacent dans les choix des réglages et entre les applications du menu Démarrer, et un lecteur d’écran entend le résultat de recherche sélectionné.
+
+## 0.10.1 — 27 décembre 2026
+
+- **Une icône que tu déplaces reste dans ta main** : elle suit la souris, un peu soulevée, les autres s’écartent en glissant, puis elle se pose à sa place.
+- **Des aperçus de fenêtres plus légers** : l’icône de l’appli et un titre court, la croix au survol, un trait sous la fenêtre active, et plus d’infobulle par-dessus les images.
+
+## 0.10.0 — 27 décembre 2026
+
+- **La même musique et la même recherche partout** : dans le dock comme dans la barre, la pochette avec son titre, et la recherche en champ. Un clic ouvre le lecteur ou la recherche à côté de l’icône. Un dock vertical garde des icônes carrées.
+- **Éléments, un écran à la fois** : le dessin montre l’écran choisi, avec chaque élément tel qu’il est et son nom. Chaque style se choisit sur une image.
+- **Faire un écran comme un autre**, en un bouton, avec Annuler.
+- **Un clic à côté de la barre ne la fait plus disparaître** : le verre reste derrière les icônes.
+- **Une vidéo en plein écran cache le dock** : il restait par-dessus quand le navigateur était agrandi avant.
+- **Une icône agrandie reste entière** : avec la barre et le dock d’un seul tenant, le bord du verre ne la traverse plus.
+
+## 0.9.1 — 27 décembre 2026
+
+- **Les fenêtres agrandies ne passent plus sous le dock** : Windows oubliait parfois la place qui lui est gardée. Icynook le remarque maintenant et la redemande en quelques secondes.
+
 ## 0.9.0 — 27 décembre 2026
 
 - **La barre du haut dans la barre de titre des applications (prototype)** : sur Discord, Spotify ou les Paramètres de Windows agrandis, la barre passe dans leur barre de titre, et leurs boutons restent les leurs. Désactivé au départ, dans les réglages de la barre.

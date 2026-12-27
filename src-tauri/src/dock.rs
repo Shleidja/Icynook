@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Background, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, settings, shell, status::{self, Status}, warn};
+use crate::{update::Update, apps, desktop, config::{self, Background, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -64,6 +64,8 @@ pub struct Item {
     count: usize,
     active: bool,
     pinned: bool,
+    /// Notifications of this application not seen yet.
+    badge: usize,
     /// The line of the dock is just before this one.
     split: bool,
     /// Right-hand part: File Explorer, your folders and the Recycle Bin.
@@ -77,13 +79,13 @@ pub struct Item {
 impl Item {
     /// What stands on the right of the dock: always there, never counted.
     pub fn place(key: &str, name: String, kind: &'static str) -> Self {
-        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, split: false, right: true, launch: key.into(), windows: vec![] }
+        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, badge: 0, split: false, right: true, launch: key.into(), windows: vec![] }
     }
 }
 
 impl From<&Pin> for Item {
     fn from(p: &Pin) -> Self {
-        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, split: false, right: false, launch: p.launch.clone(), windows: vec![] }
+        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, badge: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![] }
     }
 }
 
@@ -119,6 +121,8 @@ pub struct State {
     /// Front-most window of each screen, by bar.
     front: HashMap<String, isize>,
     status: Status,
+    /// Notifications whose application was in front since they arrived: no more dot for them.
+    seen: HashSet<u32>,
     /// Settings window: screens whose dock is being set up, and applications it offers.
     pub edited: Vec<String>,
     pub known: Vec<Pin>,
@@ -434,7 +438,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
             Some(i) => { i.count += 1; i.active |= w.hwnd == front; i.windows.push(w.hwnd) }
             None => {
                 let name = names.entry(key.clone()).or_insert_with(|| apps::name_of(&key)).clone();
-                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, split: false, right: false, launch: key, windows: vec![w.hwnd] });
+                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, badge: 0, split: false, right: false, launch: key, windows: vec![w.hwnd] });
             }
         }
     }
@@ -519,6 +523,15 @@ fn placed(mut list: Vec<Item>, order: &[String]) -> Vec<Item> {
     list
 }
 
+/// How many notifications an application has not shown yet, as Windows keeps them. In front, it has: its dot goes,
+/// even if Windows keeps the notification.
+fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], seen: &mut HashSet<u32>) {
+    for i in list.iter_mut().filter(|i| i.kind == "app") {
+        let mine = waiting.iter().filter(|n| notices::from_app(n, &i.key, &i.name));
+        if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = if on { mine.filter(|n| !seen.contains(&n.id)).count() } else { 0 } }
+    }
+}
+
 /// What every page knows about the looks.
 pub fn look(c: &Config) -> serde_json::Value {
     let mut icy = serde_json::json!(c.icy);
@@ -567,7 +580,8 @@ pub fn refresh(app: &AppHandle) {
         let update = s.update.available.as_ref().map(|f| &f.version);
         let on = shell::is_active();
         for sc in &s.screens {
-            let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
+            let mut list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names, |f| showing(&s.shown, &s.places, f));
+            badge(&mut list, s.cfg.dock(&sc.id).badges, &s.status.waiting, &mut s.seen);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); c.remove("arrangement"); }
             let mut filled = wins.iter().any(|w| w.screen == sc.device && !w.minimized && apps::is_maximized(w.hwnd));
@@ -788,7 +802,7 @@ fn back_to_full(app: &AppHandle, wins: &[apps::Win], front: isize) {
 /// page that asks: `at`, the middle of the icon; `top`, the field of the desktop.
 #[tauri::command]
 pub fn summon(app: AppHandle, win: WebviewWindow, panel: String, at: Option<f64>, top: Option<f64>) -> Result<(), String> {
-    if !["search", "net", "display", "sound", "date", "background"].contains(&panel.as_str()) { return Err("unknown panel".into()) }
+    if !["search", "music", "net", "display", "sound", "date", "background"].contains(&panel.as_str()) { return Err("unknown panel".into()) }
     let (bar, anchor) = {
         let docks = app.state::<Docks>();
         let mut s = docks.get();
@@ -877,11 +891,32 @@ pub fn dock_shown(app: AppHandle, win: WebviewWindow, shown: bool) {
     if moves { let h = app.clone(); let _ = app.run_on_main_thread(move || apply(&h)); }
 }
 
+/// Does the work area still leave out this reserved band? Both are left, top, right, bottom.
+fn room_kept(edge: u32, band: Rect, work: Rect) -> bool {
+    match edge { ABE_LEFT => work.0 >= band.2, ABE_TOP => work.1 >= band.3, ABE_RIGHT => work.2 <= band.0, _ => work.3 <= band.1 }
+}
+
+/// Windows can drop the room of a dock or a bar while running, and maximised windows then go under it.
+fn room_lost(st: &State) -> Vec<String> {
+    st.reserved.iter().filter(|(_, &(edge, band))| shell::work_area(band).is_some_and(|work| !room_kept(edge, band, work))).map(|(l, _)| l.clone()).collect()
+}
+
+/// Asks again for this room. From scratch: Windows ignores a request it believes it already has. On the main thread.
+fn reserve_again(app: &AppHandle, lost: Vec<String>) {
+    desktop::note();
+    for label in lost {
+        app.state::<Docks>().get().reserved.remove(&label);
+        if let Some(owner) = glass::hwnd(&label) { shell::release(owner) }
+    }
+    apply(app);
+}
+
 /// Follows the open windows, the screens and the taskbars Explorer might bring back.
 // ponytail: polls every 300 ms; event hooks if the delay or the cost matters
 pub fn watch_windows(app: AppHandle) {
     apps::com();
     let (mut peeked, mut off) = (false, 15);
+    let (mut checked, mut suspect) = (Instant::now(), vec![]);
     // Apart: sound or network may answer slowly, and the dock must not wait.
     let h = app.clone();
     std::thread::spawn(move || {
@@ -912,6 +947,18 @@ pub fn watch_windows(app: AppHandle) {
             if shell::rehide() { docks.get().reserved.clear(); again = true }
             // Windows shifts windows when the work area changes: put the dock back in place.
             again |= docks.get().spots.values().any(|&(h, x, y)| apps::corner(h).is_some_and(|c| c != (x, y)));
+            // Missing twice, two seconds apart: not just Windows still busy with a new request.
+            if checked.elapsed() >= Duration::from_secs(2) {
+                checked = Instant::now();
+                let now = room_lost(&docks.get());
+                let lost: Vec<String> = now.iter().filter(|l| suspect.contains(*l)).cloned().collect();
+                suspect = now;
+                if !lost.is_empty() {
+                    suspect.clear();
+                    let h = app.clone();
+                    let _ = app.run_on_main_thread(move || reserve_again(&h, lost));
+                }
+            }
         }
         if again {
             let h = app.clone();
@@ -973,4 +1020,8 @@ pub fn check_rules() {
     assert_eq!(shown("sound b | down a"), "sound b new |down a");
     assert_eq!(shown("| down a b"), "new |down a b sound");
     assert_eq!(shown("b a"), "b a new |down sound");
+    // A dock at the bottom keeps its room only while the work area stops above it.
+    let band = (0, 996, 1920, 1080);
+    assert!(room_kept(ABE_BOTTOM, band, (0, 0, 1920, 996)));
+    assert!(!room_kept(ABE_BOTTOM, band, (0, 0, 1920, 1080)));
 }

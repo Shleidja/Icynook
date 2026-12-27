@@ -541,8 +541,9 @@ fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], marks: &[tas
     for i in list.iter_mut().filter(|i| i.kind == "app") {
         let mine = waiting.iter().filter(|n| notices::from_app(n, &i.key, &i.name));
         if i.active { seen.extend(mine.map(|n| n.id)) } else { i.badge = if on { mine.filter(|n| !seen.contains(&n.id)).count() } else { 0 } }
-        let mark = marks.iter().find(|m| on && m.of(&i.key, &i.name));
-        i.badge = i.badge.max(mark.map_or(0, |m| m.count));
+        // One screen may give the number and the other only say there is something.
+        let mark = marks.iter().filter(|m| on && m.of(&i.key, &i.name)).map(|m| m.count).max();
+        i.badge = i.badge.max(mark.unwrap_or(0));
         i.dot = i.badge > 0 || mark.is_some();
     }
 }

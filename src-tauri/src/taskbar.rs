@@ -2,11 +2,12 @@
 //! notification. The hidden taskbar still says it to screen readers. Nothing is kept nor sent.
 use crate::{apps, shell};
 use windows::{
-    core::Result,
+    core::{Result, BOOL},
     Win32::{
-        Foundation::HWND,
+        Foundation::{HWND, LPARAM, TRUE},
         System::{Com::{CoCreateInstance, CLSCTX_INPROC_SERVER}, Variant::VARIANT},
         UI::Accessibility::{CUIAutomation, IUIAutomation, TreeScope_Descendants, UIA_AutomationIdPropertyId, UIA_ClassNamePropertyId, UIA_HelpTextPropertyId, UIA_NamePropertyId},
+        UI::WindowsAndMessaging::{EnumChildWindows, GetClassNameW},
     },
 };
 
@@ -47,19 +48,34 @@ impl Mark {
 pub fn marks() -> Vec<Mark> {
     let mut found = vec![];
     for bar in shell::taskbars() {
-        if let Err(e) = read(HWND(bar as _), &mut found) { eprintln!("taskbar: {e}") }
+        for part in drawn(HWND(bar as _)) {
+            if let Err(e) = read(part, &mut found) { eprintln!("taskbar: {e}") }
+        }
     }
     found
 }
 
-fn read(bar: HWND, found: &mut Vec<Mark>) -> Result<()> {
+/// Windows 11 draws its buttons in a window deep inside the taskbar: searched from the taskbar itself, none is found.
+fn drawn(bar: HWND) -> Vec<HWND> {
+    unsafe extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
+        let mut class = [0u16; 64];
+        let n = unsafe { GetClassNameW(h, &mut class) } as usize;
+        if String::from_utf16_lossy(&class[..n]) == "Windows.UI.Composition.DesktopWindowContentBridge" { unsafe { (*(l.0 as *mut Vec<HWND>)).push(h) } }
+        TRUE
+    }
+    let mut found: Vec<HWND> = vec![];
+    let _ = unsafe { EnumChildWindows(Some(bar), Some(each), LPARAM(&mut found as *mut _ as isize)) };
+    found
+}
+
+fn read(part: HWND, found: &mut Vec<Mark>) -> Result<()> {
     unsafe {
         let ui: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
         let is_button = ui.CreatePropertyCondition(UIA_ClassNamePropertyId, &VARIANT::from("Taskbar.TaskListButtonAutomationPeer"))?;
         // Everything read in one call to Explorer.
         let cache = ui.CreateCacheRequest()?;
         for p in [UIA_AutomationIdPropertyId, UIA_NamePropertyId, UIA_HelpTextPropertyId] { cache.AddProperty(p)? }
-        let buttons = ui.ElementFromHandle(bar)?.FindAllBuildCache(TreeScope_Descendants, &is_button, &cache)?;
+        let buttons = ui.ElementFromHandle(part)?.FindAllBuildCache(TreeScope_Descendants, &is_button, &cache)?;
         for i in 0..buttons.Length()? {
             let b = buttons.GetElement(i)?;
             found.extend(Mark::new(&b.CachedAutomationId()?.to_string(), &b.CachedName()?.to_string(), &b.CachedHelpText()?.to_string()));

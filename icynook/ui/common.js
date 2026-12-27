@@ -23,4 +23,13 @@ function applyLook(look) {
 const paneOpacity = (look, glass) => ({ glass, clear: 0, solid: 1 })[look.material];
 /** The cover of the current track as a picture address, or nothing. */
 const coverUrl = () => invoke('cover').then((b) => b.byteLength ? URL.createObjectURL(new Blob([b])) : '', () => '');
+/** The dock and the bar of a screen talk to each other directly, so that they move as one.
+ *  Returns what tells the other page a change; `null` asks it to repeat itself. */
+function partner(hear) {
+  const line = new BroadcastChannel('screen-' + window.__TAURI_INTERNALS__.metadata.currentWindow.label.replace(/^[a-z]+-/, ''));
+  let last = null, sent = '';
+  line.onmessage = ({ data }) => { if (data) hear(data); else if (last) line.postMessage(last); };
+  line.postMessage(null);
+  return (message) => { const key = JSON.stringify(message); if (key !== sent) { sent = key; line.postMessage(last = message); } };
+}
 addEventListener('contextmenu', (e) => e.preventDefault());

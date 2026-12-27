@@ -88,8 +88,6 @@ pub struct State {
     pub full: HashSet<String>,
     /// Bars with an open panel: visible even without a bar.
     panels: HashSet<String>,
-    /// Width the groups beside the dock take on each side, by bar.
-    aside: HashMap<String, u32>,
     pub names: HashMap<String, String>,
     /// Front-most window of each screen, by bar.
     front: HashMap<String, isize>,
@@ -408,7 +406,7 @@ pub fn refresh(app: &AppHandle) {
             let list = items(&s.cfg, sc, &wins, front, s.status.music.as_ref(), &mut s.names);
             let mut cfg = serde_json::to_value(s.cfg.dock(&sc.id)).unwrap_or_default();
             if let Some(c) = cfg.as_object_mut() { c.remove("pins"); c.remove("folders"); }
-            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "aside": if s.cfg.dock(&sc.id).together() { s.aside.get(&sc.bar).copied().unwrap_or(0) } else { 0 }, "items": list }).to_string();
+            let json = serde_json::json!({ "cfg": cfg, "look": look(&s.cfg), "outlined": s.edited.contains(&sc.id), "items": list }).to_string();
             // The front-most application of this screen, even when working on the other one.
             let top = wins.iter().find(|w| w.screen == sc.device && !w.minimized).map(|w| w.hwnd);
             let front_name = top.and_then(|h| list.iter().find(|i| i.windows.contains(&h))).map(|i| (i.name.clone(), i.windows.len()));
@@ -440,20 +438,21 @@ pub async fn ready(app: AppHandle, win: WebviewWindow) {
 
 /// The page gives its glass panes and clickable zones, in physical pixels inside its window.
 #[tauri::command]
-pub fn place(app: AppHandle, win: WebviewWindow, panes: Vec<Pane>, zones: Vec<Rect>, aside: Option<u32>) -> Result<(), String> {
+pub fn place(app: AppHandle, win: WebviewWindow, panes: Vec<Pane>, zones: Vec<Rect>) -> Result<(), String> {
     let o = win.outer_position().map_err(|e| e.to_string())?;
     let icons = win.hwnd().map_err(|e| e.to_string())?.0 as isize;
     let zones = zones.into_iter().map(|r| (o.x + r.0, o.y + r.1, r.2, r.3)).collect();
-    {
+    let below = {
         let docks = app.state::<Docks>();
         let mut s = docks.get();
         s.hit.insert(win.label().into(), zones);
-        if let Some(a) = aside { s.aside.insert(win.label().into(), a); }
-    }
+        // In one piece, the glass of the bar goes under the icons of the dock as well.
+        s.screens.iter().find(|x| x.bar == win.label() && s.cfg.dock(&x.id).one()).and_then(|x| s.spots.get(&x.label)).map(|d| d.0)
+    };
     let label = win.label().to_owned();
     if label.starts_with(WIDGETS) { return Ok(()) } // no glass so low
     win.run_on_main_thread(move || {
-        if let Err(e) = glass::place(&label, icons, (o.x, o.y), &panes) { eprintln!("glass: {e}") }
+        if let Err(e) = glass::place(&label, icons, below, (o.x, o.y), &panes) { eprintln!("glass: {e}") }
     }).map_err(|e| e.to_string())
 }
 

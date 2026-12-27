@@ -37,6 +37,10 @@ use windows_sys::Win32::{
 
 struct Tick(CheckMenuItem<Wry>);
 
+/// For every window, or WebView2 refuses to open the next one. `process-per-site`: all the pages are drawn by one
+/// process instead of one per window. The rest is what Tauri passes on its own, which this replaces.
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --process-per-site";
+
 /// Message on screen, without blocking the application.
 pub fn warn(text: String) {
     std::thread::spawn(move || message(&text));

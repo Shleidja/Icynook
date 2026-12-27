@@ -8,7 +8,7 @@ Icynook is one Rust program (Tauri 2) that draws its interface in WebView2 pages
 |---|---|
 | Icynook | The application: windows, settings, everything that reads Windows |
 | Guard (`--watch`) | Holds `Ctrl + Alt + Shift + M` and restores the Windows desktop if the application dies or stops answering |
-| WebView2 | Draws the pages; started by Windows for Icynook |
+| WebView2 | Draws the pages; started by Windows for Icynook. One process draws them all (`BROWSER_ARGS`), which saves memory: a page that froze would freeze the others |
 
 The mode only turns on once the guard is ready. Before the taskbar is touched, its state is written to `snapshot.json`; restoring deletes it once Windows confirms.
 

@@ -190,7 +190,7 @@ pub(super) fn place_widgets(app: &AppHandle, s: &Screen) -> tauri::Result<()> {
         None if !wanted => return Ok(()),
         Some(w) => w,
         None => WebviewWindowBuilder::new(app, &label, WebviewUrl::App("widgets.html".into()))
-            .title("").decorations(false).transparent(true).no_redirection_bitmap(true).shadow(false)
+            .title("").additional_browser_args(crate::BROWSER_ARGS).decorations(false).transparent(true).no_redirection_bitmap(true).shadow(false)
             .always_on_bottom(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
             .build()?,
     };
@@ -208,7 +208,7 @@ pub(super) fn settle(app: &AppHandle, s: Surface) -> tauri::Result<()> {
         None => {
             let w = WebviewWindowBuilder::new(app, s.label, WebviewUrl::App(s.page.into()))
                 // Without a title, screenshot tools do not offer this mostly invisible window.
-                .title("").decorations(false).transparent(true).no_redirection_bitmap(true).shadow(false)
+                .title("").additional_browser_args(crate::BROWSER_ARGS).decorations(false).transparent(true).no_redirection_bitmap(true).shadow(false)
                 .always_on_top(true).skip_taskbar(true).focused(false).focusable(false).resizable(false).visible(false)
                 .build()?;
             glass::frameless(w.hwnd()?.0);

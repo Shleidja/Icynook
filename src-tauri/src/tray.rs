@@ -1,6 +1,6 @@
 //! The icons near the clock of Windows. Applications announce them to the taskbar only: a window that passes for it
 //! listens, hands everything over to the real one, and remembers whom to tell about a right click.
-use crate::{apps, shell};
+use crate::{apps, overlay, shell};
 use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::Mutex, time::{Duration, Instant}};
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
@@ -89,6 +89,7 @@ pub fn listen() {
         let h = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, class.as_ptr(), title.as_ptr(), WS_POPUP, 0, 0, 0, 0, ptr::null_mut(), ptr::null_mut(), own, ptr::null::<c_void>());
         if h.is_null() { return }
         cover(h);
+        overlay::relay(h);
         // ponytail: ten times a second, another window on top could take the messages in between. Nothing is lost but our knowledge of an icon.
         SetTimer(h, 1, 100, None);
         // The same call as after a crash of Explorer: every application announces its icon again.

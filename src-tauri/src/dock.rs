@@ -1,5 +1,5 @@
 //! One dock and one top bar per screen: where they are, what they show, what the dock clicks do.
-use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn, taskbar};
+use crate::{update::Update, apps, desktop, config::{self, Config, DockCfg, Pin, Place, Position, Theme, LINE}, glass::{self, Pane}, i18n, music::Track, notices, settings, shell, status::{self, Status}, warn, taskbar, overlay};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -70,6 +70,8 @@ pub struct Item {
     badge: usize,
     /// Something not read, with or without a number.
     dot: bool,
+    /// The badge the application drew on its taskbar button, by its number; 0 without one.
+    drawn: u32,
     /// The line of the dock is just before this one.
     split: bool,
     /// Right-hand part: File Explorer, your folders and the Recycle Bin.
@@ -85,13 +87,13 @@ pub struct Item {
 impl Item {
     /// What stands on the right of the dock: always there, never counted.
     pub fn place(key: &str, name: String, kind: &'static str) -> Self {
-        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
+        Self { key: key.into(), name, kind, count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, drawn: 0, split: false, right: true, launch: key.into(), windows: vec![], elsewhere: vec![] }
     }
 }
 
 impl From<&Pin> for Item {
     fn from(p: &Pin) -> Self {
-        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
+        Self { key: p.exe.clone(), name: p.name.clone(), kind: "app", count: 0, active: false, pinned: true, hides: false, badge: 0, dot: false, drawn: 0, split: false, right: false, launch: p.launch.clone(), windows: vec![], elsewhere: vec![] }
     }
 }
 
@@ -448,7 +450,7 @@ fn items(cfg: &Config, screen: &Screen, wins: &[apps::Win], front: isize, track:
             Some(i) => { i.count += 1; i.active |= w.hwnd == front; i.windows.push(w.hwnd) }
             None => {
                 let name = names.entry(key.clone()).or_insert_with(|| apps::name_of(&key)).clone();
-                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, hides: false, badge: 0, dot: false, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
+                others.push(Item { key: key.clone(), name, kind: "app", count: 1, active: w.hwnd == front, pinned: false, hides: false, badge: 0, dot: false, drawn: 0, split: false, right: false, launch: key, windows: vec![w.hwnd], elsewhere: vec![] });
             }
         }
     }
@@ -549,6 +551,9 @@ fn badge(list: &mut [Item], on: bool, waiting: &[notices::Waiting], marks: &[tas
         i.badge = if drawn { 0 } else { theirs.iter().copied().fold(i.badge, usize::max) };
         i.dot = i.badge > 0 || drawn;
         if i.count == 0 && !i.elsewhere.is_empty() { (i.badge, i.dot) = (0, false) }
+        // Its own picture says it best. Only the windows of this screen count.
+        i.drawn = if on { overlay::number(&i.windows) } else { 0 };
+        i.dot |= i.drawn != 0;
     }
 }
 
@@ -693,6 +698,13 @@ pub async fn icon(app: AppHandle, win: WebviewWindow, key: String) -> Result<Res
     // The page can only ask for the icon of an item of its own dock.
     let i = find(&app, win.label(), &key)?;
     apps::icon(&i.launch).map(Response::new).map_err(|e| e.to_string())
+}
+
+/// The badge an application of this dock drew, as RGBA.
+#[tauri::command]
+pub async fn badge_picture(app: AppHandle, win: WebviewWindow, key: String) -> Result<Response, String> {
+    let i = find(&app, win.label(), &key)?;
+    overlay::picture(&i.windows).map(Response::new).ok_or_else(|| "no badge".into())
 }
 
 /// A click in the dock or in its menu.

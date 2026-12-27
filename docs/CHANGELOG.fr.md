@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.9.0 — 27 décembre 2026
+
+- **La barre du haut dans la barre de titre des applications (prototype)** : sur Discord, Spotify ou les Paramètres de Windows agrandis, la barre passe dans leur barre de titre, et leurs boutons restent les leurs. Désactivé au départ, dans les réglages de la barre.
+
 ## 0.8.3 — 27 décembre 2026
 
 - **Chaque icône où tu veux** : glisse n’importe quelle icône du dock à n’importe quelle place, les applications ouvertes, l’Explorateur, la Corbeille, la recherche et le trait compris. Une application qui n’était qu’ouverte reste alors dans le dock.

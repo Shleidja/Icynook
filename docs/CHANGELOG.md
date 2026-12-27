@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 — 27 December 2026
+
+- **The top bar in application title bars (prototype)**: over a maximised Discord, Spotify or Windows Settings, the bar moves into their title bar, and their buttons stay theirs. Off by default, in the settings of the bar.
+
 ## 0.8.3 — 27 December 2026
 
 - **Every icon where you want it**: drag any icon of the dock to any place, open applications, File Explorer, the Recycle Bin, the search and the line included. An application that was only open then stays in the dock.

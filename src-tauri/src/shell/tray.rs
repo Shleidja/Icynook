@@ -1,7 +1,7 @@
 //! The icons near the clock of Windows. Applications announce them to the taskbar only: a window that passes for it
 //! listens, hands everything over to the real one, and remembers whom to tell about a right click.
-use crate::{apps, overlay, shell};
-use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::Mutex, time::{Duration, Instant}};
+use crate::{apps, shell::overlay, shell};
+use std::{collections::HashSet, ffi::c_void, mem, ptr, sync::{atomic::{AtomicBool, AtomicU32, Ordering}, Mutex}, time::{Duration, Instant}};
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST},
@@ -64,15 +64,39 @@ unsafe extern "system" fn on_message(h: HWND, msg: u32, w: usize, l: isize) -> i
                 }
                 shell::main_bar().map_or(0, |real| SendMessageW(real, msg, w, l))
             }
-            WM_TIMER => { cover(h); overlay::hold(); 0 }
+            WM_TIMER => {
+                cover(h);
+                // Only after Explorer restarts: once a second is plenty, and it walks through its taskbar.
+                static TICK: AtomicU32 = AtomicU32::new(0);
+                if TICK.fetch_add(1, Ordering::Relaxed) % 10 == 0 { overlay::hold() }
+                0
+            }
             WM_COMMAND | WM_USER.. => { if let Some(real) = shell::main_bar() { PostMessageW(real, msg, w, l); } 0 }
             _ => DefWindowProcW(h, msg, w, l),
         }
     }
 }
 
+/// Set while our window leaves the top, so that it does not climb back meanwhile.
+static AWAY: AtomicBool = AtomicBool::new(false);
+
+/// For what Icynook itself asks of the taskbar. Through our own window, Explorer takes the room of a dock
+/// but never gives back what it no longer needs: these requests must reach it directly.
+pub fn aside<T>(ask: impl FnOnce() -> T) -> T {
+    let (class, title) = (shell::wide("Shell_TrayWnd"), shell::wide(TITLE));
+    let h = unsafe { FindWindowW(class.as_ptr(), title.as_ptr()) };
+    if h.is_null() { return ask() }
+    AWAY.store(true, Ordering::SeqCst);
+    unsafe { SetWindowPos(h, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOREDRAW) };
+    let answer = ask();
+    AWAY.store(false, Ordering::SeqCst);
+    unsafe { cover(h) };
+    answer
+}
+
 /// Windows gives the messages to the first taskbar it finds from the top. Same place, for those who ask where it is.
 unsafe fn cover(h: HWND) {
+    if AWAY.load(Ordering::SeqCst) { return }
     unsafe {
         let mut r: RECT = mem::zeroed();
         if let Some(real) = shell::main_bar() { GetWindowRect(real, &mut r); }

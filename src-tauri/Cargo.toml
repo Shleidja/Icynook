@@ -27,3 +27,9 @@ windows = { version = "0.62", features = [
   "Win32_System_WinRT", "Win32_System_WinRT_Composition", "Win32_UI_Accessibility", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging",
 ] }
 windows-numerics = "0.3"
+
+# A smaller program that loads faster. `panic` stays on unwinding: one failing thread must not take the others down.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

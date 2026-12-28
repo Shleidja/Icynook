@@ -270,21 +270,21 @@ pub fn reserve(owner: HWND, edge: u32, band: RECT) {
     d.cbSize = mem::size_of::<APPBARDATA>() as u32;
     d.hWnd = owner;
     d.uCallbackMessage = WM_APP + 1;
-    unsafe { SHAppBarMessage(ABM_NEW, &mut d) }; // refused if already registered, harmless
-    d.uEdge = edge;
-    d.rc = band;
-    unsafe {
+    tray::aside(|| unsafe {
+        SHAppBarMessage(ABM_NEW, &mut d); // refused if already registered, harmless
+        d.uEdge = edge;
+        d.rc = band;
         SHAppBarMessage(ABM_QUERYPOS, &mut d);
         d.rc = band; // the taskbar is hidden: keep the screen edge
         SHAppBarMessage(ABM_SETPOS, &mut d);
-    }
+    });
 }
 
 pub fn release(owner: HWND) {
     let mut d: APPBARDATA = unsafe { mem::zeroed() };
     d.cbSize = mem::size_of::<APPBARDATA>() as u32;
     d.hWnd = owner;
-    unsafe { SHAppBarMessage(ABM_REMOVE, &mut d) };
+    tray::aside(|| unsafe { SHAppBarMessage(ABM_REMOVE, &mut d) });
 }
 
 /// The letter the guard of this run listens to, which may not be the one chosen since.

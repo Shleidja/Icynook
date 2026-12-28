@@ -20,7 +20,7 @@ For each screen:
 - **glass panes** under them: native windows that Windows blurs and rounds (`dock/glass.rs`), placed where the page asks;
 - a **widgets** window on the desktop, only if the search or the music is placed there.
 
-The settings window exists only while open. Two hidden native windows stand in for the taskbar: one receives notification icons (`shell/tray.rs`), one the badges applications draw on their button (`shell/overlay.rs`).
+The settings window exists only while open. Two hidden native windows stand in for the taskbar: one receives notification icons (`shell/tray.rs`), one the badges applications draw on their button (`shell/overlay.rs`). Icynook's own requests for the room of a dock go past the first one, straight to Explorer (`tray::aside`): through it, the room is never given back.
 
 ## Where the code is
 

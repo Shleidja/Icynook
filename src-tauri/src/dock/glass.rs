@@ -27,7 +27,12 @@ use windows::{
 use windows_numerics::Vector2;
 use windows_sys::Win32::{System::LibraryLoader::GetModuleHandleW, UI::{Shell::{DefSubclassProc, SetWindowSubclass}, WindowsAndMessaging::*}};
 
-struct Sheet { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, tint: CompositionColorBrush, _target: DesktopWindowTarget }
+/// `drawn`: what it was last given, not to give it again: while the mouse glides over the dock, only the pane
+/// under the name of an icon moves, and the page sends them all at every frame.
+struct Sheet { hwnd: *mut c_void, root: ContainerVisual, clip: RectangleClip, tint: CompositionColorBrush, _target: DesktopWindowTarget, drawn: Option<Drawn> }
+
+/// Corners, opacity and theme: what a window cannot be asked. Its place and its order are read from Windows.
+type Drawn = ([f32; 4], f32, bool);
 
 /// The glass panes of a window: one for the dock, one per island and per menu for the bar.
 /// Each has its own window, so that clicks go through between them. The first always exists: it carries the reserved space.
@@ -121,6 +126,11 @@ pub fn remove(label: &str) {
     }
 }
 
+fn is_at(hwnd: *mut c_void, [x, y, w, h]: [i32; 4]) -> bool {
+    let mut r = unsafe { mem::zeroed() };
+    unsafe { GetWindowRect(hwnd, &mut r) != 0 && [r.left, r.top, r.right - r.left, r.bottom - r.top] == [x, y, w, h] }
+}
+
 fn color(opacity: f32, dark: bool) -> Color {
     let (r, g, b) = if dark { (31, 30, 39) } else { (244, 246, 251) };
     Color { A: (opacity.clamp(0.0, 1.0) * 255.0) as u8, R: r, G: g, B: b }
@@ -172,7 +182,7 @@ fn create() -> Result<Sheet> {
     let clip = c.CreateRectangleClip()?;
     root.SetClip(&clip)?;
     target.SetRoot(&root)?;
-    Ok(Sheet { hwnd, root, clip, tint, _target: target })
+    Ok(Sheet { hwnd, root, clip, tint, _target: target, drawn: None })
 }
 
 /// Places the panes right under the `icons` window, whose corner is at `at`. `below`: another window to
@@ -185,28 +195,41 @@ pub fn place(label: &str, icons: isize, below: Option<isize>, at: (i32, i32), wa
 }
 
 fn arrange(label: &str, icons: isize, below: Option<isize>, at: (i32, i32), want: &[Pane]) -> Result<()> {
-    if let Some(b) = below { unsafe { SetWindowPos(b as _, icons as _, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }; }
+    if let Some(b) = below.filter(|&b| unsafe { GetWindow(icons as _, GW_HWNDNEXT) } != b as _) { unsafe { SetWindowPos(b as _, icons as _, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }; }
     let icons = below.unwrap_or(icons);
     ALL.with_borrow_mut(|a| {
+        // The dock and the bar both put their panes right under the dock: glass between two of them is in order.
+        let glass: Vec<_> = a.values().flat_map(|g| g.panes.iter().map(|p| p.hwnd)).collect();
         let Some(g) = a.get_mut(label) else { return Ok(()) };
         while g.panes.len() < want.len() { g.panes.push(create()?) }
-        for (i, p) in g.panes.iter().enumerate() {
+        // All still right under the icons, with no other window slipped in between?
+        let next = |&h: &*mut c_void| Some(unsafe { GetWindow(h, GW_HWNDNEXT) });
+        let under: Vec<_> = std::iter::successors(next(&(icons as _)), next).take_while(|h| glass.contains(h)).collect();
+        let in_order = g.panes.iter().all(|p| under.contains(&p.hwnd));
+        for (i, p) in g.panes.iter_mut().enumerate() {
             let show = if g.shown { SWP_SHOWWINDOW } else { 0 };
-            let Some(m) = want.get(i).filter(|m| m.opacity > 0.0 && m.rect[2] > 0 && m.rect[3] > 0) else {
-                unsafe { SetWindowPos(p.hwnd, icons as _, -32000, -32000, 1, 1, SWP_NOACTIVATE) };
+            let want = want.get(i).filter(|m| m.opacity > 0.0 && m.rect[2] > 0 && m.rect[3] > 0);
+            let [x, y, w, h] = want.map_or([-32000, -32000, 1, 1], |m| [at.0 + m.rect[0], at.1 + m.rect[1], m.rect[2], m.rect[3]]);
+            let now = want.map(|m| (m.corners, m.opacity, g.dark));
+            // Nothing new for this one: leave it alone.
+            if in_order && p.drawn == now && is_at(p.hwnd, [x, y, w, h]) && (want.is_none() || (unsafe { IsWindowVisible(p.hwnd) } != 0) == g.shown) { continue }
+            p.drawn = None; // stays so if one of the calls below fails
+            let Some(m) = want else {
+                unsafe { SetWindowPos(p.hwnd, icons as _, x, y, w, h, SWP_NOACTIVATE) };
                 continue;
             };
-            let [x, y, w, h] = m.rect;
+            let (mw, mh) = (w as f32, h as f32);
             p.tint.SetColor(color(m.opacity, g.dark))?;
-            p.root.SetSize(Vector2 { X: w as f32, Y: h as f32 })?;
-            p.clip.SetRight(w as f32)?;
-            p.clip.SetBottom(h as f32)?;
+            p.root.SetSize(Vector2 { X: mw, Y: mh })?;
+            p.clip.SetRight(mw)?;
+            p.clip.SetBottom(mh)?;
             let r = m.corners.map(|c| Vector2 { X: c, Y: c });
             p.clip.SetTopLeftRadius(r[0])?;
             p.clip.SetTopRightRadius(r[1])?;
             p.clip.SetBottomRightRadius(r[2])?;
             p.clip.SetBottomLeftRadius(r[3])?;
-            unsafe { SetWindowPos(p.hwnd, icons as _, at.0 + x, at.1 + y, w, h, SWP_NOACTIVATE | show) };
+            unsafe { SetWindowPos(p.hwnd, icons as _, x, y, w, h, SWP_NOACTIVATE | show) };
+            p.drawn = now;
         }
         Ok(())
     })

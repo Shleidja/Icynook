@@ -1,5 +1,8 @@
 //! Hide the taskbar and, above all, give it back.
-use crate::tray;
+pub mod overlay;
+pub mod taskbar;
+pub mod tray;
+
 use std::{
     fs,
     io::{self, BufRead, Write},
@@ -237,7 +240,7 @@ pub fn restore() -> io::Result<()> {
 
 /// Called with the ACTIVE lock held, so as not to cross an activation.
 fn put_back() -> io::Result<()> {
-    crate::overlay::give_back();
+    crate::shell::overlay::give_back();
     for h in taskbars() { if !visible(h) { unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) }; } }
     let path = snapshot_path()?;
     if !path.exists() { return Ok(()) }
@@ -407,19 +410,19 @@ pub fn check_rules() {
     crate::update::check_rules();
     crate::adopt::check_rules();
     crate::apps::check_rules();
-    crate::taskbar::check_rules();
-    crate::overlay::check_rules();
+    crate::shell::taskbar::check_rules();
+    crate::shell::overlay::check_rules();
     crate::apps::check_copies().expect("the copies of the shortcuts");
-    crate::previews::check_rules();
+    crate::dock::previews::check_rules();
     tray::check_rules();
     crate::desktop::check_rules();
     crate::i18n::check_rules();
     crate::config::check_rules();
     crate::dock::check_rules();
-    crate::launcher::check_rules();
-    crate::display::check_rules();
-    crate::weather::check_rules();
-    crate::wifi::check_rules();
+    crate::panels::launcher::check_rules();
+    crate::panels::display::check_rules();
+    crate::panels::weather::check_rules();
+    crate::panels::wifi::check_rules();
     use crate::apps::same_app;
     assert!(same_app(r"C:\Users\x\AppData\Local\Discord\Discord.exe", r"C:\Users\x\AppData\Local\Discord\app-1.0.9\Discord.exe"));
     assert!(same_app(r"C:\Windows\explorer.exe", r"C:\WINDOWS\Explorer.EXE"));

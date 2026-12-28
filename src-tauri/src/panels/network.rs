@@ -1,5 +1,5 @@
 //! Network and Bluetooth: what is connected, and the switches this computer has.
-use crate::{apps, wifi};
+use crate::{apps, panels::wifi};
 use serde::Serialize;
 use tauri::AppHandle;
 use windows::{

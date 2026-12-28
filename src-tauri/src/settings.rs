@@ -41,7 +41,7 @@ fn build(app: &AppHandle, from: Option<String>, tab: &str) -> tauri::Result<()> 
         (s.cfg.theme, spot)
     };
     let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(format!("settings.html#{tab}").into()))
-        .title(i18n::t("Icynook settings")).inner_size(SIZE.0, SIZE.1).min_inner_size(700.0, 480.0).visible(false)
+        .title(i18n::t("Icynook settings")).additional_browser_args(crate::BROWSER_ARGS).inner_size(SIZE.0, SIZE.1).min_inner_size(700.0, 480.0).visible(false)
         // As for the docks, no surface of its own behind the page: after a resize, Windows left a white rectangle of it there.
         .no_redirection_bitmap(true)
         .transparent(true).effects(EffectsBuilder::new().effect(Effect::Acrylic).build())

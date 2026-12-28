@@ -31,8 +31,10 @@ pub fn t(en: &str) -> String {
 /// Every text of the pages and of the program is translated.
 pub fn check_rules() {
     let sources = [
-        include_str!("../../ui/bar.html"), include_str!("../../ui/dock.html"), include_str!("../../ui/search.js"), include_str!("../../ui/widgets.html"), include_str!("../../ui/settings.html"),
-        include_str!("main.rs"), include_str!("wifi.rs"), include_str!("weather.rs"), include_str!("dock.rs"), include_str!("settings.rs"), include_str!("update.rs"), include_str!("shell.rs"),
+        include_str!("../../ui/bar.html"), include_str!("../../ui/bar.js"), include_str!("../../ui/dock.html"), include_str!("../../ui/dock.js"), include_str!("../../ui/search.js"),
+        include_str!("../../ui/widgets.html"), include_str!("../../ui/widgets.js"), include_str!("../../ui/settings.html"), include_str!("../../ui/settings.js"),
+        include_str!("main.rs"), include_str!("panels/wifi.rs"), include_str!("panels/weather.rs"), include_str!("dock/item.rs"),
+        include_str!("dock/screens.rs"), include_str!("dock/refresh.rs"), include_str!("dock/actions.rs"), include_str!("settings.rs"), include_str!("update.rs"), include_str!("shell/mod.rs"),
     ];
     assert!(FR.len() > 50, "ui/locales/fr.js is unreadable");
     let mut missing = vec![];

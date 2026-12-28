@@ -1,5 +1,7 @@
 # Contributing
 
+Read [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) first: where the code is and what runs all the time.
+
 ## A pull request
 
 1. Work on a branch, open a pull request to `main`, fill in its three sections.
@@ -24,6 +26,9 @@ The comment links to the installer that was built, to try it before merging. It 
 - Code, comments and commits in English. A text of the interface is written in English in the code, and translated in `ui/locales/`.
 - Windows must come back as it was: whatever changes the taskbar or the desktop also undoes it, even after a crash.
 - The smallest change that works, and a check in `check_rules` for logic that could break.
+- Icynook runs all day, beside games. A new loop or a new question to Windows runs only while something shows its answer; say its rate in the architecture notes.
+- One folder per subject: what stands in for the taskbar in `shell/`, docks and bars in `dock/`, what is asked of Windows for a panel in `panels/`. A page keeps its markup, style and script in three files of the same name.
+- A new file with texts of the interface is added to the list in `i18n.rs`, which checks their translations.
 
 ## Rules of the interface
 
@@ -50,7 +55,7 @@ You need Rust, Node and the Visual Studio Build Tools.
 node scripts/release.mjs
 ```
 
-It builds the installer and prints its path. `icynook.exe --check` tests the rules without touching the desktop; `--selftest` hides and restores the taskbar ten times.
+It builds the installer and prints its path. `scripts/measure.ps1` shows the processor and memory Icynook uses. `icynook.exe --check` tests the rules without touching the desktop; `--selftest` hides and restores the taskbar ten times.
 
 ## Publish a version
 

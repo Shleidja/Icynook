@@ -272,7 +272,7 @@ function attach(node, b, gap) {
 }
 function showTip() {
   tip.hidden = !hovered || !menu.hidden || mouse === null || !!peek || !!drag?.moved;
-  if (!tip.hidden) { tip.textContent = item(hovered)?.name ?? ''; attach(tip, hovered, dock.cfg.padding + 6); }
+  if (!tip.hidden) { const name = item(hovered)?.name ?? ''; if (tip.textContent !== name) tip.textContent = name; attach(tip, hovered, dock.cfg.padding + 6); }
 }
 /** A menu, in groups: what opens, then what concerns the dock, then what closes or empties. */
 function showMenu(groups, b) {

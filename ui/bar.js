@@ -383,7 +383,17 @@ window.leave = () => { clearTimeout(timer); if (typed(opened) || joining.busy) r
 
 // The dock of this screen: its size on every frame, and how far it slid away.
 let dock = { width: 0, height: 0, away: 0, full: 0 }; // full: the room it needs not to shrink
-const tell = partner((d) => { const height = d.height !== dock.height; const width = d.width !== dock.width || d.full !== dock.full; dock = d; if (!s) return; if (width) arrange(); if (shape().beside) away = d.away; if (height) window.setState(s); else layout(); });
+const tell = partner((d) => {
+  const only = same(dock, d); // nothing but the icons crossing the edge
+  if (only) d.width = dock.width; // not to drift away half a pixel at a time
+  const height = d.height !== dock.height; const width = d.width !== dock.width || d.full !== dock.full; dock = d;
+  if (!s) return;
+  if (only && cut) return cut();
+  if (width) arrange(); if (shape().beside) away = d.away; if (height) window.setState(s); else layout();
+});
+/** The width to half a pixel: in the middle of the dock, what one icon gains its neighbours lose, but for a hair. */
+const same = (a, b) => Math.abs(a.width - b.width) < .5 && ['height', 'away', 'full', 'outlined'].every((k) => a[k] === b[k]);
+let cut = null; // cuts the rim where the icons of the dock cross it, set by layout()
 /** Size and place of the bar: at the top, or low, beside the dock and as high as it. Glued: close to the dock, or in one piece with it. */
 function shape() {
   // In the title bar of an application: small floating groups, centred on its height.
@@ -514,11 +524,14 @@ function layout() {
   sheet.hidden = !rim; sheet.classList.toggle('outlined', beside && !!dock.outlined); if (rim) sheet.style.cssText = `left:${panes[0][0]}px;width:${panes[0][2] - panes[0][0]}px;height:${panes[0][3] - panes[0][1]}px;${side}:${panes[0][1] - drop}px;border-radius:${panes[0][4][0]}px`;
   // No rim across the magnified icons of the dock: a notch in its edge for each. Both pages start at the same left.
   // The polygon goes 4px past the box, not to cut the outline shown while this screen is set up.
-  if (rim && beside && dock.over?.length) {
+  const left = rim && panes[0][0];
+  cut = rim && beside ? () => {
+    if (!dock.over?.length) { sheet.style.clipPath = ''; return; }
     const [edge, deep] = down ? ['-4px', '2px'] : ['calc(100% + 4px)', 'calc(100% - 2px)'], back = down ? 'calc(100% + 4px)' : '-4px';
-    const notches = dock.over.flatMap(([l, r]) => [`${l - panes[0][0]}px ${edge}`, `${l - panes[0][0]}px ${deep}`, `${r - panes[0][0]}px ${deep}`, `${r - panes[0][0]}px ${edge}`]);
+    const notches = dock.over.flatMap(([l, r]) => [`${l - left}px ${edge}`, `${l - left}px ${deep}`, `${r - left}px ${deep}`, `${r - left}px ${edge}`]);
     sheet.style.clipPath = `polygon(${[`-4px ${edge}`, ...notches, `calc(100% + 4px) ${edge}`, `calc(100% + 4px) ${back}`, `-4px ${back}`].join(', ')})`;
-  }
+  } : null;
+  cut?.();
   if (drawn) {
     const from = button(drawn), home = whole ? 0 : floating ? islands.findIndex((i) => i.contains(from)) : 0, base = panes[home], round = r * (1 - flat), b = from.getBoundingClientRect();
     // Above its button and within the glass. Wider than the glass, in the middle of it.

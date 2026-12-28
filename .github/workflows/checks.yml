@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: icynook, path: built, run-id: 52186614490, github-token: '${{ github.token }}' }
+        with: { name: icynook, path: built, run-id: 52190856847, github-token: '${{ github.token }}' }
       - shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
@@ -25,7 +25,7 @@ jobs:
           [IO.File]::WriteAllText($settings, ($c | ConvertTo-Json -Depth 20))
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory shots | Out-Null
-          $variants = [ordered]@{ 'today' = ''; 'per-site' = '--process-per-site'; 'limit-1' = '--renderer-process-limit=1' }
+          $variants = [ordered]@{ 'today' = ''; 'per-site' = ''; 'limit-1' = '' }
           foreach ($round in 1, 2) {
             foreach ($v in $variants.GetEnumerator()) {
               $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $v.Value

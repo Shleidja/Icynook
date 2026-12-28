@@ -1,4 +1,4 @@
-# Throwaway, on its own branch: what the WebView2 processes cost with and without sharing renderers.
+# Throwaway, on its own branch: what the processor does while the mouse glides over the dock.
 name: Checks
 on:
   workflow_dispatch:
@@ -11,46 +11,63 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: icynook, path: built, run-id: 52190856847, github-token: '${{ github.token }}' }
+        with: { name: icynook, path: before, run-id: 52190856847, github-token: '${{ github.token }}' }
       - shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           $app = "$env:LOCALAPPDATA\Icynook\icynook.exe"
           $settings = "$env:APPDATA\Icynook\config.json"
-          (Start-Process (Get-Item built\bundle\nsis\*-setup.exe) '/S' -PassThru).WaitForExit()
-          # A first run, then the welcome window is not measured.
-          Start-Process $app; Start-Sleep 20; & $app --quit | Out-Host
-          $c = Get-Content -Raw $settings | ConvertFrom-Json
-          $c.welcomed = $true
-          [IO.File]::WriteAllText($settings, ($c | ConvertTo-Json -Depth 20))
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          New-Item -ItemType Directory shots | Out-Null
-          $variants = [ordered]@{ 'today' = ''; 'per-site' = ''; 'limit-1' = '' }
-          foreach ($round in 1, 2) {
-            foreach ($v in $variants.GetEnumerator()) {
-              $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $v.Value
-              # An elevated program ignores the variable: the policy of the machine is read all the same.
-              $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-              New-Item $key -Force | Out-Null
-              Set-ItemProperty $key -Name 'icynook.exe' -Value $v.Value
-              Start-Process $app; Start-Sleep 45
-              $all = Get-CimInstance Win32_Process
-              $mem = @{}
-              Get-CimInstance Win32_PerfRawData_PerfProc_Process | ForEach-Object { $mem[[uint32]$_.IDProcess] = $_.WorkingSetPrivate }
-              $rows = $all | Where-Object { $_.Name -in 'icynook.exe', 'msedgewebview2.exe' } | ForEach-Object {
-                $kind = if ($_.CommandLine -match '--type=([\w-]+)') { $Matches[1] } else { 'main' }
-                [pscustomobject]@{ Name = $_.Name; Kind = $kind; MB = [math]::Round($mem[$_.ProcessId] / 1MB); Flag = [bool]($v.Value -and $_.CommandLine -like "*$($v.Value)*") }
-              }
-              $all | Where-Object { $_.Name -eq 'msedgewebview2.exe' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { "browser args: " + ($_.CommandLine -replace '^.*?msedgewebview2\.exe"?', '' -replace '--(user-data-dir|webview-exe-name|embedded-browser-webview-dpi-awareness|mojo-named-platform-channel-pipe)=\S+', '') }
-              "=== round $round, $($v.Key): total $(($rows | Measure-Object MB -Sum).Sum) MB"
-              $rows | Sort-Object Name, Kind | Format-Table -AutoSize | Out-String
-              $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-              $img = New-Object Drawing.Bitmap $b.Width, $b.Height
-              [Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
-              $img.Save("$pwd\shots\$($v.Key)-$round.png")
-              & $app --quit | Out-Host
-              Start-Sleep 5
+          Add-Type -Name M -Namespace W -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("winmm.dll")] public static extern int timeBeginPeriod(int ms);'
+          [W.M]::timeBeginPeriod(1) | Out-Null
+          function Ours {
+            $all = Get-CimInstance Win32_Process
+            $ids = @($all | Where-Object Name -eq 'icynook.exe' | ForEach-Object ProcessId)
+            do { $new = @($all | Where-Object { $ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId } | ForEach-Object ProcessId); $ids += $new } while ($new)
+            $all | Where-Object { $ids -contains $_.ProcessId } | ForEach-Object {
+              [pscustomobject]@{ Id = $_.ProcessId; Kind = $(if ($_.Name -eq 'icynook.exe') { 'icynook' } elseif ($_.CommandLine -match '--type=([\w-]+)') { $Matches[1] } else { 'browser' }) }
             }
+          }
+          # 20 seconds of one way for the mouse to move, and the processor time of each kind of process meanwhile.
+          function Sample($label, $y) {
+            $procs = Ours
+            $t0 = @{}; $procs | ForEach-Object { $t0[$_.Id] = (Get-Process -Id $_.Id).TotalProcessorTime.TotalSeconds }
+            $mid = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2
+            $w = [Diagnostics.Stopwatch]::StartNew(); $moves = 0
+            while ($w.Elapsed.TotalSeconds -lt 20) {
+              # 240 pixels each way, there and back every 2 seconds, about 120 moves a second.
+              if ($y) { $p = ($w.Elapsed.TotalSeconds % 2) - 1; [W.M]::SetCursorPos([int]($mid + 240 * (2 * [math]::Abs($p) - 1)), $y) | Out-Null; $moves++ }
+              Start-Sleep -Milliseconds 8
+            }
+            $s = $w.Elapsed.TotalSeconds
+            $by = $procs | ForEach-Object { [pscustomobject]@{ Kind = $_.Kind; Cpu = 100 * ((Get-Process -Id $_.Id).TotalProcessorTime.TotalSeconds - $t0[$_.Id]) / $s } } | Group-Object Kind
+            $line = ($by | Sort-Object Name | ForEach-Object { '{0} {1:n1}' -f $_.Name, ($_.Group | Measure-Object Cpu -Sum).Sum }) -join ', '
+            $total = ($by.Group | Measure-Object Cpu -Sum).Sum
+            "=== $label ($([int]($moves / $s)) moves/s): total $('{0:n1}' -f $total) % of one core: $line"
+          }
+          New-Item -ItemType Directory shots | Out-Null
+          foreach ($build in @(Get-ChildItem -Directory -Name | Where-Object { $_ -in 'before', 'after' } | Sort-Object -Descending)) {
+            (Start-Process (Get-Item $build\bundle\nsis\*-setup.exe) '/S' -PassThru).WaitForExit()
+            Start-Process $app; Start-Sleep 20; & $app --quit | Out-Host
+            $c = Get-Content -Raw $settings | ConvertFrom-Json
+            $c.welcomed = $true
+            [IO.File]::WriteAllText($settings, ($c | ConvertTo-Json -Depth 20))
+            Start-Process $app; Start-Sleep 30
+            $h = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Height
+            "screen height $h, refresh rate: $((Get-CimInstance Win32_VideoController | Select-Object -First 1).CurrentRefreshRate)"
+            foreach ($round in 1, 2) {
+              Sample "$build $round idle" 0
+              Sample "$build $round mouse in the middle of the screen" ([int]($h / 2))
+              Sample "$build $round mouse gliding over the dock" ($h - 36)
+              [W.M]::SetCursorPos(10, 300) | Out-Null; Start-Sleep 3
+            }
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            [W.M]::SetCursorPos([int]($b.Width / 2), $h - 36) | Out-Null; Start-Sleep 2
+            $img = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+            $img.Save("$pwd\shots\$build.png")
+            & $app --quit | Out-Host
+            Start-Sleep 5
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: shots, path: shots }
